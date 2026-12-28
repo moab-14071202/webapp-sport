@@ -7,14 +7,14 @@ const nomOppose = (nom) => nom.replace(/^(.*[a-z])([GD])$/, (_, base, c) => base
 
 function inverser(valeur, cle, dansCentral) {
   if (Array.isArray(valeur)) {
-    if (VECTEURS.has(cle) && typeof valeur[0] === 'number') return [-valeur[0], ...valeur.slice(1)];
+    if ((VECTEURS.has(cle) || cle?.startsWith('trajet')) && typeof valeur[0] === 'number') return [-valeur[0], ...valeur.slice(1)];
     return valeur.map((v) => inverser(v, cle, dansCentral));
   }
   if (valeur && typeof valeur === 'object') {
     const central = CENTRAUX.has(cle);
     return Object.fromEntries(Object.entries(valeur).map(([k, v]) => [nomOppose(k), inverser(v, k, central)]));
   }
-  if (typeof valeur === 'string' && (cle === 'membre' || cle === 'repere' || cle === 'suit')) return nomOppose(valeur);
+  if (typeof valeur === 'string' && (cle === 'membre' || cle === 'repere' || cle === 'suit' || cle === 'mobile')) return nomOppose(valeur);
   if (typeof valeur === 'number' && (ANGLES.has(cle) || (cle === 'rotation' && dansCentral))) return -valeur;
   return valeur;
 }

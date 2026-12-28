@@ -28,6 +28,25 @@ export function developper(pose) {
   return resultat;
 }
 
+/** Courbe continue passant par `b` et `c`, entre les poses voisines `a` et `d` (Catmull-Rom). */
+export function enchainer([a, b, c, d], t) {
+  const poids = [
+    (-t + 2 * t * t - t * t * t) / 2,
+    (2 - 5 * t * t + 3 * t * t * t) / 2,
+    (t + 4 * t * t - 3 * t * t * t) / 2,
+    (-t * t + t * t * t) / 2,
+  ];
+  const poses = [a, b, c, d];
+  const somme = (lire) => poses.reduce((total, pose, i) => total + poids[i] * lire(pose), 0);
+  const resultat = {};
+  for (const [cle, valeur] of Object.entries(b)) {
+    resultat[cle] = Array.isArray(valeur)
+      ? valeur.map((_, i) => somme((pose) => pose[cle][i]))
+      : Object.fromEntries(Object.keys(valeur).map((angle) => [angle, somme((pose) => pose[cle][angle])]));
+  }
+  return resultat;
+}
+
 /** Mélange deux poses développées ; un angle absent vaut 0. */
 export function melanger(a, b, t) {
   const resultat = {};
@@ -152,7 +171,7 @@ function tenirAppui({ os, mesures: m }, appui) {
 
   const orientation = orientationAppui(appui, estPied);
   const cible = vec(appui.position);
-  if (estPied) cible.add(new Vector3(0, m.hauteurCheville, 0).applyQuaternion(orientation));
+  if (estPied && !appui.libre) cible.add(new Vector3(0, m.hauteurCheville, 0).applyQuaternion(orientation));
 
   const a = racine.getWorldPosition(v());
   const direction = cible.clone().sub(a);
@@ -181,7 +200,8 @@ function tenirAppui({ os, mesures: m }, appui) {
   const flexion = Math.PI - Math.acos(Math.min(1, Math.max(-1, cosinus)));
   milieu.rotation.set(estPied ? flexion : -flexion, 0, 0);
   milieu.updateWorldMatrix(false, true);
-  orienterDansLeMonde(bout, orientation);
+  // Appui libre : la cheville est tenue, le pied garde l'angle de la pose.
+  if (!appui.libre) orienterDansLeMonde(bout, orientation);
 }
 
 // Creux de la main fermée, vu du poignet : le long des doigts, puis vers la paume.
@@ -206,19 +226,20 @@ const REPERES = {
   piedG: (p) => dessousPied(p, 'G'),
   piedD: (p) => dessousPied(p, 'D'),
 };
-const ORIENTATIONS = { hanches: 'bassin', epaules: 'thorax', genoux: 'genouG', piedG: 'chevilleG', piedD: 'chevilleD' };
+const ORIENTATIONS = { mainG: 'poignetG', mainD: 'poignetD', hanches: 'bassin', epaules: 'thorax', genoux: 'genouG', piedG: 'chevilleG', piedD: 'chevilleD' };
 
 /**
  * Position dans le monde d'un point : fixe ([x, y, z]), décalé par la pose
- * ({ position, mobile: true } suit `pose.mobile`) ou accroché au corps
+ * ({ position, mobile: true } suit `pose.mobile`, mobile: 'trajetG' suit `pose.trajetG`) ou accroché au corps
  * ({ suit: 'hanches', position, oriente }).
  */
 export function situer(personnage, pose, repere, orientation = new Quaternion()) {
   if (Array.isArray(repere)) return vec(repere);
   const { suit, position = [0, 0, 0], oriente, mobile } = repere;
   const place = vec(position);
-  if (mobile && pose.mobile) {
-    const m = vec(pose.mobile);
+  const deplacement = pose[mobile === true ? 'mobile' : mobile];
+  if (deplacement) {
+    const m = vec(deplacement);
     if (repere.oppose) m.x = -m.x; // main droite : écart latéral inversé
     place.add(m);
   }
@@ -226,6 +247,34 @@ export function situer(personnage, pose, repere, orientation = new Quaternion())
   const { os } = personnage;
   if (oriente) place.applyQuaternion(os[ORIENTATIONS[suit] ?? suit].getWorldQuaternion(orientation));
   return place.add(REPERES[suit]?.(personnage) ?? os[suit].getWorldPosition(v()));
+}
+
+const TALON = -0.08; // m, depuis le dessous de la cheville
+
+/** Appui tel que la pose le place : position dans le monde, orientation, bascule du pied. */
+export function placerAppui(personnage, pose, appui) {
+  if (!appui.position) return appui;
+  const place = { ...appui, position: situer(personnage, pose, appui).toArray() };
+  if (appui.tourne) {
+    // Directions données dans le repère du corps auquel l'appui est accroché.
+    const q = personnage.os[ORIENTATIONS[appui.suit] ?? appui.suit].getWorldQuaternion(new Quaternion());
+    for (const cle of ['doigts', 'paume', 'pouce', 'pole']) if (appui[cle]) place[cle] = vec(appui[cle]).applyQuaternion(q).toArray();
+  }
+  const bascule = pose.bascule?.[appui.membre];
+  if (bascule) {
+    // Positive : le talon se lève autour de l'articulation des orteils, qui restent au sol. Négative : la pointe se lève autour du talon.
+    const y = vec(appui.semelle ?? [0, -1, 0]).negate().normalize();
+    const z = vec(appui.pointe ?? [0, 0, 1]).projectOnPlane(y).normalize();
+    const tour = new Quaternion().setFromAxisAngle(v().crossVectors(y, z), bascule * RAD);
+    const orteils = personnage.os[`orteils${appui.membre.slice(-1)}`].position;
+    const bras = bascule > 0
+      ? z.clone().multiplyScalar(orteils.z).addScaledVector(y, personnage.mesures.hauteurCheville + orteils.y)
+      : z.clone().multiplyScalar(TALON);
+    place.position = vec(place.position).add(bras).sub(bras.clone().applyQuaternion(tour)).toArray();
+    place.semelle = y.negate().applyQuaternion(tour).toArray();
+    place.pointe = z.applyQuaternion(tour).toArray();
+  }
+  return place;
 }
 
 /** Traduit une poignée tenue (`pouce` : son axe, du côté du pouce) en position du poignet. */
@@ -306,8 +355,11 @@ export function appliquerPose(personnage, pose, animation) {
     poserTete(personnage, { surface: surface + (pose.tete?.levee ?? 0), tangage: tangage + (pose.tete?.redressement ?? 0) }, pose);
   }
   for (const appui of animation.appuis ?? []) {
-    const place = appui.position ? { ...appui, position: situer(personnage, pose, appui).toArray() } : appui;
+    const place = placerAppui(personnage, pose, appui);
     appliquerAppui(personnage, appui.pouce ? saisir(personnage, place) : place, pose.leve?.[appui.membre] ?? 0);
+    // Les orteils restent à plat quand le talon se lève.
+    const bascule = pose.bascule?.[appui.membre] ?? 0;
+    if (bascule > 0) os[`orteils${appui.membre.slice(-1)}`].rotation.x = -Math.min(55, bascule) * RAD;
   }
   ajusterAides(personnage, pose);
   bassin.updateWorldMatrix(true, true);

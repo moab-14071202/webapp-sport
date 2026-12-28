@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { monterPersonnage, PERSONNAGES } from '../src/mannequin/personnage.js';
 import { ajusterAccessoires, creerAccessoires } from '../src/accessoires/index.js';
 import { miroir } from '../src/mannequin/miroir.js';
-import { centrePrise, dessousPied, situer } from '../src/mannequin/pose.js';
+import { centrePrise, dessousPied, placerAppui } from '../src/mannequin/pose.js';
 import { Lecteur } from '../src/mannequin/lecteur.js';
 
 globalThis.ProgressEvent ??= class extends Event {}; // attendu par le chargeur, absent de Node
@@ -122,8 +122,8 @@ function controler(id, animation, personnage) {
         noter('appui', pos(os[`coude${c}`]).distanceTo(new Vector3().fromArray(a.position)));
         continue;
       }
-      const atteint = pied ? dessousPied(personnage, c) : a.pouce ? centrePrise(os, c) : pos(os[`poignet${c}`]);
-      noter('appui', atteint.distanceTo(situer(personnage, lecteur.pose, a)));
+      const atteint = a.libre ? pos(os[`cheville${c}`]) : pied ? dessousPied(personnage, c) : a.pouce ? centrePrise(os, c) : pos(os[`poignet${c}`]);
+      noter('appui', atteint.distanceTo(new Vector3().fromArray(placerAppui(personnage, lecteur.pose, a).position)));
     }
     // Alignement épaules, hanches, genoux : 0° quand le corps est droit.
     const [e, h, g] = ['epaule', 'hanche', 'genou'].map((n) => pos(os[`${n}G`]).add(pos(os[`${n}D`])));

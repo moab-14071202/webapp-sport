@@ -1,4 +1,4 @@
-import { appliquerPose, developper, melanger } from './pose.js';
+import { appliquerPose, developper, enchainer, melanger } from './pose.js';
 
 const adoucir = (t) => t * t * t * (t * (6 * t - 15) + 10);
 
@@ -17,6 +17,10 @@ function passer(pose, { de, vers, via }, t) {
   const poids = 4 * t * (1 - t);
   const resultat = { ...pose };
   for (const [cle, angles] of Object.entries(via)) {
+    if (Array.isArray(angles)) {
+      resultat[cle] = pose[cle].map((n, i) => n + poids * (angles[i] - milieu[cle][i]));
+      continue;
+    }
     resultat[cle] = { ...pose[cle] };
     for (const [angle, valeur] of Object.entries(angles)) {
       resultat[cle][angle] = (pose[cle]?.[angle] ?? 0) + poids * (valeur - (milieu[cle]?.[angle] ?? 0));
@@ -44,6 +48,8 @@ export class Lecteur {
     const poses = Object.fromEntries(
       Object.entries(animation.poses).map(([nom, pose]) => [nom, completer(developper(pose), developper(reglages[nom] ?? {}))]),
     );
+    // Mouvement continu, comme la marche : chaque phase passe par plusieurs poses sans marquer d'arrêt.
+    if (animation.continu) this.suite = animation.phases.flatMap(({ vers }) => vers.map((nom) => poses[nom]));
     let debut = 0;
     let depart = poses[animation.phases.at(-1).vers];
     this.phases = animation.phases.map(({ nom, duree, vers, via, maintien = false }) => {
@@ -75,13 +81,25 @@ export class Lecteur {
     if (this.indexPhase === but) this.progression = part;
   }
 
+  poseContinue() {
+    const n = this.suite.length;
+    const u = (this.temps / this.duree) * n;
+    const i = Math.floor(u);
+    const pose = enchainer([-2, -1, 0, 1].map((k) => this.suite[(i + k + n) % n]), u - i);
+    // La courbe ne doit pas faire passer un pied sous le sol à l'instant où il se pose.
+    for (const cle of ['trajetG', 'trajetD']) if (pose[cle]) pose[cle][1] = Math.max(0, pose[cle][1]);
+    pose.parcours = (this.temps / this.duree) * this.animation.continu.foulee; // m, pour le sol qui défile
+    return pose;
+  }
+
   placer(temps) {
     this.temps = ((temps % this.duree) + this.duree) % this.duree;
     this.indexPhase = this.phases.findLastIndex((p) => p.debut <= this.temps);
     const phase = this.phases[this.indexPhase];
     this.progression = Math.min(1, (this.temps - phase.debut) / phase.duree);
     const t = adoucir(this.progression);
-    this.pose = passer(melanger(phase.de, phase.vers, t), phase, t);
+    if (this.suite) this.pose = this.poseContinue();
+    else this.pose = passer(melanger(phase.de, phase.vers, t), phase, t);
     appliquerPose(this.personnage, this.pose, this.animation);
     this.surPose(this.personnage, this.pose);
   }

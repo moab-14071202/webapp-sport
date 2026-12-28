@@ -32,8 +32,9 @@ function marquer(racine, nom, valeur) {
   }
 }
 
-function dose({ series, repetitions, duree, parCote }) {
+function dose({ series, repetitions, duree, distance, parCote }) {
   const cote = parCote ? ' par côté' : '';
+  if (distance) return `<b>${series}</b> trajets de <b>${distance}</b> mètres`;
   return duree
     ? `<b>${series}</b> maintiens de <b>${duree}</b> secondes${cote}`
     : `<b>${series}</b> séries de <b>${repetitions}</b> répétitions${cote}`;
@@ -48,7 +49,8 @@ function dureePhase(phase, prescription, derniere) {
 /** Écran d'un exercice. `voisin(±1)` ouvre l'exercice précédent ou suivant. */
 export function afficherExercice(racine, { programmes, programme, prescription, exercice, animation, personnage, index, voisin, choisirProgramme }) {
   const reglages = lireReglages();
-  let repos = REPOS.includes(reglages.repos) ? reglages.repos : programme.repos;
+  const cleRepos = `repos-${programme.id}`; // chaque séance garde son propre repos
+  let repos = REPOS.includes(reglages[cleRepos]) ? reglages[cleRepos] : programme.repos;
   let faites = 0;
   let arreterRepos = null;
   let ferme = false;
@@ -325,7 +327,7 @@ export function afficherExercice(racine, { programmes, programme, prescription, 
       marquer(racine, 'vitesse', vitesse);
     } else if (duree) {
       repos = Number(duree);
-      enregistrerReglage('repos', repos);
+      enregistrerReglage(cleRepos, repos);
       marquer(racine, 'repos', repos);
       if (arreterRepos) demarrerRepos();
     } else if (bouton === boutonLecture) {

@@ -8,7 +8,7 @@ const FABRIQUES = {
   ...MACHINES,
 };
 // Pièces décrites par une position qui n'est pas celle de l'ensemble.
-const PLACEES = new Set(['tapis', 'banc']);
+const PLACEES = new Set(['tapis', 'banc', 'box']);
 
 /** Construit les accessoires d'une animation. */
 export function creerAccessoires(liste = []) {

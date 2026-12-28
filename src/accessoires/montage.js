@@ -9,6 +9,7 @@ export const MATIERES = {
   acier: new MeshStandardMaterial({ color: 0xaab5b2, roughness: 0.5, metalness: 0.25 }),
   chrome: new MeshStandardMaterial({ color: 0xd5dcda, roughness: 0.25, metalness: 0.85 }),
   fonte: new MeshStandardMaterial({ color: 0x39423f, roughness: 0.65, metalness: 0.2 }),
+  corde: new MeshStandardMaterial({ color: 0xd9c9a3, roughness: 1 }),
   gomme: new MeshStandardMaterial({ color: 0x232a28, roughness: 0.9 }),
 };
 

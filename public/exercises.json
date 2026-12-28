@@ -105,6 +105,117 @@
           "pointCle": "Le buste ne tourne pas : résiste au câble."
         }
       ]
+    },
+    {
+      "id": "seance-b1",
+      "nom": "Séance B1",
+      "effort": "6 à 7 sur 10",
+      "repos": 90,
+      "exercices": [
+        {
+          "exercice": "hack-squat",
+          "series": 4,
+          "repetitions": 8,
+          "pointCle": "Descends jusqu'à avoir les cuisses parallèles au plateau, le dos collé au dossier."
+        },
+        {
+          "exercice": "hip-thrust",
+          "series": 4,
+          "repetitions": 8,
+          "pointCle": "Marque une pause en haut, buste et cuisses alignés, sans creuser le dos."
+        },
+        {
+          "exercice": "fente-bulgare",
+          "series": 3,
+          "repetitions": 8,
+          "parCote": true,
+          "pointCle": "Pousse dans le talon avant : la jambe arrière ne sert qu'à l'équilibre."
+        },
+        {
+          "exercice": "leg-curl",
+          "series": 3,
+          "repetitions": 10,
+          "pointCle": "Retiens la charge : le retour est lent, sur 3 s."
+        },
+        {
+          "exercice": "mollets-debout",
+          "series": 4,
+          "repetitions": 10,
+          "pointCle": "Charge lourd, mais garde l'amplitude complète, sans rebond en bas."
+        },
+        {
+          "exercice": "extension-lombaire",
+          "series": 2,
+          "repetitions": 12,
+          "pointCle": "Plie aux hanches, le dos reste plat du début à la fin."
+        },
+        {
+          "exercice": "farmer-walk",
+          "series": 3,
+          "distance": 30,
+          "pointCle": "Tiens-toi grand, épaules basses, et avance à petits pas réguliers."
+        }
+      ]
+    },
+    {
+      "id": "seance-b2",
+      "nom": "Séance B2",
+      "effort": "6 à 7 sur 10",
+      "repos": 90,
+      "exercices": [
+        {
+          "exercice": "step-up",
+          "series": 3,
+          "repetitions": 8,
+          "parCote": true,
+          "pointCle": "Monte avec la jambe posée sur la box, sans pousser avec celle du sol."
+        },
+        {
+          "exercice": "presse-unilaterale",
+          "series": 3,
+          "repetitions": 10,
+          "parCote": true,
+          "pointCle": "Garde le bassin à plat sur le siège et arrête-toi à 90° au genou."
+        },
+        {
+          "exercice": "tirage-vertical",
+          "series": 4,
+          "repetitions": 8,
+          "pointCle": "Tire avec le dos, sans balancer le buste."
+        },
+        {
+          "exercice": "developpe-couche",
+          "series": 4,
+          "repetitions": 8,
+          "pointCle": "Omoplates serrées contre le banc, descends lentement jusqu'au niveau de la poitrine."
+        },
+        {
+          "exercice": "rowing-haltere",
+          "series": 3,
+          "repetitions": 10,
+          "parCote": true,
+          "pointCle": "Dos plat, amène le coude vers la hanche sans tourner le buste."
+        },
+        {
+          "exercice": "developpe-epaules",
+          "series": 3,
+          "repetitions": 10,
+          "pointCle": "Garde le dos contre le dossier et les côtes basses quand tu pousses."
+        },
+        {
+          "exercice": "face-pull",
+          "series": 3,
+          "repetitions": 15,
+          "pointCle": "Tire la corde vers le visage, coudes hauts, et écarte les mains à la fin."
+        },
+        {
+          "exercice": "pallof-press",
+          "series": 3,
+          "repetitions": 10,
+          "parCote": true,
+          "pointCle": "Le buste ne tourne pas : résiste au câble."
+        }
+      ]
     }
   ],
   "exercices": {
@@ -219,6 +330,86 @@
       "erreurs": [
         "Laisser le câble faire tourner le buste ou le bassin : garde les épaules et les hanches de face, quitte à alléger.",
         "Cambrer ou bloquer la respiration bras tendus : garde les côtes basses et souffle en poussant."
+      ]
+    },
+    "hack-squat": {
+      "nom": "Hack squat",
+      "animation": "hack-squat",
+      "erreurs": [
+        "Laisser les genoux rentrer en poussant : garde-les dans l'axe des pieds.",
+        "Descendre au point de décoller le bas du dos du dossier : arrête-toi juste avant."
+      ]
+    },
+    "fente-bulgare": {
+      "nom": "Fente bulgare avec haltères",
+      "animation": "fente-bulgare",
+      "erreurs": [
+        "Placer le pied avant trop près : le talon se décolle et le genou part trop loin. Avance le pied.",
+        "Pousser avec la jambe arrière : garde le poids sur la jambe avant."
+      ]
+    },
+    "extension-lombaire": {
+      "nom": "Extension lombaire à 45°",
+      "animation": "extension-lombaire",
+      "erreurs": [
+        "Monter trop haut en creusant le dos : arrête-toi quand le buste prolonge les jambes.",
+        "Arrondir le dos en descendant : plie seulement aux hanches."
+      ]
+    },
+    "farmer-walk": {
+      "nom": "Farmer walk",
+      "animation": "farmer-walk",
+      "erreurs": [
+        "Se pencher d'un côté ou hausser les épaules : garde le buste droit et les épaules basses.",
+        "Faire de grands pas pressés : les haltères balancent et tu perds le gainage."
+      ]
+    },
+    "step-up": {
+      "nom": "Step-up avec haltères",
+      "animation": "step-up",
+      "erreurs": [
+        "Prendre de l'élan avec le pied au sol : c'est la jambe posée sur la box qui doit travailler.",
+        "Se laisser retomber : contrôle la descente sur 2 s."
+      ]
+    },
+    "presse-unilaterale": {
+      "nom": "Presse à une jambe",
+      "animation": "presse-unilaterale",
+      "erreurs": [
+        "Laisser le bassin tourner ou se décoller du siège : allège et garde les deux fesses à plat.",
+        "Laisser le genou rentrer : garde-le dans l'axe du pied."
+      ]
+    },
+    "developpe-couche": {
+      "nom": "Développé couché aux haltères",
+      "animation": "developpe-couche",
+      "erreurs": [
+        "Écarter les coudes à hauteur des épaules : garde-les un peu plus près du corps.",
+        "Cambrer ou décoller les pieds pour pousser : garde les fesses sur le banc et les pieds au sol."
+      ]
+    },
+    "rowing-haltere": {
+      "nom": "Rowing haltère sur banc",
+      "animation": "rowing-haltere",
+      "erreurs": [
+        "Tourner le buste pour monter la charge : garde les épaules face au sol.",
+        "Arrondir le dos : garde-le plat, de la tête au bassin."
+      ]
+    },
+    "developpe-epaules": {
+      "nom": "Développé épaules assis",
+      "animation": "developpe-epaules",
+      "erreurs": [
+        "Cambrer pour finir la poussée : garde le dos contre le dossier, quitte à alléger.",
+        "Laisser les poignets partir en arrière : garde-les droits, au-dessus des coudes."
+      ]
+    },
+    "face-pull": {
+      "nom": "Face pull à la poulie",
+      "animation": "face-pull",
+      "erreurs": [
+        "Se pencher en arrière pour tirer : allège et garde le buste fixe.",
+        "Laisser tomber les coudes : garde-les à hauteur des épaules."
       ]
     }
   },
@@ -678,6 +869,382 @@
         { "nom": "Tenue", "duree": 1, "vers": "tendu" },
         { "nom": "Retour", "duree": 1.5, "vers": "poitrine" },
         { "nom": "Pause", "duree": 0.4, "vers": "poitrine" }
+      ]
+    },
+    "hack-squat": {
+      "cadrage": { "cible": [0, 0.78, 0.1], "rayon": 1.12, "vue": "profil" },
+      "accessoires": [{ "type": "hack-squat", "inclinaison": 38, "depart": [0, 0.861, 0], "plateau": { "position": [0, 0.25, 0.63], "inclinaison": 25 } }],
+      "ancre": { "repere": "hanches", "position": [0, 0.861, 0] },
+      "appuis": [
+        { "membre": "piedG", "position": [0.14, 0.25, 0.63], "semelle": [0, -0.906, 0.423], "pointe": [0.12, 0.423, 0.906], "pole": [0.12, 1, 0.6] },
+        { "membre": "piedD", "position": [-0.14, 0.25, 0.63], "semelle": [0, -0.906, 0.423], "pointe": [-0.12, 0.423, 0.906], "pole": [-0.12, 1, 0.6] },
+        { "membre": "mainG", "position": [0.2, 0.147, 0.139], "suit": "epaules", "pouce": [0, 0.788, -0.616], "pole": [0.6, -1, 0.2] },
+        { "membre": "mainD", "position": [-0.2, 0.147, 0.139], "suit": "epaules", "pouce": [0, 0.788, -0.616], "pole": [-0.6, -1, 0.2] }
+      ],
+      "poses": {
+        "haut": { "bassin": { "tangage": -38 }, "tete": { "flexion": 14 }, "mains": { "fermeture": 0.85 }, "ancre": [0, 0.861, 0] },
+        "bas": { "bassin": { "tangage": -38 }, "tete": { "flexion": 14 }, "mains": { "fermeture": 0.85 }, "ancre": [0, 0.601, 0.203] }
+      },
+      "phases": [
+        { "nom": "Descente", "duree": 2.5, "vers": "bas" },
+        { "nom": "Bas", "duree": 0.3, "vers": "bas" },
+        { "nom": "Montée", "duree": 1.3, "vers": "haut" },
+        { "nom": "Haut", "duree": 0.4, "vers": "haut" }
+      ]
+    },
+    "fente-bulgare": {
+      "cadrage": { "cible": [0, 0.78, -0.1], "rayon": 1.05, "vue": "profil" },
+      "accessoires": [{ "type": "rouleau", "centre": [-0.1, 0.4, -0.625] }, { "type": "haltere", "suit": "mainG" }, { "type": "haltere", "suit": "mainD" }],
+      "ancre": { "repere": "hanches", "position": [0, 0.85, -0.06] },
+      "appuis": [
+        { "membre": "piedG", "position": [0.1, 0, 0.22], "pointe": [0.05, 0, 1], "pole": [0.05, 0, 1] },
+        { "membre": "piedD", "position": [-0.1, 0.5, -0.58], "libre": true, "pole": [-0.02, -0.5, 1] }
+      ],
+      "poses": {
+        "haut": {
+          "bassin": { "tangage": 6 },
+          "ancre": [0, 0.86, -0.03],
+          "chevilleD": { "flexion": -38 },
+          "epaules": { "flexion": 6, "abduction": 11 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "bas": {
+          "bassin": { "tangage": 14 },
+          "ancre": [0, 0.53, -0.07],
+          "chevilleD": { "flexion": -38 },
+          "epaules": { "flexion": 14, "abduction": 11 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        }
+      },
+      "phases": [
+        { "nom": "Descente", "duree": 2, "vers": "bas" },
+        { "nom": "Bas", "duree": 0.4, "vers": "bas" },
+        { "nom": "Montée", "duree": 1.2, "vers": "haut" },
+        { "nom": "Haut", "duree": 0.4, "vers": "haut" }
+      ]
+    },
+    "extension-lombaire": {
+      "cadrage": { "cible": [0, 0.72, 0.05], "rayon": 1.02, "vue": "profil" },
+      "accessoires": [{ "type": "banc-lombaire", "hanches": [0, 0.8, 0], "inclinaison": 45 }],
+      "ancre": { "repere": "hanches", "position": [0, 0.8, 0] },
+      "alignement": { "phase": "Haut", "max": 6 },
+      "appuis": [
+        {
+          "membre": "mainG",
+          "position": [-0.03, -0.13, 0.13],
+          "suit": "epaules",
+          "oriente": true,
+          "tourne": true,
+          "doigts": [-1, 0.6, -0.4],
+          "paume": [0, 0, -1],
+          "pole": [0.8, -1, 0.5]
+        },
+        {
+          "membre": "mainD",
+          "position": [0.03, -0.13, 0.16],
+          "suit": "epaules",
+          "oriente": true,
+          "tourne": true,
+          "doigts": [1, 0.6, -0.4],
+          "paume": [0, 0, -1],
+          "pole": [-0.8, -1, 0.5]
+        }
+      ],
+      "poses": {
+        "bas": { "bassin": { "tangage": 103 }, "hanches": { "flexion": 61 }, "genoux": { "flexion": 3 } },
+        "haut": { "bassin": { "tangage": 45 }, "hanches": { "flexion": 1 }, "genoux": { "flexion": 3 } }
+      },
+      "phases": [
+        { "nom": "Montée", "duree": 1.5, "vers": "haut" },
+        { "nom": "Haut", "duree": 0.6, "vers": "haut" },
+        { "nom": "Descente", "duree": 2.5, "vers": "bas" },
+        { "nom": "Bas", "duree": 0.3, "vers": "bas" }
+      ]
+    },
+    "farmer-walk": {
+      "cadrage": { "cible": [0, 0.86, 0], "rayon": 1.08, "vue": "trois-quarts" },
+      "accessoires": [
+        { "type": "piste", "foulee": 0.96 },
+        { "type": "haltere", "suit": "mainG", "rayon": 0.08, "tete": 0.1 },
+        { "type": "haltere", "suit": "mainD", "rayon": 0.08, "tete": 0.1 }
+      ],
+      "continu": { "foulee": 0.96 },
+      "ancre": { "repere": "hanches", "position": [0, 0.88, 0.03] },
+      "appuis": [
+        { "membre": "piedG", "position": [0.09, 0, 0], "mobile": "trajetG", "pointe": [0.06, 0, 1], "pole": [0.06, 0, 1] },
+        { "membre": "piedD", "position": [-0.09, 0, 0], "mobile": "trajetD", "pointe": [-0.06, 0, 1], "pole": [-0.06, 0, 1] }
+      ],
+      "poses": {
+        "pas0": {
+          "bassin": { "tangage": 3, "lacet": -4.0, "roulis": 0.0 },
+          "thorax": { "rotation": 5.0, "inclinaison": -0.0 },
+          "ancre": [0, 0.862, 0.03],
+          "trajetG": [0, 0.002, 0.3],
+          "trajetD": [0, 0.001, -0.18],
+          "bascule": { "piedG": -10, "piedD": 10 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "pas1": {
+          "bassin": { "tangage": 3, "lacet": -2.8, "roulis": 1.1 },
+          "thorax": { "rotation": 3.5, "inclinaison": -1.1 },
+          "ancre": [0, 0.882, 0.03],
+          "trajetG": [0, 0.002, 0.18],
+          "trajetD": [0, 0, -0.3],
+          "bascule": { "piedG": 0, "piedD": 34 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "pas2": {
+          "bassin": { "tangage": 3, "lacet": -0.0, "roulis": 1.5 },
+          "thorax": { "rotation": 0.0, "inclinaison": -1.5 },
+          "ancre": [0, 0.898, 0.03],
+          "trajetG": [0, 0.002, 0.06],
+          "trajetD": [0, 0.08, -0.12],
+          "bascule": { "piedG": 0, "piedD": 38 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "pas3": {
+          "bassin": { "tangage": 3, "lacet": 2.8, "roulis": 1.1 },
+          "thorax": { "rotation": -3.5, "inclinaison": -1.1 },
+          "ancre": [0, 0.882, 0.03],
+          "trajetG": [0, 0.002, -0.06],
+          "trajetD": [0, 0.05, 0.17],
+          "bascule": { "piedG": 0, "piedD": 2 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "pas4": {
+          "bassin": { "tangage": 3, "lacet": 4.0, "roulis": 0.0 },
+          "thorax": { "rotation": -5.0, "inclinaison": -0.0 },
+          "ancre": [0, 0.862, 0.03],
+          "trajetG": [0, 0.002, -0.18],
+          "trajetD": [0, 0.002, 0.3],
+          "bascule": { "piedG": 10, "piedD": -10 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "pas5": {
+          "bassin": { "tangage": 3, "lacet": 2.8, "roulis": -1.1 },
+          "thorax": { "rotation": -3.5, "inclinaison": 1.1 },
+          "ancre": [0, 0.882, 0.03],
+          "trajetG": [0, 0.002, -0.3],
+          "trajetD": [0, 0.002, 0.18],
+          "bascule": { "piedG": 34, "piedD": 0 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "pas6": {
+          "bassin": { "tangage": 3, "lacet": 0.0, "roulis": -1.5 },
+          "thorax": { "rotation": -0.0, "inclinaison": 1.5 },
+          "ancre": [0, 0.898, 0.03],
+          "trajetG": [0, 0.08, -0.12],
+          "trajetD": [0, 0.002, 0.06],
+          "bascule": { "piedG": 38, "piedD": 0 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "pas7": {
+          "bassin": { "tangage": 3, "lacet": -2.8, "roulis": -1.1 },
+          "thorax": { "rotation": 3.5, "inclinaison": 1.1 },
+          "ancre": [0, 0.882, 0.03],
+          "trajetG": [0, 0.05, 0.17],
+          "trajetD": [0, 0.002, -0.06],
+          "bascule": { "piedG": 2, "piedD": 0 },
+          "epaules": { "flexion": 2, "abduction": 13 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        }
+      },
+      "phases": [
+        { "nom": "Pas droit", "duree": 0.6, "vers": ["pas1", "pas2", "pas3", "pas4"] },
+        { "nom": "Pas gauche", "duree": 0.6, "vers": ["pas5", "pas6", "pas7", "pas0"] }
+      ]
+    },
+    "step-up": {
+      "cadrage": { "cible": [0, 0.98, 0.12], "rayon": 1.2, "vue": "profil" },
+      "accessoires": [
+        { "type": "box", "position": [0, 0, 0.37], "taille": [0.6, 0.35, 0.44] },
+        { "type": "haltere", "suit": "mainG" },
+        { "type": "haltere", "suit": "mainD" }
+      ],
+      "ancre": { "repere": "hanches", "position": [0, 0.875, -0.05] },
+      "appuis": [
+        { "membre": "piedG", "position": [0.11, 0.35, 0.3], "pointe": [0.05, 0, 1], "pole": [0.05, 0, 1] },
+        { "membre": "piedD", "position": [-0.11, 0, 0], "mobile": "trajetD", "pointe": [-0.05, 0, 1], "pole": [-0.05, 0, 1] }
+      ],
+      "poses": {
+        "bas": {
+          "bassin": { "tangage": 16 },
+          "ancre": [0, 0.865, -0.05],
+          "trajetD": [0, 0.002, -0.12],
+          "bascule": { "piedD": 14 },
+          "epaules": { "flexion": 16, "abduction": 11 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "haut": {
+          "bassin": { "tangage": 2 },
+          "ancre": [0, 1.255, 0.29],
+          "trajetD": [0, 0.35, 0.28],
+          "bascule": { "piedD": 0 },
+          "epaules": { "flexion": 2, "abduction": 11 },
+          "coudes": { "flexion": 4 },
+          "mains": { "fermeture": 0.85 }
+        },
+        "passage": { "bassin": { "tangage": 17 }, "ancre": [0, 1.06, 0.17], "trajetD": [0, 0.4, -0.04], "bascule": { "piedD": 42 }, "epaules": { "flexion": 17 } }
+      },
+      "phases": [
+        { "nom": "Montée", "duree": 1.4, "vers": "haut", "via": "passage" },
+        { "nom": "Haut", "duree": 0.5, "vers": "haut" },
+        { "nom": "Descente", "duree": 2, "vers": "bas", "via": "passage" },
+        { "nom": "Bas", "duree": 0.4, "vers": "bas" }
+      ]
+    },
+    "presse-unilaterale": {
+      "cadrage": { "cible": [0, 0.6, 0.18], "rayon": 1.14, "vue": "trois-quarts", "vues": { "face": { "elevation": 38 } } },
+      "accessoires": [{ "type": "presse", "assise": 0.42, "inclinaison": 35, "suit": "piedG", "decalage": 0.09 }],
+      "ancre": { "repere": "hanches", "position": [0, 0, 0], "contact": { "parties": ["bassin"], "surface": 0.41 } },
+      "limites": { "genou": [0, 90] },
+      "appuis": [
+        {
+          "membre": "piedG",
+          "position": [0.11, 0.575, 0.903],
+          "mobile": true,
+          "semelle": [0, -0.31, 0.95],
+          "pointe": [0.06, 0.95, 0.31],
+          "pole": [0.03, 1, 0]
+        },
+        { "membre": "piedD", "position": [-0.13, 0, 0.47], "pointe": [-0.1, 0, 1], "pole": [-0.08, 1, 0.4] },
+        { "membre": "mainG", "position": [0.27, 0.44, -0.04], "pouce": [0, 0, 1], "pole": [0.3, 0, -1] },
+        { "membre": "mainD", "position": [-0.27, 0.44, -0.04], "pouce": [0, 0, 1], "pole": [-0.3, 0, -1] }
+      ],
+      "poses": {
+        "bas": { "bassin": { "tangage": -35 }, "tete": { "flexion": 18 }, "mains": { "fermeture": 0.85 }, "mobile": [0, 0, -0.239] },
+        "haut": { "bassin": { "tangage": -35 }, "tete": { "flexion": 18 }, "mains": { "fermeture": 0.85 }, "mobile": [0, 0, 0], "charge": { "hauteur": 0.22 } }
+      },
+      "phases": [
+        { "nom": "Poussée", "duree": 1.5, "vers": "haut" },
+        { "nom": "Tendu", "duree": 0.4, "vers": "haut" },
+        { "nom": "Descente", "duree": 2.5, "vers": "bas" },
+        { "nom": "Bas", "duree": 0.3, "vers": "bas" }
+      ]
+    },
+    "developpe-couche": {
+      "cadrage": { "cible": [0, 0.62, -0.18], "rayon": 0.95, "vue": "trois-quarts" },
+      "accessoires": [
+        { "type": "banc", "position": [0, 0, -0.32], "taille": [0.3, 0.42, 1.0] },
+        { "type": "haltere", "suit": "mainG" },
+        { "type": "haltere", "suit": "mainD" }
+      ],
+      "ancre": { "repere": "hanches", "position": [0, 0, 0], "contact": { "parties": ["thorax", "bassin"], "surface": 0.41 } },
+      "tetePosee": { "surface": 0.42, "tangage": -86 },
+      "appuis": [
+        { "membre": "piedG", "position": [0.2, 0, 0.3], "pointe": [0.2, 0, 1], "pole": [0.1, 1, 0.6] },
+        { "membre": "piedD", "position": [-0.2, 0, 0.3], "pointe": [-0.2, 0, 1], "pole": [-0.1, 1, 0.6] },
+        { "membre": "mainG", "position": [0.37, 0.63, -0.31], "mobile": true, "pouce": [-1, 0, 0], "pole": [1, -1, 0.5] },
+        { "membre": "mainD", "position": [-0.37, 0.63, -0.31], "mobile": true, "oppose": true, "pouce": [1, 0, 0], "pole": [-1, -1, 0.5] }
+      ],
+      "poses": {
+        "bas": { "bassin": { "tangage": -90 }, "mains": { "fermeture": 0.85 }, "mobile": [0, 0, 0] },
+        "haut": { "bassin": { "tangage": -90 }, "mains": { "fermeture": 0.85 }, "mobile": [-0.18, 0.41, -0.09] }
+      },
+      "phases": [
+        { "nom": "Poussée", "duree": 1.3, "vers": "haut" },
+        { "nom": "Haut", "duree": 0.4, "vers": "haut" },
+        { "nom": "Descente", "duree": 2.5, "vers": "bas" },
+        { "nom": "Bas", "duree": 0.3, "vers": "bas" }
+      ]
+    },
+    "rowing-haltere": {
+      "cadrage": { "cible": [0, 0.62, 0.1], "rayon": 0.98, "vue": "profil" },
+      "accessoires": [{ "type": "banc", "position": [-0.13, 0, 0.08], "taille": [0.3, 0.42, 1.15] }, { "type": "haltere", "suit": "mainG" }],
+      "ancre": { "repere": "hancheD", "appui": [-0.1, 0.485, 0], "segment": "cuisse" },
+      "appuis": [
+        { "membre": "genouD", "hauteur": 0.485, "face": [0, 0, 1] },
+        { "membre": "mainD", "position": [-0.17, 0.489, 0.47], "doigts": [0, -0.12, 1], "paume": [0, -1, 0], "pole": [-0.5, 0, -1] },
+        { "membre": "piedG", "position": [0.2, 0, -0.02], "pointe": [0.08, 0, 1], "pole": [0.5, 0, 1] },
+        { "membre": "mainG", "position": [0.23, 0.43, 0.42], "mobile": true, "pouce": [0, 0, 1], "pole": [0.25, 1, -0.8] }
+      ],
+      "poses": {
+        "bas": {
+          "bassin": { "tangage": 78 },
+          "hancheD": { "flexion": 78 },
+          "genouD": { "flexion": 92 },
+          "chevilleD": { "flexion": -45 },
+          "tete": { "flexion": -12 },
+          "mainG": { "fermeture": 0.85 },
+          "mainD": { "fermeture": 0.02 },
+          "mobile": [0, 0, 0]
+        },
+        "haut": {
+          "bassin": { "tangage": 78 },
+          "hancheD": { "flexion": 78 },
+          "genouD": { "flexion": 92 },
+          "chevilleD": { "flexion": -45 },
+          "tete": { "flexion": -12 },
+          "mainG": { "fermeture": 0.85 },
+          "mainD": { "fermeture": 0.02 },
+          "mobile": [0.02, 0.36, -0.2]
+        }
+      },
+      "phases": [
+        { "nom": "Tirage", "duree": 1.2, "vers": "haut" },
+        { "nom": "Haut", "duree": 0.5, "vers": "haut" },
+        { "nom": "Descente", "duree": 2.2, "vers": "bas" },
+        { "nom": "Bas", "duree": 0.3, "vers": "bas" }
+      ]
+    },
+    "developpe-epaules": {
+      "cadrage": { "cible": [0, 0.9, 0.05], "rayon": 1.08, "vue": "trois-quarts" },
+      "accessoires": [{ "type": "banc-dossier", "assise": 0.48, "inclinaison": 8 }, { "type": "haltere", "suit": "mainG" }, { "type": "haltere", "suit": "mainD" }],
+      "ancre": { "repere": "hanches", "position": [0, 0, 0], "contact": { "parties": ["bassin"], "surface": 0.47 } },
+      "appuis": [
+        { "membre": "piedG", "position": [0.18, 0, 0.38], "pointe": [0.15, 0, 1], "pole": [0.1, 1, 0.5] },
+        { "membre": "piedD", "position": [-0.18, 0, 0.38], "pointe": [-0.15, 0, 1], "pole": [-0.1, 1, 0.5] },
+        { "membre": "mainG", "position": [0.37, 1.12, 0.03], "mobile": true, "pouce": [-1, 0, 0], "pole": [1, -1, 0.25] },
+        { "membre": "mainD", "position": [-0.37, 1.12, 0.03], "mobile": true, "oppose": true, "pouce": [1, 0, 0], "pole": [-1, -1, 0.25] }
+      ],
+      "poses": {
+        "bas": { "bassin": { "tangage": -8 }, "tete": { "flexion": 4 }, "mains": { "fermeture": 0.85 }, "mobile": [0, 0, 0] },
+        "haut": { "bassin": { "tangage": -8 }, "tete": { "flexion": 4 }, "mains": { "fermeture": 0.85 }, "mobile": [-0.18, 0.4, -0.03] }
+      },
+      "phases": [
+        { "nom": "Poussée", "duree": 1.3, "vers": "haut" },
+        { "nom": "Haut", "duree": 0.4, "vers": "haut" },
+        { "nom": "Descente", "duree": 2.5, "vers": "bas" },
+        { "nom": "Bas", "duree": 0.3, "vers": "bas" }
+      ]
+    },
+    "face-pull": {
+      "cadrage": { "cible": [0, 1.05, 0.45], "rayon": 1.25, "vue": "trois-quarts", "vues": { "face": { "nom": "Dos", "azimut": 180 } } },
+      "accessoires": [{ "type": "corde", "poulie": [0, 1.62, 1.3] }],
+      "ancre": { "repere": "hanches", "position": [0, 0.9, 0] },
+      "appuis": [
+        { "membre": "piedG", "position": [0.14, 0, 0.02], "pointe": [0.12, 0, 1], "pole": [0.12, 0, 1] },
+        { "membre": "piedD", "position": [-0.14, 0, 0.02], "pointe": [-0.12, 0, 1], "pole": [-0.12, 0, 1] },
+        { "membre": "mainG", "position": [0.06, 1.42, 0.53], "mobile": true, "pouce": [0, 0.95, -0.3], "pole": [1, -0.15, -0.2] },
+        { "membre": "mainD", "position": [-0.06, 1.42, 0.53], "mobile": true, "oppose": true, "pouce": [0, 0.95, -0.3], "pole": [-1, -0.15, -0.2] }
+      ],
+      "poses": {
+        "tendu": { "bassin": { "tangage": -3 }, "mains": { "fermeture": 0.85 }, "mobile": [0, 0, 0] },
+        "tire": { "bassin": { "tangage": -3 }, "mains": { "fermeture": 0.85 }, "mobile": [0.17, 0.14, -0.36], "charge": { "hauteur": 0.36 } }
+      },
+      "phases": [
+        { "nom": "Tirage", "duree": 1.2, "vers": "tire" },
+        { "nom": "Pause", "duree": 0.6, "vers": "tire" },
+        { "nom": "Retour", "duree": 2, "vers": "tendu" },
+        { "nom": "Relâche", "duree": 0.3, "vers": "tendu" }
       ]
     }
   }
