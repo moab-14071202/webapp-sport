@@ -1,0 +1,64 @@
+{
+  "programmes": [
+    {
+      "id": "routine-dos",
+      "nom": "Routine dos",
+      "repos": 60,
+      "exercices": [
+        {
+          "exercice": "pont-fessier",
+          "series": 2,
+          "repetitions": 10,
+          "pointCle": "Pousse avec les fessiers, sans creuser le dos."
+        }
+      ]
+    }
+  ],
+  "exercices": {
+    "pont-fessier": {
+      "nom": "Pont fessier",
+      "animation": "pont-fessier",
+      "erreurs": [
+        "Monter trop haut en creusant le bas du dos : arrête-toi quand épaules, hanches et genoux sont alignés.",
+        "Pousser sur la pointe des pieds ou laisser les genoux rentrer : garde les talons au sol et les genoux dans l'axe des pieds."
+      ]
+    }
+  },
+  "animations": {
+    "pont-fessier": {
+      "cadrage": { "cible": [0, 0.24, 0.34], "rayon": 0.82, "vue": "trois-quarts" },
+      "accessoires": [
+        { "type": "tapis", "position": [0, 0, 0.33], "taille": [0.8, 0.015, 1.8] }
+      ],
+      "ancre": { "os": "thorax", "point": [0, 0.2, 0] },
+      "appuis": [
+        { "membre": "piedG", "position": [0.11, 0.015, 0.84], "pointe": [0.08, 0, 1] },
+        { "membre": "piedD", "position": [-0.11, 0.015, 0.84], "pointe": [-0.08, 0, 1] },
+        { "membre": "mainG", "position": [0.28, 0.045, 0.5], "doigts": [0.05, 0, 1], "paume": [0, -1, 0], "pole": [1, 0, 0] },
+        { "membre": "mainD", "position": [-0.28, 0.045, 0.5], "doigts": [-0.05, 0, 1], "paume": [0, -1, 0], "pole": [-1, 0, 0] }
+      ],
+      "poses": {
+        "bas": {
+          "ancre": [0, 0.123, 0],
+          "bassin": { "tangage": -90 },
+          "tete": { "flexion": -8 },
+          "hanches": { "flexion": 62 },
+          "genoux": { "flexion": 127 }
+        },
+        "haut": {
+          "ancre": [0, 0.1, 0],
+          "bassin": { "tangage": -117 },
+          "tete": { "flexion": 37 },
+          "hanches": { "flexion": 0 },
+          "genoux": { "flexion": 115 }
+        }
+      },
+      "phases": [
+        { "nom": "Montée", "duree": 1, "vers": "haut" },
+        { "nom": "Pause", "duree": 2, "vers": "haut" },
+        { "nom": "Descente", "duree": 3, "vers": "bas" },
+        { "nom": "Relâche", "duree": 0.6, "vers": "bas" }
+      ]
+    }
+  }
+}
