@@ -1,6 +1,6 @@
 import { chargerPersonnage, PERSONNAGES } from '../mannequin/personnage.js';
 import { miroir } from '../mannequin/miroir.js';
-import { monterVue, VUES } from '../scene/scene.js';
+import { monterVue, vuesDe } from '../scene/scene.js';
 import { biper, preparerSon } from '../services/bip.js';
 import { garderAllume } from '../services/ecran.js';
 import { dureeRelache, planifier } from '../services/maintiens.js';
@@ -46,7 +46,7 @@ function dureePhase(phase, prescription, derniere) {
 }
 
 /** Écran d'un exercice. `voisin(±1)` ouvre l'exercice précédent ou suivant. */
-export function afficherExercice(racine, { programme, prescription, exercice, animation, personnage, index, voisin }) {
+export function afficherExercice(racine, { programmes, programme, prescription, exercice, animation, personnage, index, voisin, choisirProgramme }) {
   const reglages = lireReglages();
   let repos = REPOS.includes(reglages.repos) ? reglages.repos : programme.repos;
   let faites = 0;
@@ -65,7 +65,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     <main class="exercice">
       <section class="scene" aria-label="Démonstration animée">
         <div class="toile"></div>
-        <div class="vues">${choix('vue', 'Vue', Object.entries(VUES).map(([id, v]) => [id, v.nom]), animation.cadrage.vue)}</div>
+        <div class="vues">${choix('vue', 'Vue', Object.entries(vuesDe(animation)).map(([id, v]) => [id, v.nom]), animation.cadrage.vue)}</div>
         <label class="personnages">
           <span class="invisible">Personnage</span>
           <select>${Object.entries(PERSONNAGES).map(([id, nom]) => `<option value="${id}"${id === personnage.id ? ' selected' : ''}>${nom}</option>`).join('')}</select>
@@ -83,7 +83,10 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
       <section class="fiche">
         <header>
           <div class="fil">
-            <p class="programme">${programme.nom}</p>
+            <label class="programme">
+              <span class="invisible">Programme</span>
+              <select>${programmes.map((p) => `<option value="${p.id}"${p === programme ? ' selected' : ''}>${p.nom}</option>`).join('')}</select>
+            </label>
             <nav aria-label="Exercices du programme">
               <button type="button" data-pas="-1" aria-label="Exercice précédent"${index === 0 ? ' disabled' : ''}>${ICONES.precedent}</button>
               <span>${index + 1} sur ${programme.exercices.length}</span>
@@ -92,6 +95,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
           </div>
           <h1>${exercice.nom}</h1>
           <p class="dose">${dose(prescription)}</p>
+          ${programme.effort ? `<p class="effort">Effort ${programme.effort}</p>` : ''}
         </header>
         <div class="series${tenu ? ' tenu' : ''}">
           <div class="pastilles" role="img"></div>
@@ -336,8 +340,11 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     liste.blur(); // rend Espace et les flèches à l'animation
   }
 
+  const listeProgrammes = $('.programme select');
+  const surProgramme = () => choisirProgramme(listeProgrammes.value);
+
   function surTouche(evenement) {
-    if (evenement.metaKey || evenement.ctrlKey || evenement.altKey || evenement.target === liste) return;
+    if (evenement.metaKey || evenement.ctrlKey || evenement.altKey || evenement.target.tagName === 'SELECT') return;
     if (evenement.code === 'Space' && !evenement.target.closest?.('button')) {
       evenement.preventDefault();
       if (!evenement.repeat) basculerLecture();
@@ -350,6 +357,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
 
   racine.addEventListener('click', surClic);
   liste.addEventListener('change', surChoix);
+  listeProgrammes.addEventListener('change', surProgramme);
   window.addEventListener('keydown', surTouche);
   basculerLecture(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   majSeries();

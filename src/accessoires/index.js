@@ -1,25 +1,29 @@
-import { Group, Mesh, MeshStandardMaterial } from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-
-const TAPIS = new MeshStandardMaterial({ color: 0x2f7d6d, roughness: 0.95 });
+import { MACHINES } from './machines.js';
+import { Montage } from './montage.js';
 
 const FABRIQUES = {
-  tapis({ taille: [largeur, epaisseur, longueur] }) {
-    const tapis = new Mesh(new RoundedBoxGeometry(largeur, epaisseur, longueur, 3, epaisseur / 2.1), TAPIS);
-    tapis.position.y = epaisseur / 2;
-    tapis.receiveShadow = true;
-    const groupe = new Group();
-    groupe.add(tapis);
-    return groupe;
+  tapis(m, { taille: [largeur, epaisseur, longueur] }) {
+    m.boite([largeur, epaisseur, longueur], [0, epaisseur / 2, 0], 'tapis', { rayon: epaisseur / 2.1 });
   },
+  ...MACHINES,
 };
+// Pièces décrites par une position qui n'est pas celle de l'ensemble.
+const PLACEES = new Set(['tapis', 'banc']);
 
+/** Construit les accessoires d'une animation. */
 export function creerAccessoires(liste = []) {
-  const ensemble = new Group();
+  const montage = new Montage();
   for (const description of liste) {
-    const objet = FABRIQUES[description.type](description);
-    objet.position.fromArray(description.position ?? [0, 0, 0]);
-    ensemble.add(objet);
+    const piece = new Montage(undefined, montage.suiveurs);
+    FABRIQUES[description.type](piece, description);
+    if (PLACEES.has(description.type)) piece.objet.position.fromArray(description.position ?? [0, 0, 0]);
+    montage.objet.add(piece.objet);
   }
-  return ensemble;
+  montage.objet.userData.suiveurs = montage.suiveurs;
+  return montage.objet;
+}
+
+/** Place les pièces mobiles d'après la position du corps. */
+export function ajusterAccessoires(objet, personnage, pose) {
+  for (const suivre of objet.userData.suiveurs) suivre(personnage, pose);
 }

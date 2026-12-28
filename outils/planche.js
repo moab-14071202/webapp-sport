@@ -3,7 +3,7 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import { chargerPersonnage } from '../src/mannequin/personnage.js';
 import { miroir } from '../src/mannequin/miroir.js';
-import { composerScene, creerRendu, positionVue, VUES } from '../src/scene/scene.js';
+import { composerScene, creerRendu, positionVue, VUES, vuesDe } from '../src/scene/scene.js';
 
 const parametres = new URLSearchParams(location.search);
 const { animations } = await (await fetch('/exercises.json')).json();
@@ -32,7 +32,7 @@ for (const vue of vues) {
     const figure = document.createElement('figure');
     const image = new Image();
     image.src = rendu.domElement.toDataURL();
-    figure.append(image, `${VUES[vue].nom} · ${t.toFixed(2)} s · ${lecteur.phases[lecteur.indexPhase].nom}`);
+    figure.append(image, `${vuesDe(animation)[vue].nom} · ${t.toFixed(2)} s · ${lecteur.phases[lecteur.indexPhase].nom}`);
     planche.append(figure);
   }
 }

@@ -66,6 +66,7 @@ PERSONNAGES = {
         'cils': 'eyelashes/eyelashes02/eyelashes02',
         'yeux': 'eyes/materials/brown_eye.png',
         'tenue': 'clothes/female_sportsuit01/female_sportsuit01',
+        'legging': True,  # taille haute : celui de la tenue descend trop en position assise
         'couleurs': {'haut': '#c4593a', 'bas': '#2a2f36'},
         'chaussures': 'clothes/shoes05/shoes05',
     },
@@ -407,8 +408,8 @@ class Maillage:
         return self.v[sv], self.normales()[sv], uv, ordre, p, indices.ravel()
 
 
-def brassiere_et_legging(peau, art, couleurs):
-    """Tenue moulante taillée dans la surface du corps : maillage, texture et sommets cachés."""
+def tenue_moulante(peau, art, couleurs, parties=('haut', 'bas')):
+    """Brassière et legging taillée dans la surface du corps : maillage, texture et sommets cachés."""
     epaule, sein = art['epauleG'][1], art['thorax'][1][1] + 1.15
     aisselle, sommet = epaule[1] - 0.72, epaule[1] + 0.62
     bras = np.array([n.startswith(('epaule', 'coude', 'torsion', 'poignet', 'doigt')) for n in art] + [False] * (peau.w.shape[1] - len(art)))
@@ -433,7 +434,9 @@ def brassiere_et_legging(peau, art, couleurs):
     buste = peau.w[:, bras].sum(axis=1) < 0.6
     jambes = peau.w[:, bras].sum(axis=1) < 0.01
     pieces = []
-    for champ, ep, zone in ((haut, 0.045, (buste, sein - 1.6, sommet + 0.5)), (bas, 0.04, (jambes, ourlet - 0.5, ceinture + 0.5))):
+    for partie, champ, ep, zone in (('haut', haut, 0.045, (buste, sein - 1.6, sommet + 0.5)), ('bas', bas, 0.04, (jambes, ourlet - 0.5, ceinture + 0.5))):
+        if partie not in parties:
+            continue
         m = Maillage('tenue', peau.v, peau.vt, [], peau.w, None)
         ok = zone[0] & (peau.v[:, 1] > zone[1]) & (peau.v[:, 1] < zone[2])
         garde = ok[peau.tris].all(axis=1)
@@ -447,14 +450,15 @@ def brassiere_et_legging(peau, art, couleurs):
         m.v = m.v + m.normales() * np.reshape(ep, (-1, 1))
         m.couper(champ(m.v), np.ones(len(m.v), bool))
         pieces.append((m, champ))
-    a, b = pieces[0][0], pieces[1][0]
-    m = Maillage('tenue', np.vstack([a.v, b.v]), np.vstack([a.vt, b.vt]), [], np.vstack([a.w, b.w]), None)
-    m.tris, m.tuv = np.vstack([a.tris, b.tris + len(a.v)]), np.vstack([a.tuv, b.tuv + len(a.vt)])
+    a, b = pieces[0][0], pieces[-1][0]
+    m = a if a is b else Maillage('tenue', np.vstack([a.v, b.v]), np.vstack([a.vt, b.vt]), [], np.vstack([a.w, b.w]), None)
+    if a is not b:
+        m.tris, m.tuv = np.vstack([a.tris, b.tris + len(a.v)]), np.vstack([a.tuv, b.tuv + len(a.vt)])
 
     t = 1024
     image = np.zeros((t, t, 3))
     grain = np.random.default_rng(2).normal(1, 0.035, (t, t))
-    for (piece, champ), nom in zip(pieces, ('haut', 'bas')):
+    for (piece, champ), nom in zip(pieces, parties):
         pos, _, vu = cuire(piece, t, np.ones(len(piece.v), bool))
         rvb = np.array([int(couleurs[nom][i:i + 2], 16) for i in (1, 3, 5)], float)
         p = pos[vu]
@@ -474,7 +478,8 @@ def brassiere_et_legging(peau, art, couleurs):
     # Fond étendu autour des pièces pour les niveaux réduits de la texture.
     vide = image.sum(axis=2) == 0
     image[vide] = np.array([int(couleurs['bas'][i:i + 2], 16) for i in (1, 3, 5)], float)
-    caches = set(np.where((buste & (haut(peau.v) > 0.22)) | (jambes & (bas(peau.v) > 0.22)))[0])
+    caches = {i for k, zone, champ in (('haut', buste, haut), ('bas', jambes, bas)) if k in parties
+              for i in np.where(zone & (champ(peau.v) > 0.22))[0]}
     return m, Image.fromarray(np.clip(image, 0, 255).astype(np.uint8)), caches
 
 
@@ -678,7 +683,7 @@ def fabriquer(nom, p):
     maillages, caches = [], set()
     entiere = Maillage('corps', corps, vt, [f for f in faces if f[2] == 'body'], w, None)
     if p.get('brassiere'):
-        tenue, image, c = brassiere_et_legging(entiere, art, p['couleurs'])
+        tenue, image, c = tenue_moulante(entiere, art, p['couleurs'])
         tenue.materiau = glb.materiau('tenue', image, qualite=88, rugosite=0.8, doubleSided=True)
     else:
         tenue, c = habit(corps, w, p['tenue'], None, 'tenue')
@@ -706,6 +711,14 @@ def fabriquer(nom, p):
         tenue.materiau = glb.materiau('tenue', tissu(tenue, p['tenue'], [
             (~est_bas, p['couleurs']['haut']), (est_bas, p['couleurs']['bas'])], p.get('gommer', ())), rugosite=0.88, doubleSided=True,
             normalTexture={'scale': 0.4, **glb.texture(Image.open(pack(p['tenue'] + '_normal.png')).convert('RGB').resize((1024, 1024), Image.LANCZOS), 80)})
+    if p.get('legging'):
+        garde = ~est_bas[tenue.tris].any(axis=1)
+        tenue.tris, tenue.tuv = tenue.tris[garde], tenue.tuv[garde]
+        c = {i for i in c if corps[i][1] > milieu}
+        legging, image, sous = tenue_moulante(entiere, art, p['couleurs'], ('bas',))
+        legging.materiau = glb.materiau('legging', image, qualite=88, rugosite=0.8, doubleSided=True)
+        maillages.append(legging)
+        caches |= sous
     maillages.append(tenue)
     caches |= c
 
@@ -714,9 +727,10 @@ def fabriquer(nom, p):
         image = image.point(lambda v: int(v * p['gris']))
     chaussures, c = habit(corps, w, p['chaussures'], glb.materiau('chaussures', image, rugosite=0.7, doubleSided=True), 'chaussures')
     caches |= c
-    if p.get('brassiere'):
+    if p.get('brassiere') or p.get('legging'):
         # Le legging recouvre le haut des chaussettes.
-        chaussures.couper(tenue.v[tenue.tris][:, :, 1].min() + 0.06 - chaussures.v[:, 1], np.ones(len(chaussures.v), bool))
+        bas = maillages[0]
+        chaussures.couper(bas.v[bas.tris][:, :, 1].min() + 0.06 - chaussures.v[:, 1], np.ones(len(chaussures.v), bool))
     elif not p.get('short'):
         # Les chaussettes s'arrêtent juste sous le bas du legging.
         limite = tenue.v[tenue.tris][:, :, 1].min() + 0.25

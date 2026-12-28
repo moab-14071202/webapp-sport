@@ -5,7 +5,7 @@ import {
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Lecteur } from '../mannequin/lecteur.js';
-import { creerAccessoires } from '../accessoires/index.js';
+import { ajusterAccessoires, creerAccessoires } from '../accessoires/index.js';
 
 const RAD = Math.PI / 180;
 // Azimut 0 : caméra devant (+Z) ; 90 : caméra du côté gauche du mannequin (+X).
@@ -14,6 +14,16 @@ export const VUES = {
   profil: { nom: 'Profil', azimut: 90, elevation: 6 },
   'trois-quarts': { nom: '3/4', azimut: 48, elevation: 22 },
 };
+
+/** Vues proposées pour une animation, qui peut en adapter certaines. */
+export function vuesDe({ cadrage }) {
+  return Object.fromEntries(Object.entries(VUES).map(([id, v]) => [id, { ...v, ...cadrage.vues?.[id] }]));
+}
+
+/** Prépare la lecture et fait suivre les accessoires. */
+function animer(personnage, animation, accessoires) {
+  return new Lecteur(personnage, animation, (p, pose) => ajusterAccessoires(accessoires, p, pose));
+}
 
 /** Monte le décor et l'animation d'un personnage dans une scène Three.js. */
 export function composerScene(animation, personnage, rendu) {
@@ -43,12 +53,12 @@ export function composerScene(animation, personnage, rendu) {
   scene.add(sol, accessoires);
 
   scene.add(personnage.objet);
-  return { scene, accessoires, lecteur: new Lecteur(personnage, animation) };
+  return { scene, accessoires, lecteur: animer(personnage, animation, accessoires) };
 }
 
 /** Place la caméra sur une vue en cadrant la sphère décrite par l'animation. */
 export function positionVue(nom, cadrage, camera) {
-  const { azimut, elevation } = VUES[nom];
+  const { azimut, elevation } = vuesDe({ cadrage })[nom];
   const demiV = (camera.fov / 2) * RAD;
   const demiH = Math.atan(Math.tan(demiV) * camera.aspect);
   const distance = cadrage.rayon / Math.sin(Math.min(demiV, demiH));
@@ -145,7 +155,7 @@ export function monterVue(conteneur, animation, personnage, { surImage, surRotat
 
   function relancer() {
     const { temps, vitesse, enLecture, consigne } = lecteur;
-    lecteur = Object.assign(new Lecteur(personnage, animation), { vitesse, enLecture, consigne });
+    lecteur = Object.assign(animer(personnage, animation, accessoires), { vitesse, enLecture, consigne });
     lecteur.placer(temps);
     aRedessiner = true;
   }
@@ -155,6 +165,7 @@ export function monterVue(conteneur, animation, personnage, { surImage, surRotat
     choisirVue,
     /** Montre une autre version du mouvement, comme le côté opposé. */
     changerAnimation(suivante) {
+      const { cadrage: cadrageAvant } = animation;
       animation = suivante;
       scene.remove(accessoires);
       accessoires.traverse((o) => o.geometry?.dispose());
@@ -164,6 +175,7 @@ export function monterVue(conteneur, animation, personnage, { surImage, surRotat
       controles.target.fromArray(animation.cadrage.cible);
       camera.position.add(controles.target).sub(ancienne);
       relancer();
+      if (vue && cadrageAvant.vues) choisirVue(vue); // la machine a changé de côté
     },
     /** Remplace le personnage sans interrompre le mouvement. */
     changerPersonnage(suivant) {

@@ -1,0 +1,196 @@
+// Silhouettes de machines. Le bassin du personnage assis est en x = 0, z = 0 et regarde vers +z.
+// Les pièces mobiles suivent les mains, les pieds ou les jambes : les poses commandent tout.
+const RAD = Math.PI / 180;
+
+/** Assise et dossier. `inclinaison` : angle du dossier vers l'arrière ; `hanche` : hauteur de l'articulation. */
+function siege(m, { assise, avant = 0.28, largeur = 0.4, inclinaison = 0, dossier = 0.62, retrait = 0.1 }) {
+  const arriere = -0.17;
+  m.boite([largeur, 0.08, avant - arriere], [0, assise - 0.04, (avant + arriere) / 2], 'mousse', { nom: 'assise', rayon: 0.03 });
+  m.tube([[0, assise - 0.08, 0.02], [0, 0.03, 0.02]], 'acier', 0.035);
+  m.boite([0.09, 0.05, 1], [0, 0.025, -0.1], 'acier');
+  m.boite([0.62, 0.05, 0.08], [0, 0.025, -0.56], 'acier');
+  if (!dossier) return;
+  const s = Math.sin(inclinaison * RAD);
+  const c = Math.cos(inclinaison * RAD);
+  const lelong = (t, n) => [0, assise + 0.095 + t * c - n * s, -t * s - n * c]; // t : le long du dos, n : derrière
+  m.boite([largeur - 0.04, dossier, 0.07], lelong(dossier / 2 - 0.02, retrait + 0.035), 'mousse', { tourne: [-inclinaison, 0, 0], nom: 'dossier', rayon: 0.03 });
+  m.tube([lelong(dossier * 0.7, retrait + 0.08), lelong(0, retrait + 0.12), [0, 0.03, -0.3 - s * 0.3]], 'acier', 0.03);
+}
+
+/** Poignées fixes de chaque côté de l'assise, dans la main. */
+function poigneesLaterales(m, assise, z = 0.06) {
+  for (const c of ['G', 'D']) m.suivre({ suit: `main${c}` }, (p) => p.cylindre('z', 0.015, 0.15, [0, 0, 0], 'gomme'));
+  m.tubes([[0.12, assise - 0.09, z], [0.27, assise - 0.09, z], [0.27, assise + 0.02, z + 0.06]], 'acier', 0.018);
+}
+
+/** Bras de levier qui tourne autour des genoux et pousse un rouleau contre les jambes. */
+function levierJambes(m, rouleau) {
+  m.suivre({ suit: 'genoux', oriente: true }, (l) => {
+    l.tubes([[0.25, 0, 0], [0.25, -0.355, rouleau]], 'acier', 0.02);
+    l.cylindre('x', 0.012, 0.5, [0, -0.355, rouleau], 'chrome');
+    l.cylindre('x', 0.045, 0.4, [0, -0.355, rouleau], 'mousse', { nom: 'rouleau' });
+  });
+  m.suivre({ suit: 'genoux' }, (p) => {
+    for (const x of [-0.27, 0.27]) p.cylindre('x', 0.055, 0.03, [x, 0, 0], 'fonte');
+  });
+}
+
+const barre = (m, longueur) => m.cylindre('x', 0.014, longueur, [0, 0, 0], 'chrome');
+
+export const MACHINES = {
+  presse(m, { assise, inclinaison }) {
+    siege(m, { assise, inclinaison, avant: 0.16, dossier: 0.78 });
+    m.tubes([[0.24, 0.1, -0.5], [0.24, 0.1, 1.35]], 'acier', 0.03);
+    m.boite([0.6, 0.05, 0.08], [0, 0.04, 1.33], 'acier');
+    m.suivre({ suit: 'pieds' }, (p) => {
+      p.boite([0.62, 0.5, 0.03], [0, 0.075, 0.045], 'fonte', { tourne: [18, 0, 0], nom: 'plateau', rayon: 0.012 });
+      p.tubes([[0.24, 0.05, 0.07], [0.24, -0.42, 0.12]], 'acier', 0.025);
+      for (const x of [-0.24, 0.24]) p.boite([0.09, 0.09, 0.2], [x, -0.46, 0.12], 'fonte');
+    });
+    poigneesLaterales(m, assise, -0.04);
+    m.pile([0, -0.85], { hauteur: 1.2 });
+  },
+
+  banc(m, { taille: [largeur, hauteur, profondeur] }) {
+    m.boite([largeur, 0.09, profondeur], [0, hauteur - 0.045, 0], 'mousse', { nom: 'banc', rayon: 0.03 });
+    for (const x of [-1, 1]) {
+      const px = x * (largeur / 2 - 0.18);
+      m.tube([[px, hauteur - 0.09, 0], [px, 0.03, 0]], 'acier', 0.03);
+      m.boite([0.07, 0.04, profondeur + 0.12], [px, 0.02, 0], 'acier');
+    }
+  },
+
+  /** Barre chargée, posée sur le pli des hanches ou tenue dans les mains. */
+  barre(m, { suit, position, oriente, protection, longueur = 2, disques = [0.225, 0.225] }) {
+    m.suivre({ suit, position, oriente }, (b) => {
+      barre(b, longueur);
+      if (protection) b.cylindre('x', 0.042, 0.42, [0, 0, 0], 'mousse', { nom: 'protection' });
+      for (const c of [-1, 1]) {
+        b.cylindre('x', 0.024, 0.32, [c * (longueur / 2 - 0.16), 0, 0], 'chrome');
+        disques.forEach((rayon, i) => b.cylindre('x', rayon, 0.045, [c * (longueur / 2 - 0.29 + i * 0.05), 0, 0], i % 2 ? 'gomme' : 'fonte'));
+      }
+    });
+  },
+
+  'leg-curl'(m, { assise, inclinaison }) {
+    siege(m, { assise, inclinaison, avant: 0.27 });
+    levierJambes(m, -0.095);
+    m.suivre({ suit: 'genoux' }, (p) => {
+      p.cylindre('x', 0.045, 0.42, [0, 0.125, -0.1], 'mousse', { nom: 'cale' });
+      p.tubes([[0.24, 0.125, -0.1], [0.27, 0, 0]], 'acier', 0.018);
+    });
+    m.tubes([[0.29, 0.03, 0.12], [0.29, assise + 0.1, 0.4]], 'acier', 0.028);
+    m.boite([0.66, 0.05, 0.08], [0, 0.025, 0.12], 'acier');
+    poigneesLaterales(m, assise);
+    m.pile([-0.55, -0.35], { hauteur: 1.3, tourne: 90 });
+  },
+
+  'leg-extension'(m, { assise, inclinaison }) {
+    siege(m, { assise, inclinaison, avant: 0.29 });
+    levierJambes(m, 0.09);
+    m.tubes([[0.29, 0.03, 0.12], [0.29, assise + 0.1, 0.4]], 'acier', 0.028);
+    m.boite([0.66, 0.05, 0.08], [0, 0.025, 0.12], 'acier');
+    poigneesLaterales(m, assise);
+    m.pile([-0.55, -0.35], { hauteur: 1.3, tourne: 90 });
+  },
+
+  abducteurs(m, { assise, inclinaison }) {
+    siege(m, { assise, inclinaison, avant: 0.24 });
+    for (const [c, s] of [['G', 1], ['D', -1]]) {
+      m.suivre({ suit: `hanche${c}`, oriente: true }, (p) => {
+        p.boite([0.05, 0.2, 0.15], [s * 0.1, -0.32, 0], 'mousse', { nom: 'coussin' });
+        p.boite([0.02, 0.12, 0.1], [s * 0.133, -0.32, 0], 'fonte');
+      });
+      m.lien([s * 0.23, assise - 0.1, 0], { suit: `hanche${c}`, oriente: true, position: [s * 0.14, -0.32, -0.03] }, 'acier', 0.022);
+      m.suivre({ suit: `pied${c}`, oriente: true }, (p) => p.boite([0.13, 0.02, 0.3], [0, -0.012, 0.05], 'fonte'));
+      m.lien([s * 0.23, assise - 0.1, 0], { suit: `pied${c}`, oriente: true, position: [s * 0.05, -0.02, -0.02] }, 'acier', 0.016);
+    }
+    m.boite([0.56, 0.08, 0.08], [0, assise - 0.12, 0], 'acier');
+    poigneesLaterales(m, assise);
+    m.pile([0, -0.62], { hauteur: 1.4 });
+  },
+
+  'tirage-vertical'(m, { assise, poulie: [, py, pz], colonne = 0.95 }) {
+    siege(m, { assise, avant: 0.2, largeur: 0.36, dossier: 0 });
+    m.tubes([[0.26, 0.03, colonne], [0.26, py + 0.08, colonne]], 'acier', 0.03);
+    m.tube([[-0.26, py + 0.08, colonne], [0.26, py + 0.08, colonne]], 'acier', 0.03);
+    m.tube([[0, py + 0.08, colonne], [0, py + 0.08, pz - 0.08]], 'acier', 0.035);
+    m.boite([0.09, 0.05, colonne], [0, 0.025, colonne / 2], 'acier');
+    m.cylindre('x', 0.055, 0.025, [0, py, pz + 0.05], 'gomme');
+    m.suivre({ suit: 'genoux' }, (p) => {
+      p.cylindre('x', 0.05, 0.46, [0, 0.135, -0.06], 'mousse', { nom: 'cale' });
+      p.tube([[0, 0.135, -0.06], [0, 0.135, 0.2]], 'acier', 0.02);
+    });
+    m.tube([[0, assise - 0.06, 0.1], [0, assise + 0.12, colonne]], 'acier', 0.022);
+    m.suivre({ suit: 'mains' }, (b) => {
+      barre(b, 1);
+      for (const x of [-1, 1]) b.tube([[x * 0.5, 0, 0], [x * 0.58, -0.06, 0]], 'chrome', 0.014);
+      b.tube([[0, 0, 0], [0, 0.07, 0]], 'chrome', 0.01);
+    });
+    m.lien([0, py, pz], { suit: 'mains', position: [0, 0.07, 0] });
+    m.pile([0, colonne], { hauteur: py });
+  },
+
+  rowing(m, { assise, poulie: [, py, pz] }) {
+    m.boite([0.32, 0.08, 0.62], [0, assise - 0.04, 0.05], 'mousse', { nom: 'assise', rayon: 0.03 });
+    m.tube([[0, assise - 0.1, -0.2], [0, assise - 0.1, pz]], 'acier', 0.035);
+    m.tube([[0, assise - 0.1, -0.15], [0, 0.03, -0.2]], 'acier', 0.03);
+    m.boite([0.5, 0.05, 0.08], [0, 0.025, -0.2], 'acier');
+    m.suivre({ suit: 'pieds' }, (p) => {
+      for (const x of [-0.13, 0.13]) p.boite([0.16, 0.32, 0.025], [x, 0.07, 0.036], 'fonte', { tourne: [15, 0, 0], nom: 'cale-pieds' });
+      p.tube([[-0.16, 0.05, 0.06], [0.16, 0.05, 0.06]], 'acier', 0.02);
+    });
+    m.cylindre('x', 0.055, 0.025, [0, py - 0.05, pz], 'gomme');
+    m.suivre({ suit: 'mains' }, (v) => {
+      for (const x of [-0.055, 0.055]) v.cylindre('y', 0.015, 0.13, [x, 0, 0], 'gomme');
+      for (const y of [-0.065, 0.065]) v.tube([[-0.055, y, 0], [0, 0, 0.13], [0.055, y, 0]], 'chrome', 0.008);
+    });
+    m.lien([0, py, pz], { suit: 'mains', position: [0, 0, 0.13] });
+    m.pile([0, pz + 0.12], { hauteur: 1.5 });
+  },
+
+  developpe(m, { assise, inclinaison, pivot: [px, py, pz] }) {
+    siege(m, { assise, inclinaison, avant: 0.24, dossier: 0.74 });
+    m.tubes([[0.24, 0.03, -0.62], [0.24, py + 0.06, -0.62], [px, py + 0.06, -0.3], [px, py, pz]], 'acier', 0.03);
+    m.tube([[-0.24, py + 0.06, -0.62], [0.24, py + 0.06, -0.62]], 'acier', 0.03);
+    for (const [c, s] of [['G', 1], ['D', -1]]) {
+      m.cylindre('x', 0.05, 0.06, [s * px, py, pz], 'fonte');
+      m.suivre({ suit: `main${c}` }, (p) => p.cylindre('x', 0.016, 0.14, [0, 0, 0], 'gomme'));
+      m.lien([s * px, py, pz], { suit: `main${c}`, position: [s * 0.085, 0, 0] }, 'acier', 0.022);
+      m.lien({ suit: `main${c}`, position: [s * 0.095, 0, 0] }, { suit: `main${c}`, position: [s * 0.06, 0, 0] }, 'acier', 0.022);
+    }
+    m.pile([0, -0.62], { hauteur: 1.45 });
+  },
+
+  'mollets-debout'(m, { marche, colonne = 0.85 }) {
+    m.boite([0.6, marche, 0.3], [0, marche / 2, 0.245], 'gomme', { nom: 'marche', rayon: 0.012 });
+    m.tubes([[0.26, 0.03, 0.2], [0.26, 0.03, colonne], [0.26, 1.75, colonne]], 'acier', 0.03);
+    m.tube([[-0.26, 1.75, colonne], [0.26, 1.75, colonne]], 'acier', 0.03);
+    m.suivre({ suit: 'epaules' }, (p) => {
+      for (const x of [-0.15, 0.15]) p.boite([0.11, 0.06, 0.24], [x, 0.125, 0], 'mousse', { nom: 'epauliere', rayon: 0.028 });
+      p.tubes([[0.15, 0.17, -0.08], [0.15, 0.17, 0.2], [0.26, 0.17, 0.32]], 'acier', 0.02);
+    });
+    for (const s of [1, -1]) {
+      m.lien({ suit: 'epaules', position: [s * 0.26, 0.17, 0.32] }, [s * 0.26, 1.5, colonne], 'acier', 0.022);
+      const c = s > 0 ? 'G' : 'D';
+      m.suivre({ suit: `main${c}` }, (p) => p.cylindre('y', 0.015, 0.13, [0, 0, 0], 'gomme'));
+      m.lien({ suit: `main${c}`, position: [0, 0.06, 0] }, { suit: 'epaules', position: [s * 0.26, 0.17, 0.32] }, 'acier', 0.012);
+    }
+    m.pile([0, colonne], { hauteur: 1.6 });
+  },
+
+  /** Colonne à poulie réglable, d'un côté ou de l'autre selon le signe de x. */
+  poulie(m, { position: [x, y, z] }) {
+    const s = Math.sign(x);
+    m.pile([x + s * 0.14, z], { hauteur: 1.85, tourne: 90 });
+    m.tube([[x + s * 0.03, 0.03, z], [x + s * 0.03, 1.85, z]], 'chrome', 0.02);
+    m.boite([0.09, 0.12, 0.08], [x + s * 0.03, y, z], 'fonte');
+    m.boite([0.5, 0.04, 0.5], [x + s * 0.14, 0.02, z], 'acier');
+    m.cylindre('z', 0.045, 0.025, [x - s * 0.02, y, z], 'gomme');
+    m.suivre({ suit: 'mains' }, (p) => {
+      p.cylindre('y', 0.016, 0.12, [0, 0, 0], 'gomme');
+      p.tube([[0, 0.06, 0], [s * 0.1, 0, 0], [0, -0.06, 0]], 'chrome', 0.006);
+    });
+    m.lien([x - s * 0.02, y, z], { suit: 'mains', position: [s * 0.1, 0, 0] });
+  },
+};

@@ -184,11 +184,75 @@ function tenirAppui({ os, mesures: m }, appui) {
   orienterDansLeMonde(bout, orientation);
 }
 
-const milieu = (a, b) => a.getWorldPosition(v()).add(b.getWorldPosition(v())).multiplyScalar(0.5);
+// Creux de la main fermée, vu du poignet : le long des doigts, puis vers la paume.
+const PRISE = { doigts: 0.095, paume: 0.026 };
+/** Centre d'une poignée tenue dans la main. */
+export const centrePrise = (os, c) => os[`poignet${c}`].localToWorld(new Vector3(c === 'G' ? -PRISE.paume : PRISE.paume, -PRISE.doigts, 0));
+/** Point de la semelle sous la cheville. */
+export const dessousPied = ({ os, mesures }, c) => os[`cheville${c}`].localToWorld(new Vector3(0, -mesures.hauteurCheville, 0));
+
+const milieu = (a, b) => a.add(b).multiplyScalar(0.5);
+const paire = (nom) => ({ os }) => milieu(os[`${nom}G`].getWorldPosition(v()), os[`${nom}D`].getWorldPosition(v()));
+// Points du corps qu'on peut ancrer ou auxquels un accessoire peut s'accrocher ; sinon, une articulation.
 const REPERES = {
-  epaules: (os) => milieu(os.epauleG, os.epauleD),
-  hanches: (os) => milieu(os.hancheG, os.hancheD),
+  epaules: paire('epaule'),
+  hanches: paire('hanche'),
+  genoux: paire('genou'),
+  avantPieds: paire('orteils'),
+  mains: ({ os }) => milieu(centrePrise(os, 'G'), centrePrise(os, 'D')),
+  mainG: ({ os }) => centrePrise(os, 'G'),
+  mainD: ({ os }) => centrePrise(os, 'D'),
+  pieds: (p) => milieu(dessousPied(p, 'G'), dessousPied(p, 'D')),
+  piedG: (p) => dessousPied(p, 'G'),
+  piedD: (p) => dessousPied(p, 'D'),
 };
+const ORIENTATIONS = { hanches: 'bassin', epaules: 'thorax', genoux: 'genouG', piedG: 'chevilleG', piedD: 'chevilleD' };
+
+/**
+ * Position dans le monde d'un point : fixe ([x, y, z]), décalé par la pose
+ * ({ position, mobile: true } suit `pose.mobile`) ou accroché au corps
+ * ({ suit: 'hanches', position, oriente }).
+ */
+export function situer(personnage, pose, repere, orientation = new Quaternion()) {
+  if (Array.isArray(repere)) return vec(repere);
+  const { suit, position = [0, 0, 0], oriente, mobile } = repere;
+  const place = vec(position);
+  if (mobile && pose.mobile) {
+    const m = vec(pose.mobile);
+    if (repere.oppose) m.x = -m.x; // main droite : écart latéral inversé
+    place.add(m);
+  }
+  if (!suit) return place;
+  const { os } = personnage;
+  if (oriente) place.applyQuaternion(os[ORIENTATIONS[suit] ?? suit].getWorldQuaternion(orientation));
+  return place.add(REPERES[suit]?.(personnage) ?? os[suit].getWorldPosition(v()));
+}
+
+/** Traduit une poignée tenue (`pouce` : son axe, du côté du pouce) en position du poignet. */
+function saisir({ os, mesures: m }, appui) {
+  const c = appui.membre.slice(-1);
+  const prise = vec(appui.position);
+  const pouce = vec(appui.pouce).normalize();
+  const epaule = os[`epaule${c}`].getWorldPosition(v());
+  const pole = vec(appui.pole);
+  const doigts = prise.clone().sub(epaule);
+  const paume = v();
+  const poignet = v();
+  // La main prolonge l'avant-bras, dont la direction dépend du poignet : quelques essais suffisent.
+  for (let i = 0; i < 8; i++) {
+    doigts.projectOnPlane(pouce).normalize();
+    paume.crossVectors(doigts, pouce).multiplyScalar(c === 'G' ? 1 : -1);
+    poignet.copy(prise).addScaledVector(doigts, -PRISE.doigts).addScaledVector(paume, -PRISE.paume);
+    const axe = poignet.clone().sub(epaule);
+    const d = Math.min(axe.length(), (m.bras + m.avantBras) * 0.9995);
+    axe.normalize();
+    const le = (m.bras ** 2 - m.avantBras ** 2 + d * d) / (2 * d);
+    const coude = epaule.clone().addScaledVector(axe, le)
+      .addScaledVector(pole.clone().projectOnPlane(axe).normalize(), Math.sqrt(Math.max(0, m.bras ** 2 - le * le)));
+    doigts.lerp(poignet.clone().sub(coude).normalize(), 0.7);
+  }
+  return { ...appui, position: poignet.toArray(), doigts: doigts.projectOnPlane(pouce).normalize().toArray(), paume: paume.toArray() };
+}
 
 /**
  * Pose la tête sur une surface : l'inclinaison du visage est imposée, et le
@@ -229,7 +293,7 @@ export function appliquerPose(personnage, pose, animation) {
     const place = ancre.segment
       ? vec(ancre.appui).addScaledVector(vec(pose.ancre ?? [0, 1, 0]).normalize(), personnage.mesures[ancre.segment])
       : vec(pose.ancre ?? ancre.position);
-    const repere = REPERES[ancre.repere]?.(os) ?? os[ancre.repere].getWorldPosition(v());
+    const repere = REPERES[ancre.repere]?.(personnage) ?? os[ancre.repere].getWorldPosition(v());
     bassin.position.add(place.sub(repere));
     bassin.updateWorldMatrix(true, true);
     if (ancre.contact) {
@@ -241,7 +305,10 @@ export function appliquerPose(personnage, pose, animation) {
     const { surface, tangage } = animation.tetePosee;
     poserTete(personnage, { surface: surface + (pose.tete?.levee ?? 0), tangage: tangage + (pose.tete?.redressement ?? 0) }, pose);
   }
-  for (const appui of animation.appuis ?? []) appliquerAppui(personnage, appui, pose.leve?.[appui.membre] ?? 0);
+  for (const appui of animation.appuis ?? []) {
+    const place = appui.position ? { ...appui, position: situer(personnage, pose, appui).toArray() } : appui;
+    appliquerAppui(personnage, appui.pouce ? saisir(personnage, place) : place, pose.leve?.[appui.membre] ?? 0);
+  }
   ajusterAides(personnage, pose);
   bassin.updateWorldMatrix(true, true);
 }

@@ -27,7 +27,8 @@ function passer(pose, { de, vers, via }, t) {
 
 /** Lit une animation en boucle sur un personnage. */
 export class Lecteur {
-  constructor(personnage, animation) {
+  constructor(personnage, animation, surPose = () => {}) {
+    this.surPose = surPose; // appelée après chaque changement de position
     this.personnage = personnage;
     this.temps = 0;
     this.vitesse = 1;
@@ -82,5 +83,6 @@ export class Lecteur {
     const t = adoucir(this.progression);
     this.pose = passer(melanger(phase.de, phase.vers, t), phase, t);
     appliquerPose(this.personnage, this.pose, this.animation);
+    this.surPose(this.personnage, this.pose);
   }
 }

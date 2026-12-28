@@ -1,6 +1,6 @@
 // Passe une animation du côté gauche au côté droit.
-const VECTEURS = new Set(['position', 'cible', 'pointe', 'semelle', 'doigts', 'paume', 'pole', 'direction', 'face', 'ancre', 'appui']);
-const ANGLES = new Set(['lacet', 'roulis', 'inclinaison']); // de la colonne, du bassin et de la tête
+const VECTEURS = new Set(['position', 'cible', 'pointe', 'semelle', 'doigts', 'paume', 'pole', 'direction', 'face', 'ancre', 'appui', 'pouce', 'mobile']);
+const ANGLES = new Set(['lacet', 'roulis', 'inclinaison', 'azimut']); // de la colonne, du bassin, de la tête et des vues
 const CENTRAUX = new Set(['bassin', 'lombaire', 'thorax', 'cou', 'tete']);
 
 const nomOppose = (nom) => nom.replace(/^(.*[a-z])([GD])$/, (_, base, c) => base + (c === 'G' ? 'D' : 'G'));
@@ -14,7 +14,7 @@ function inverser(valeur, cle, dansCentral) {
     const central = CENTRAUX.has(cle);
     return Object.fromEntries(Object.entries(valeur).map(([k, v]) => [nomOppose(k), inverser(v, k, central)]));
   }
-  if (typeof valeur === 'string' && (cle === 'membre' || cle === 'repere')) return nomOppose(valeur);
+  if (typeof valeur === 'string' && (cle === 'membre' || cle === 'repere' || cle === 'suit')) return nomOppose(valeur);
   if (typeof valeur === 'number' && (ANGLES.has(cle) || (cle === 'rotation' && dansCentral))) return -valeur;
   return valeur;
 }

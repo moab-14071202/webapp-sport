@@ -17,27 +17,38 @@ async function demarrer() {
   const reponse = await fetch(`${import.meta.env.BASE_URL}exercises.json`);
   if (!reponse.ok) throw new Error(`exercises.json : ${reponse.status}`);
   const donnees = await reponse.json();
-  const [programme] = donnees.programmes;
+  const { programmes } = donnees;
   let nettoyer = null;
 
-  async function ouvrir(index) {
+  async function ouvrir(programme, index) {
     const prescription = programme.exercices[index];
     if (!prescription) return;
     const personnage = await personnageActuel();
     nettoyer?.();
     const exercice = donnees.exercices[prescription.exercice];
     document.title = `${exercice.nom} · Muscu 3D`;
+    history.replaceState(null, '', `#${programme.id}/${index + 1}`);
     nettoyer = afficherExercice(racine, {
+      programmes,
       programme,
       prescription,
       exercice,
       animation: donnees.animations[exercice.animation],
       personnage,
       index,
-      voisin: (pas) => ouvrir(index + pas),
+      voisin: (pas) => ouvrir(programme, index + pas),
+      choisirProgramme: (id) => ouvrir(programmes.find((p) => p.id === id), 0),
     });
   }
-  await ouvrir(0);
+
+  /** L'adresse garde l'exercice ouvert : #seance-a/3. */
+  function ouvrirAdresse() {
+    const [id, numero] = location.hash.slice(1).split('/');
+    const programme = programmes.find((p) => p.id === id) ?? programmes[0];
+    return ouvrir(programme, programme.exercices[numero - 1] ? numero - 1 : 0);
+  }
+  window.addEventListener('hashchange', ouvrirAdresse);
+  await ouvrirAdresse();
 }
 
 demarrer().catch((erreur) => {

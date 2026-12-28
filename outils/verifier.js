@@ -1,9 +1,11 @@
 // Contrôle de exercises.json et des postures : npm run verifier
 import { readFileSync } from 'node:fs';
-import { Quaternion, Vector3 } from 'three';
+import { Matrix4, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { monterPersonnage, PERSONNAGES } from '../src/mannequin/personnage.js';
+import { ajusterAccessoires, creerAccessoires } from '../src/accessoires/index.js';
 import { miroir } from '../src/mannequin/miroir.js';
+import { centrePrise, dessousPied, situer } from '../src/mannequin/pose.js';
 import { Lecteur } from '../src/mannequin/lecteur.js';
 
 globalThis.ProgressEvent ??= class extends Event {}; // attendu par le chargeur, absent de Node
@@ -19,6 +21,8 @@ const LIMITES = {
   ecartGenou: 0.03, // m, genou hors du plan du pied
   sol: -0.004, // m
   appui: 0.002, // m
+  mousse: 0.035, // m, enfoncement dans un coussin
+  dur: 0.012, // m, enfoncement dans une pièce rigide
   glissement: 0.02, // m, genou qui glisse au sol
 };
 const filtre = process.argv.slice(2).find((a) => !a.startsWith('--')); // une seule animation, au besoin
@@ -54,6 +58,15 @@ async function lirePersonnage(id) {
 }
 
 const point = new Vector3();
+const local = new Vector3();
+const MAINS = /^(doigt|poignet|torsion)/;
+
+/** Enfoncement d'un point (repère de la pièce) dans un bloc ou un cylindre ; négatif dehors. */
+function enfoncement({ demi, rayon, longueur }, p) {
+  if (!demi) return Math.min(rayon - Math.hypot(p.x, p.z), longueur / 2 - Math.abs(p.y));
+  return Math.min(demi[0] - Math.abs(p.x), demi[1] - Math.abs(p.y), demi[2] - Math.abs(p.z));
+}
+
 const pos = (o) => o.getWorldPosition(new Vector3());
 
 for (const p of Object.keys(PERSONNAGES)) {
@@ -69,7 +82,10 @@ for (const p of Object.keys(PERSONNAGES)) {
 
 function controler(id, animation, personnage) {
   const { os, mesures: tailles } = personnage;
-  const lecteur = new Lecteur(personnage, animation);
+  const accessoires = creerAccessoires(animation.accessoires);
+  const lecteur = new Lecteur(personnage, animation, (p, pose) => ajusterAccessoires(accessoires, p, pose));
+  const pieces = [];
+  accessoires.traverse((o) => { if (o.userData.nom) pieces.push(o); });
   const mesures = {};
   const noter = (nom, valeur) => {
     const m = (mesures[nom] ??= [Infinity, -Infinity]);
@@ -106,28 +122,32 @@ function controler(id, animation, personnage) {
         noter('appui', pos(os[`coude${c}`]).distanceTo(new Vector3().fromArray(a.position)));
         continue;
       }
-      const atteint = pied
-        ? os[`cheville${c}`].localToWorld(new Vector3(0, -tailles.hauteurCheville, 0))
-        : pos(os[`poignet${c}`]);
-      noter('appui', atteint.distanceTo(new Vector3().fromArray(a.position)));
+      const atteint = pied ? dessousPied(personnage, c) : a.pouce ? centrePrise(os, c) : pos(os[`poignet${c}`]);
+      noter('appui', atteint.distanceTo(situer(personnage, lecteur.pose, a)));
     }
     // Alignement épaules, hanches, genoux : 0° quand le corps est droit.
     const [e, h, g] = ['epaule', 'hanche', 'genou'].map((n) => pos(os[`${n}G`]).add(pos(os[`${n}D`])));
     const { alignement } = animation;
     if (!alignement || lecteur.phases[lecteur.indexPhase].nom === alignement.phase) noter('alignement', h.clone().sub(e).angleTo(g.sub(h)) * DEG);
     if (i % 4 === 0) {
+      accessoires.updateMatrixWorld(true);
+      const inverses = pieces.map((o) => new Matrix4().copy(o.matrixWorld).invert());
       for (const m of personnage.maillages) {
         const { skinIndex, position } = m.geometry.attributes;
         for (let k = 0; k < position.count; k += 3) {
           const { y } = m.getVertexPosition(k, point);
+          const osProche = m.skeleton.bones[skinIndex.getX(k)].name;
+          if (m.name !== 'cheveux' && !MAINS.test(osProche)) {
+            pieces.forEach((o, n) => noter(`${o.userData.souple ? 'mousse' : 'dur'} ${o.userData.nom}`, enfoncement(o.userData, local.copy(point).applyMatrix4(inverses[n]))));
+          }
           // Les cheveux longs peuvent s'écraser sur le support.
           if (m.name !== 'cheveux') noter('sol', y);
-          noter(`bas ${m.name} ${m.skeleton.bones[skinIndex.getX(k)].name}`, y);
+          noter(`bas ${m.name} ${osProche}`, y);
         }
       }
     }
   }
-  const lire = (nom) => mesures[nom].map((n) => n.toFixed(3)).join(' à ');
+  const lire = (nom) => (/^(mousse|dur) /.test(nom) ? `au plus ${mesures[nom][1].toFixed(3)}` : mesures[nom].map((n) => n.toFixed(3)).join(' à '));
   console.log(`\n${id} (${lecteur.duree} s)`);
   for (const nom of Object.keys(mesures)) if (!nom.startsWith('bas ') || process.argv.includes('--detail')) console.log(`  ${nom.padEnd(26)} ${lire(nom)}`);
   const entre = (nom, min, max) => {
@@ -136,7 +156,8 @@ function controler(id, animation, personnage) {
   entre('dos', -LIMITES.dos, LIMITES.dos);
   entre('dosRelache', -animation.dosMax, animation.dosMax);
   entre('glissement', 0, LIMITES.glissement);
-  for (const nom of ['genou', 'coude', 'cheville', 'hanche']) entre(nom, ...LIMITES[nom]);
+  for (const nom of ['genou', 'coude', 'cheville', 'hanche']) entre(nom, ...(animation.limites?.[nom] ?? LIMITES[nom]));
+  for (const nom of Object.keys(mesures)) if (/^(mousse|dur) /.test(nom)) entre(nom, -Infinity, LIMITES[nom.split(' ')[0]]);
   entre('ecartGenou', -LIMITES.ecartGenou, LIMITES.ecartGenou);
   entre('sol', LIMITES.sol, Infinity);
   entre('appui', 0, LIMITES.appui);
