@@ -1,10 +1,9 @@
 import {
-  DirectionalLight, HemisphereLight, Mesh, PerspectiveCamera, PlaneGeometry,
+  DirectionalLight, HemisphereLight, Mesh, NeutralToneMapping, PerspectiveCamera, PlaneGeometry, PMREMGenerator,
   Scene, ShadowMaterial, Spherical, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { creerSquelette } from '../mannequin/squelette.js';
-import { habiller } from '../mannequin/corps.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Lecteur } from '../mannequin/lecteur.js';
 import { creerAccessoires } from '../accessoires/index.js';
 
@@ -16,13 +15,18 @@ export const VUES = {
   'trois-quarts': { nom: '3/4', azimut: 48, elevation: 22 },
 };
 
-/** Monte le décor, le mannequin et son animation dans une scène Three.js. */
-export function composerScene(animation) {
+/** Monte le décor et l'animation d'un personnage dans une scène Three.js. */
+export function composerScene(animation, personnage, rendu) {
   const scene = new Scene();
-  scene.add(new HemisphereLight(0xffffff, 0x8a9a95, 2.1));
+  scene.add(new HemisphereLight(0xffffff, 0x8a9a95, 0.6));
+
+  const generateur = new PMREMGenerator(rendu);
+  scene.environment = generateur.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.55;
+  generateur.dispose();
 
   const cible = new Vector3().fromArray(animation.cadrage.cible);
-  const soleil = new DirectionalLight(0xfff4e6, 2.4);
+  const soleil = new DirectionalLight(0xfff1de, 2.6);
   soleil.position.copy(cible).add(new Vector3(1.6, 3.4, 1.8));
   soleil.target.position.copy(cible);
   soleil.castShadow = true;
@@ -37,9 +41,8 @@ export function composerScene(animation) {
   sol.receiveShadow = true;
   scene.add(sol, creerAccessoires(animation.accessoires));
 
-  const os = habiller(creerSquelette());
-  scene.add(os.bassin);
-  return { scene, lecteur: new Lecteur(os, animation) };
+  scene.add(personnage.objet);
+  return { scene, lecteur: new Lecteur(personnage, animation) };
 }
 
 /** Place la caméra sur une vue en cadrant la sphère décrite par l'animation. */
@@ -54,13 +57,14 @@ export function positionVue(nom, cadrage, camera) {
 export function creerRendu() {
   const rendu = new WebGLRenderer({ antialias: true, alpha: true });
   rendu.shadowMap.enabled = true;
+  rendu.toneMapping = NeutralToneMapping;
   return rendu;
 }
 
 /** Vue interactive : rendu, caméra orbitale et boucle d'animation. */
-export function monterVue(conteneur, animation, { surImage, surRotationManuelle }) {
-  const { scene, lecteur } = composerScene(animation);
+export function monterVue(conteneur, animation, personnage, { surImage, surRotationManuelle }) {
   const rendu = creerRendu();
+  let { scene, lecteur } = composerScene(animation, personnage, rendu);
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   conteneur.append(rendu.domElement);
 
@@ -139,12 +143,24 @@ export function monterVue(conteneur, animation, { surImage, surRotationManuelle 
   });
 
   return {
-    lecteur,
+    get lecteur() { return lecteur; },
     choisirVue,
+    /** Remplace le personnage sans interrompre le mouvement. */
+    changerPersonnage(suivant) {
+      const { temps, vitesse, enLecture } = lecteur;
+      scene.remove(personnage.objet);
+      scene.add(suivant.objet);
+      personnage = suivant;
+      lecteur = Object.assign(new Lecteur(suivant, animation), { vitesse, enLecture });
+      lecteur.placer(temps);
+      aRedessiner = true;
+    },
     detruire() {
       rendu.setAnimationLoop(null);
       observateur.disconnect();
       controles.dispose();
+      scene.environment.dispose();
+      scene.remove(personnage.objet); // gardé en mémoire pour l'exercice suivant
       scene.traverse((o) => o.geometry?.dispose());
       rendu.dispose();
       rendu.domElement.remove();

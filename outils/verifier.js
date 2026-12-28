@@ -1,9 +1,11 @@
 // Contrôle de exercises.json et des postures : npm run verifier
 import { readFileSync } from 'node:fs';
-import { Box3, Quaternion, Vector3 } from 'three';
-import { creerSquelette } from '../src/mannequin/squelette.js';
-import { habiller } from '../src/mannequin/corps.js';
+import { Quaternion, Vector3 } from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { monterPersonnage, PERSONNAGES } from '../src/mannequin/personnage.js';
 import { Lecteur } from '../src/mannequin/lecteur.js';
+
+globalThis.ProgressEvent ??= class extends Event {}; // attendu par le chargeur, absent de Node
 
 const donnees = JSON.parse(readFileSync(new URL('../public/exercises.json', import.meta.url)));
 const DEG = 180 / Math.PI;
@@ -34,11 +36,30 @@ for (const [id, e] of Object.entries(donnees.exercices)) {
   if (e.erreurs?.length !== 2) refuser(id, 'il faut 2 erreurs fréquentes');
 }
 
+/** Lit un personnage sans ses textures, inutiles pour mesurer. */
+async function lirePersonnage(id) {
+  const fichier = readFileSync(new URL(`../public/personnages/${id}.glb`, import.meta.url));
+  const fin = 20 + fichier.readUInt32LE(12);
+  const gltf = JSON.parse(fichier.subarray(20, fin));
+  for (const cle of ['materials', 'textures', 'images', 'samplers']) delete gltf[cle];
+  for (const m of gltf.meshes) delete m.primitives[0].material;
+  gltf.buffers[0].uri = `data:application/octet-stream;base64,${fichier.subarray(fin + 8).toString('base64')}`;
+  return monterPersonnage(id, (await new GLTFLoader().parseAsync(JSON.stringify(gltf), '')).scene);
+}
+
+const point = new Vector3();
 const pos = (o) => o.getWorldPosition(new Vector3());
 
-for (const [id, animation] of Object.entries(donnees.animations)) {
-  const os = habiller(creerSquelette());
-  const lecteur = new Lecteur(os, animation);
+for (const p of Object.keys(PERSONNAGES)) {
+  const personnage = await lirePersonnage(p);
+  const arrondir = Object.entries(personnage.mesures).map(([k, n]) => `${k} ${n.toFixed(3)}`).join(', ');
+  console.log(`\n${p} : ${arrondir}`);
+  for (const [id, animation] of Object.entries(donnees.animations)) controler(`${id} / ${p}`, animation, personnage);
+}
+
+function controler(id, animation, personnage) {
+  const { os, mesures: tailles } = personnage;
+  const lecteur = new Lecteur(personnage, animation);
   const mesures = {};
   const noter = (nom, valeur) => {
     const m = (mesures[nom] ??= [Infinity, -Infinity]);
@@ -61,22 +82,30 @@ for (const [id, animation] of Object.entries(donnees.animations)) {
     for (const a of animation.appuis ?? []) {
       const pied = a.membre.startsWith('pied');
       const c = a.membre.slice(-1);
-      const point = pied
-        ? os[`cheville${c}`].localToWorld(new Vector3(0, -0.075, 0))
+      const atteint = pied
+        ? os[`cheville${c}`].localToWorld(new Vector3(0, -tailles.hauteurCheville, 0))
         : pos(os[`poignet${c}`]);
-      noter('appui', point.distanceTo(new Vector3().fromArray(a.position)));
+      noter('appui', atteint.distanceTo(new Vector3().fromArray(a.position)));
     }
-    for (const [nom, o] of Object.entries(os)) {
-      for (const m of o.children.filter((e) => e.isMesh)) {
-        const bas = new Box3().setFromObject(m, true).min.y;
-        noter('sol', bas);
-        noter(`bas ${nom}`, bas);
+    // Alignement épaules, hanches, genoux : 0° quand le corps est droit.
+    const [e, h, g] = ['epaule', 'hanche', 'genou'].map((n) => pos(os[`${n}G`]).add(pos(os[`${n}D`])));
+    const { alignement } = animation;
+    if (!alignement || lecteur.phases[lecteur.indexPhase].nom === alignement.phase) noter('alignement', h.clone().sub(e).angleTo(g.sub(h)) * DEG);
+    if (i % 4 === 0) {
+      for (const m of personnage.maillages) {
+        const { skinIndex, position } = m.geometry.attributes;
+        for (let k = 0; k < position.count; k += 3) {
+          const { y } = m.getVertexPosition(k, point);
+          // Les cheveux longs peuvent s'écraser sur le support.
+          if (m.name !== 'cheveux') noter('sol', y);
+          noter(`bas ${m.name} ${m.skeleton.bones[skinIndex.getX(k)].name}`, y);
+        }
       }
     }
   }
   const lire = (nom) => mesures[nom].map((n) => n.toFixed(3)).join(' à ');
   console.log(`\n${id} (${lecteur.duree} s)`);
-  for (const nom of Object.keys(mesures)) if (!nom.startsWith('bas ') || process.argv.includes('--detail')) console.log(`  ${nom.padEnd(14)} ${lire(nom)}`);
+  for (const nom of Object.keys(mesures)) if (!nom.startsWith('bas ') || process.argv.includes('--detail')) console.log(`  ${nom.padEnd(26)} ${lire(nom)}`);
   const entre = (nom, min, max) => {
     if (mesures[nom] && (mesures[nom][0] < min || mesures[nom][1] > max)) refuser(id, `${nom} hors limites (${lire(nom)})`);
   };
@@ -85,6 +114,7 @@ for (const [id, animation] of Object.entries(donnees.animations)) {
   entre('ecartGenou', -LIMITES.ecartGenou, LIMITES.ecartGenou);
   entre('sol', LIMITES.sol, Infinity);
   entre('appui', 0, LIMITES.appui);
+  if (animation.alignement) entre('alignement', 0, animation.alignement.max);
 }
 
 if (erreurs.length) {

@@ -30,28 +30,31 @@
       "accessoires": [
         { "type": "tapis", "position": [0, 0, 0.33], "taille": [0.8, 0.015, 1.8] }
       ],
-      "ancre": { "os": "thorax", "point": [0, 0.2, 0] },
+      "ancre": { "repere": "epaules", "position": [0, 0, 0], "contact": { "parties": ["thorax"], "surface": 0.015 } },
+      "tetePosee": { "surface": 0.015, "tangage": -86 },
+      "alignement": { "phase": "Pause", "max": 3 },
       "appuis": [
         { "membre": "piedG", "position": [0.11, 0.015, 0.84], "pointe": [0.08, 0, 1] },
         { "membre": "piedD", "position": [-0.11, 0.015, 0.84], "pointe": [-0.08, 0, 1] },
-        { "membre": "mainG", "position": [0.28, 0.045, 0.5], "doigts": [0.05, 0, 1], "paume": [0, -1, 0], "pole": [1, 0, 0] },
-        { "membre": "mainD", "position": [-0.28, 0.045, 0.5], "doigts": [-0.05, 0, 1], "paume": [0, -1, 0], "pole": [-1, 0, 0] }
+        { "membre": "mainG", "position": [0.28, 0.049, 0.42], "doigts": [0.05, 0.11, 1], "paume": [0, -1, 0], "pole": [1, 0, 0] },
+        { "membre": "mainD", "position": [-0.28, 0.049, 0.42], "doigts": [-0.05, 0.11, 1], "paume": [0, -1, 0], "pole": [-1, 0, 0] }
       ],
       "poses": {
         "bas": {
-          "ancre": [0, 0.123, 0],
           "bassin": { "tangage": -90 },
-          "tete": { "flexion": -8 },
+          "mains": { "fermeture": 0.02 },
           "hanches": { "flexion": 62 },
           "genoux": { "flexion": 127 }
         },
         "haut": {
-          "ancre": [0, 0.1, 0],
-          "bassin": { "tangage": -117 },
-          "tete": { "flexion": 37 },
+          "bassin": { "tangage": -119.3 },
+          "mains": { "fermeture": 0.02 },
           "hanches": { "flexion": 0 },
           "genoux": { "flexion": 115 }
         }
+      },
+      "ajustements": {
+        "nolan": { "haut": { "bassin": { "tangage": -121.4 } } }
       },
       "phases": [
         { "nom": "Montée", "duree": 1, "vers": "haut" },

@@ -1,15 +1,17 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
-import { DIMENSIONS } from './squelette.js';
+import { ajusterAides, hauteurMini } from './personnage.js';
 
 const RAD = Math.PI / 180;
 const PAIRES = {
   epaules: 'epaule', coudes: 'coude', poignets: 'poignet',
-  hanches: 'hanche', genoux: 'genou', chevilles: 'cheville',
+  hanches: 'hanche', genoux: 'genou', chevilles: 'cheville', mains: 'main',
 };
 // Sens de la flexion autour de X : +1 quand le segment part vers l'arrière.
 const SENS_FLEXION = {
-  lombaire: 1, thorax: 1, tete: 1, epaule: -1, coude: -1, poignet: -1, hanche: -1, genou: 1, cheville: -1,
+  lombaire: 1, thorax: 1, clavicule: -1, epaule: -1, coude: -1, poignet: -1, hanche: -1, genou: 1, cheville: -1, orteils: -1,
 };
+
+const PART_COU = 0.45; // part de la flexion de la tête prise par le cou
 
 /** Développe les raccourcis symétriques : « hanches » devient « hancheG » et « hancheD ». */
 export function developper(pose) {
@@ -46,11 +48,18 @@ export function melanger(a, b, t) {
   return resultat;
 }
 
-function appliquerAngles(os, pose) {
-  for (const [nom, articulation] of Object.entries(os)) {
+function appliquerAngles({ os, mobiles }, pose) {
+  for (const nom of mobiles) {
+    const articulation = os[nom];
     const a = pose[nom] ?? {};
     if (nom === 'bassin') {
       articulation.rotation.set((a.tangage ?? 0) * RAD, (a.lacet ?? 0) * RAD, (a.roulis ?? 0) * RAD);
+      continue;
+    }
+    if (nom === 'cou' || nom === 'tete') {
+      const part = (nom === 'cou' ? PART_COU : 1 - PART_COU) * RAD;
+      const t = pose.tete ?? {};
+      articulation.rotation.set((t.flexion ?? 0) * part, (t.rotation ?? 0) * part, (t.inclinaison ?? 0) * part);
       continue;
     }
     const cote = nom.endsWith('G') ? 1 : nom.endsWith('D') ? -1 : 0;
@@ -91,16 +100,16 @@ function orienterDansLeMonde(articulation, quaternion) {
 }
 
 /** Corrige un membre à deux segments pour que son extrémité reste sur l'appui. */
-function tenirAppui(os, appui) {
+function tenirAppui({ os, mesures: m }, appui) {
   const estPied = appui.membre.startsWith('pied');
   const c = appui.membre.slice(-1);
   const [racine, milieu, bout, l1, l2] = estPied
-    ? [os[`hanche${c}`], os[`genou${c}`], os[`cheville${c}`], DIMENSIONS.cuisse, DIMENSIONS.jambe]
-    : [os[`epaule${c}`], os[`coude${c}`], os[`poignet${c}`], DIMENSIONS.bras, DIMENSIONS.avantBras];
+    ? [os[`hanche${c}`], os[`genou${c}`], os[`cheville${c}`], m.cuisse, m.jambe]
+    : [os[`epaule${c}`], os[`coude${c}`], os[`poignet${c}`], m.bras, m.avantBras];
 
   const orientation = orientationAppui(appui, estPied);
   const cible = vec(appui.position);
-  if (estPied) cible.add(new Vector3(0, DIMENSIONS.hauteurCheville, 0).applyQuaternion(orientation));
+  if (estPied) cible.add(new Vector3(0, m.hauteurCheville, 0).applyQuaternion(orientation));
 
   const a = racine.getWorldPosition(v());
   const direction = cible.clone().sub(a);
@@ -132,17 +141,56 @@ function tenirAppui(os, appui) {
   orienterDansLeMonde(bout, orientation);
 }
 
-/** Applique une pose : angles, puis ancrage du corps, puis appuis fixes. */
-export function appliquerPose(os, pose, animation) {
-  appliquerAngles(os, pose);
+const milieu = (a, b) => a.getWorldPosition(v()).add(b.getWorldPosition(v())).multiplyScalar(0.5);
+const REPERES = {
+  epaules: (os) => milieu(os.epauleG, os.epauleD),
+  hanches: (os) => milieu(os.hancheG, os.hancheD),
+};
+
+/**
+ * Pose la tête sur une surface : l'inclinaison du visage est imposée, et le
+ * cou se place pour que l'arrière du crâne touche juste la surface.
+ */
+function poserTete(personnage, { surface, tangage }, pose) {
+  const { cou, tete } = personnage.os;
+  const dos = (pose.bassin?.tangage ?? 0) + (pose.lombaire?.flexion ?? 0) + (pose.thorax?.flexion ?? 0);
+  const total = tangage - dos;
+  const ecart = (f) => {
+    cou.rotation.x = f * RAD;
+    tete.rotation.x = (total - f) * RAD;
+    cou.updateWorldMatrix(false, true);
+    return hauteurMini(personnage, ['tete']) - surface;
+  };
+  let [f0, f1] = [total * 0.5, total * 0.5 + 5];
+  let e0 = ecart(f0);
+  for (let i = 0; i < 6; i++) {
+    const e1 = ecart(f1);
+    if (Math.abs(e1) < 5e-4 || Math.abs(e1 - e0) < 1e-6) return;
+    const f2 = Math.min(60, Math.max(-35, f1 - (e1 * (f1 - f0)) / (e1 - e0)));
+    [f0, e0, f1] = [f1, e1, f2];
+  }
+  ecart(f1);
+}
+
+/** Applique une pose : angles, ancrage du corps, appuis fixes, puis finitions. */
+export function appliquerPose(personnage, pose, animation) {
+  const { os } = personnage;
   const { bassin } = os;
+  appliquerAngles(personnage, pose);
   if (pose.bassin?.position) bassin.position.fromArray(pose.bassin.position);
   bassin.updateWorldMatrix(true, true);
 
-  if (animation.ancre) {
-    const actuel = os[animation.ancre.os].localToWorld(vec(animation.ancre.point));
-    bassin.position.add(vec(pose.ancre).sub(actuel));
+  const { ancre } = animation;
+  if (ancre) {
+    bassin.position.add(vec(pose.ancre ?? ancre.position).sub(REPERES[ancre.repere](os)));
     bassin.updateWorldMatrix(true, true);
+    if (ancre.contact) {
+      bassin.position.y += ancre.contact.surface - hauteurMini(personnage, ancre.contact.parties);
+      bassin.updateWorldMatrix(true, true);
+    }
   }
-  for (const appui of animation.appuis ?? []) tenirAppui(os, appui);
+  if (animation.tetePosee) poserTete(personnage, animation.tetePosee, pose);
+  for (const appui of animation.appuis ?? []) tenirAppui(personnage, appui);
+  ajusterAides(personnage, pose);
+  bassin.updateWorldMatrix(true, true);
 }

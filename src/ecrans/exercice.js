@@ -1,3 +1,4 @@
+import { chargerPersonnage, PERSONNAGES } from '../mannequin/personnage.js';
 import { monterVue, VUES } from '../scene/scene.js';
 import { biper, preparerSon } from '../services/bip.js';
 import { lancerMinuteur } from '../services/minuteur.js';
@@ -27,17 +28,19 @@ function marquer(racine, nom, valeur) {
 }
 
 /** Écran d'un exercice. `voisin(±1)` ouvre l'exercice précédent ou suivant. */
-export function afficherExercice(racine, { programme, prescription, exercice, animation, voisin }) {
+export function afficherExercice(racine, { programme, prescription, exercice, animation, personnage, voisin }) {
   const reglages = lireReglages();
   let repos = REPOS.includes(reglages.repos) ? reglages.repos : programme.repos;
   let faites = 0;
   let arreterRepos = null;
+  let ferme = false;
 
   racine.innerHTML = `
     <main class="exercice">
       <section class="scene" aria-label="Démonstration animée">
         <div class="toile"></div>
         <div class="vues">${choix('vue', 'Vue', Object.entries(VUES).map(([id, v]) => [id, v.nom]), animation.cadrage.vue)}</div>
+        <div class="personnages">${choix('personnage', 'Personnage', Object.entries(PERSONNAGES), personnage.id)}</div>
         <div class="lecture">
           <ol class="tempo">${animation.phases.map((p) => `
             <li style="flex-grow:${p.duree}"><span class="jauge"><i></i></span><b>${p.nom}</b><small>${nombre(p.duree)} s</small></li>`).join('')}
@@ -80,7 +83,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   const etapes = [...racine.querySelectorAll('.tempo li')];
   const jauges = etapes.map((e) => e.querySelector('i'));
 
-  const vue = monterVue($('.toile'), animation, {
+  const vue = monterVue($('.toile'), animation, personnage, {
     surRotationManuelle: () => marquer(racine, 'vue', null),
     surImage: ({ indexPhase, progression }) => {
       jauges.forEach((jauge, i) => {
@@ -95,6 +98,26 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     vue.lecteur.enLecture = enLecture;
     boutonLecture.innerHTML = enLecture ? ICONES.pause : ICONES.lecture;
     boutonLecture.setAttribute('aria-label', enLecture ? 'Pause' : 'Lecture');
+  }
+
+  let demande = personnage.id;
+  async function choisirPersonnage(id) {
+    const precedent = demande;
+    demande = id;
+    marquer(racine, 'personnage', id);
+    $('.personnages').setAttribute('aria-busy', 'true');
+    try {
+      const suivant = await chargerPersonnage(id);
+      if (demande !== id || ferme) return; // un autre choix a été fait entre-temps
+      vue.changerPersonnage(suivant);
+      enregistrerReglage('personnage', id);
+    } catch {
+      if (demande === id) {
+        demande = precedent;
+        marquer(racine, 'personnage', precedent);
+      }
+    }
+    $('.personnages')?.removeAttribute('aria-busy');
   }
 
   function majSeries() {
@@ -156,10 +179,12 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     if (!bouton) return;
     // Après un clic à la souris, Espace doit rester le raccourci de pause.
     if (evenement.detail > 0) bouton.blur();
-    const { vue: nomVue, vitesse, repos: duree } = bouton.dataset;
+    const { vue: nomVue, vitesse, repos: duree, personnage: id } = bouton.dataset;
     if (nomVue) {
       vue.choisirVue(nomVue);
       marquer(racine, 'vue', nomVue);
+    } else if (id) {
+      if (id !== demande) choisirPersonnage(id);
     } else if (vitesse) {
       vue.lecteur.vitesse = Number(vitesse);
       marquer(racine, 'vitesse', vitesse);
@@ -193,6 +218,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   majSeries();
 
   return () => {
+    ferme = true;
     arreterRepos?.();
     racine.removeEventListener('click', surClic);
     window.removeEventListener('keydown', surTouche);
