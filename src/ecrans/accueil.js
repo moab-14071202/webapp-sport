@@ -1,4 +1,5 @@
 import { remplirVignettes } from '../scene/vignettes.js';
+import { reserveComplete } from '../services/horsligne.js';
 import { lireSeance } from '../services/seance.js';
 import { dureeEstimee, typo } from './commun.js';
 
@@ -26,6 +27,8 @@ export function afficherAccueil(racine, { donnees, chargement }) {
         </a></li>`;
       }).join('')}
       </ul>
+      <p class="reserve" hidden>Tout est enregistré sur cet appareil\u00a0: l’app marche sans connexion.</p>
     </main>`;
+  reserveComplete().then(() => { racine.querySelector('.reserve')?.removeAttribute('hidden'); });
   return remplirVignettes(racine, animations, chargement, 1.12);
 }

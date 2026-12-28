@@ -1,4 +1,35 @@
 import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
-// Chemins relatifs : l'app fonctionne aussi dans le sous-dossier de GitHub Pages.
-export default defineConfig({ base: './' });
+export default defineConfig({
+  base: './', // chemins relatifs : l'app fonctionne aussi dans le sous-dossier de GitHub Pages
+  build: { chunkSizeWarningLimit: 800 }, // la 3D pèse l'essentiel, et tous les écrans s'en servent
+  plugins: [
+    VitePWA({
+      registerType: 'prompt', // la mise à jour attend l'accueil, voir src/services/horsligne.js
+      injectRegister: false,
+      manifest: {
+        id: './',
+        name: 'Muscu 3D',
+        short_name: 'Muscu 3D',
+        description: 'Exercices de musculation animés en 3D.',
+        lang: 'fr',
+        start_url: './',
+        scope: './',
+        display: 'standalone',
+        background_color: '#fbfcfb',
+        theme_color: '#e6ebe9',
+        icons: [
+          { src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        clientsClaim: true, // dès la première visite, les fichiers viennent de la réserve
+        globPatterns: ['**/*.{html,js,css,json,glb,svg,png}'],
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // un personnage pèse environ 2 Mo
+      },
+    }),
+  ],
+});

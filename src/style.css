@@ -165,6 +165,8 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .bloc { white-space: nowrap; }
 .programmes canvas { width: 14rem; height: 14rem; }
 
+.reserve { margin-top: 1.5rem; color: var(--discret); font-size: 0.9375rem; }
+
 .programme { display: grid; grid-template-columns: 20rem minmax(0, 1fr); gap: 4rem; align-items: start; align-content: start; }
 .programme header { position: sticky; top: 3rem; display: grid; gap: 0.25rem; }
 .programme .reglage { margin-top: 1rem; }

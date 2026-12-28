@@ -4,6 +4,7 @@ import { afficherExercice } from './ecrans/exercice.js';
 import { afficherFin } from './ecrans/fin.js';
 import { afficherProgramme } from './ecrans/programme.js';
 import { chargerPersonnage, PERSONNAGES } from './mannequin/personnage.js';
+import { preparerHorsLigne, signalerAccueil } from './services/horsligne.js';
 import { lireReglages } from './services/reglages.js';
 import { enregistrerSeance, estFini, lireSeance } from './services/seance.js';
 
@@ -39,6 +40,7 @@ async function demarrer() {
     document.title = titre ? `${titre} · Muscu 3D` : 'Muscu 3D';
     if (location.hash.slice(1) !== adresse) history.replaceState(null, '', `#${adresse}`);
     nettoyer = afficher(personnage);
+    signalerAccueil(!adresse);
     scrollTo(0, 0);
     if (!premier) racine.querySelector('h1')?.focus({ preventScroll: true }); // annonce le nouvel écran
   }
@@ -116,4 +118,4 @@ async function demarrer() {
   await ouvrirAdresse();
 }
 
-demarrer().catch(panne);
+demarrer().catch(panne).then(preparerHorsLigne);

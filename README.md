@@ -7,9 +7,13 @@ npm install
 npm run dev        # application locale : http://localhost:5173
 npm run verifier   # contrôle de exercises.json et des postures
 npm run build      # version à publier, dans dist/
+npm run preview    # essai de la version construite, avec le hors-ligne
 ```
 
 Les programmes, les textes et les animations se modifient dans `public/exercises.json`.
+
+- [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.
+- [VARIABLES.md](VARIABLES.md) : données, réglages et constantes.
 
 ## Contrôle visuel
 
