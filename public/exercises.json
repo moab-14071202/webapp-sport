@@ -2,6 +2,7 @@
   "programmes": [
     {
       "id": "routine-dos",
+      "vignette": "bird-dog",
       "nom": "Routine dos",
       "repos": 60,
       "exercices": [
@@ -39,6 +40,7 @@
     },
     {
       "id": "seance-a",
+      "vignette": "tirage-vertical",
       "nom": "Séance A",
       "effort": "5 à 6 sur 10",
       "repos": 60,
@@ -108,6 +110,7 @@
     },
     {
       "id": "seance-b1",
+      "vignette": "hack-squat",
       "nom": "Séance B1",
       "effort": "6 à 7 sur 10",
       "repos": 90,
@@ -159,6 +162,7 @@
     },
     {
       "id": "seance-b2",
+      "vignette": "developpe-couche",
       "nom": "Séance B2",
       "effort": "6 à 7 sur 10",
       "repos": 90,
@@ -1072,6 +1076,7 @@
       ]
     },
     "step-up": {
+      "vignette": 0,
       "cadrage": { "cible": [0, 0.98, 0.12], "rayon": 1.2, "vue": "profil" },
       "accessoires": [
         { "type": "box", "position": [0, 0, 0.37], "taille": [0.6, 0.35, 0.44] },

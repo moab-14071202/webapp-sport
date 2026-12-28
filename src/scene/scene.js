@@ -25,15 +25,24 @@ function animer(personnage, animation, accessoires) {
   return new Lecteur(personnage, animation, (p, pose) => ajusterAccessoires(accessoires, p, pose));
 }
 
+const eclairages = new WeakMap();
+/** Lumière d'ambiance, calculée une seule fois par moteur de rendu. */
+function eclairage(rendu) {
+  if (!eclairages.has(rendu)) {
+    const generateur = new PMREMGenerator(rendu);
+    eclairages.set(rendu, generateur.fromScene(new RoomEnvironment(), 0.04).texture);
+    generateur.dispose();
+  }
+  return eclairages.get(rendu);
+}
+
 /** Monte le décor et l'animation d'un personnage dans une scène Three.js. */
 export function composerScene(animation, personnage, rendu) {
   const scene = new Scene();
   scene.add(new HemisphereLight(0xffffff, 0x8a9a95, 0.6));
 
-  const generateur = new PMREMGenerator(rendu);
-  scene.environment = generateur.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environment = eclairage(rendu);
   scene.environmentIntensity = 0.55;
-  generateur.dispose();
 
   const cible = new Vector3().fromArray(animation.cadrage.cible);
   const soleil = new DirectionalLight(0xfff1de, 2.6);
@@ -53,7 +62,13 @@ export function composerScene(animation, personnage, rendu) {
   scene.add(sol, accessoires);
 
   scene.add(personnage.objet);
-  return { scene, accessoires, lecteur: animer(personnage, animation, accessoires) };
+  /** Libère la mémoire graphique ; le personnage, partagé entre les écrans, est gardé. */
+  const liberer = () => {
+    for (const p of scene.children.filter((o) => o.userData.personnage)) scene.remove(p);
+    soleil.dispose();
+    scene.traverse((o) => o.geometry?.dispose());
+  };
+  return { scene, accessoires, liberer, lecteur: animer(personnage, animation, accessoires) };
 }
 
 /** Place la caméra sur une vue en cadrant la sphère décrite par l'animation. */
@@ -72,10 +87,22 @@ export function creerRendu() {
   return rendu;
 }
 
+let partage = null;
+/** Un seul moteur de rendu pour toute l'app : les textures et les matières ne sont préparées qu'une fois. */
+export function renduPartage() {
+  if (!partage) {
+    partage = creerRendu();
+    // Mémoire graphique reprise par le téléphone : le prochain écran repartira d'un moteur neuf.
+    partage.domElement.addEventListener('webglcontextlost', () => { partage = null; }, { once: true });
+  }
+  return partage;
+}
+
 /** Vue interactive : rendu, caméra orbitale et boucle d'animation. */
 export function monterVue(conteneur, animation, personnage, { surImage, surRotationManuelle }) {
-  const rendu = creerRendu();
-  let { scene, accessoires, lecteur } = composerScene(animation, personnage, rendu);
+  const rendu = renduPartage();
+  const { scene, liberer, ...depart } = composerScene(animation, personnage, rendu);
+  let { accessoires, lecteur } = depart;
   rendu.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   conteneur.append(rendu.domElement);
 
@@ -188,10 +215,7 @@ export function monterVue(conteneur, animation, personnage, { surImage, surRotat
       rendu.setAnimationLoop(null);
       observateur.disconnect();
       controles.dispose();
-      scene.environment.dispose();
-      scene.remove(personnage.objet); // gardé en mémoire pour l'exercice suivant
-      scene.traverse((o) => o.geometry?.dispose());
-      rendu.dispose();
+      liberer();
       rendu.domElement.remove();
     },
   };

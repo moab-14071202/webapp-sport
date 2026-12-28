@@ -1,17 +1,22 @@
 const CLE = 'webapp-sport.reglages';
+let valeurs = null; // gardées en mémoire : tout marche aussi quand le stockage est indisponible (navigation privée)
 
 export function lireReglages() {
   try {
-    return JSON.parse(localStorage.getItem(CLE)) ?? {};
+    valeurs ??= JSON.parse(localStorage.getItem(CLE));
   } catch {
-    return {};
+    // Stockage illisible : on repart de zéro.
   }
+  valeurs ??= {};
+  return valeurs;
 }
 
+/** Une valeur `undefined` efface le réglage. */
 export function enregistrerReglage(nom, valeur) {
+  valeurs = { ...lireReglages(), [nom]: valeur };
   try {
-    localStorage.setItem(CLE, JSON.stringify({ ...lireReglages(), [nom]: valeur }));
+    localStorage.setItem(CLE, JSON.stringify(valeurs));
   } catch {
-    // Stockage indisponible (navigation privée) : le réglage vaut pour cette visite.
+    // Le réglage vaut pour cette visite.
   }
 }

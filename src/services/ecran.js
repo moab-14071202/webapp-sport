@@ -8,7 +8,10 @@ async function demander() {
     if (!obtenu) return;
     if (!voulu) return void obtenu.release();
     verrou = obtenu;
-    verrou.addEventListener('release', () => { verrou = null; });
+    verrou.addEventListener('release', () => {
+      verrou = null;
+      demander(); // redemandé si un autre écran en a besoin entre-temps
+    });
   } catch {
     // Refusé (batterie faible, navigateur ancien) : l'écran suivra le réglage du téléphone.
   }

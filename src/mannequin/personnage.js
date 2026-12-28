@@ -18,6 +18,7 @@ const HAUT = new Vector3(0, 1, 0);
 
 /** Prépare un personnage chargé : articulations, mesures et points de contact. */
 export function monterPersonnage(id, objet) {
+  objet.userData.personnage = true;
   const maillages = [];
   objet.traverse((o) => {
     if (!o.isSkinnedMesh) return;

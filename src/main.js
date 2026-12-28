@@ -1,7 +1,11 @@
 import './style.css';
+import { afficherAccueil } from './ecrans/accueil.js';
 import { afficherExercice } from './ecrans/exercice.js';
+import { afficherFin } from './ecrans/fin.js';
+import { afficherProgramme } from './ecrans/programme.js';
 import { chargerPersonnage, PERSONNAGES } from './mannequin/personnage.js';
 import { lireReglages } from './services/reglages.js';
+import { enregistrerSeance, estFini, lireSeance } from './services/seance.js';
 
 const racine = document.querySelector('#app');
 
@@ -11,47 +15,105 @@ function personnageActuel() {
   return chargerPersonnage(PERSONNAGES[personnage] ? personnage : 'maya');
 }
 
+const panne = (erreur) => {
+  console.error(erreur);
+  racine.innerHTML = '<p class="panne">Les exercices n’ont pas pu être chargés. Vérifie ta connexion, puis recharge la page.</p>';
+};
+
 async function demarrer() {
   racine.innerHTML = '<p class="attente" role="status">Chargement…</p>';
   personnageActuel().catch(() => {}); // commence en même temps que les données
   const reponse = await fetch(`${import.meta.env.BASE_URL}exercises.json`);
   if (!reponse.ok) throw new Error(`exercises.json : ${reponse.status}`);
   const donnees = await reponse.json();
-  const { programmes } = donnees;
   let nettoyer = null;
+  let demande = 0;
 
-  async function ouvrir(programme, index) {
+  /** Remplace l'écran. Un écran 3D attend le personnage ; si on est parti entre-temps, il ne s'ouvre pas. */
+  async function montrer(titre, adresse, afficher, attente) {
+    const numero = ++demande;
+    const premier = !nettoyer;
+    const personnage = await attente;
+    if (numero !== demande) return;
+    nettoyer?.();
+    document.title = titre ? `${titre} · Muscu 3D` : 'Muscu 3D';
+    if (location.hash.slice(1) !== adresse) history.replaceState(null, '', `#${adresse}`);
+    nettoyer = afficher(personnage);
+    scrollTo(0, 0);
+    if (!premier) racine.querySelector('h1')?.focus({ preventScroll: true }); // annonce le nouvel écran
+  }
+
+  const accueil = () => montrer('', '', () => afficherAccueil(racine, { donnees, chargement: personnageActuel() }));
+
+  const ouvrirProgramme = (programme) => montrer(programme.nom, programme.id, () => afficherProgramme(racine, {
+    donnees,
+    programme,
+    chargement: personnageActuel(),
+    ouvrirSeance: () => { location.hash = `${programme.id}/seance`; },
+  }));
+
+  function ouvrirExercice(programme, index, seance) {
     const prescription = programme.exercices[index];
     if (!prescription) return;
-    const personnage = await personnageActuel();
-    nettoyer?.();
     const exercice = donnees.exercices[prescription.exercice];
-    document.title = `${exercice.nom} · Muscu 3D`;
-    history.replaceState(null, '', `#${programme.id}/${index + 1}`);
-    nettoyer = afficherExercice(racine, {
-      programmes,
+    return montrer(exercice.nom, `${programme.id}/${seance ? 'seance' : index + 1}`, (personnage) => afficherExercice(racine, {
       programme,
       prescription,
       exercice,
       animation: donnees.animations[exercice.animation],
       personnage,
       index,
-      voisin: (pas) => ouvrir(programme, index + pas),
-      choisirProgramme: (id) => ouvrir(programmes.find((p) => p.id === id), 0),
+      seance,
+      voisin: seance ? (pas) => seance.aller(index + pas) : (pas) => ouvrirExercice(programme, index + pas),
+    }), personnageActuel());
+  }
+
+  /** Mode séance : l'état est enregistré à chaque pas, pour reprendre où on s'est arrêté. */
+  function ouvrirSeance(programme, repos = false) {
+    const etat = lireSeance(programme);
+    if (!etat) return ouvrirProgramme(programme);
+    const n = programme.exercices.length;
+    const aller = (index, avecRepos = false) => {
+      if (index < 0) return;
+      enregistrerSeance(programme, { ...lireSeance(programme) ?? etat, index: Math.min(index, n) });
+      ouvrirSeance(programme, avecRepos);
+    };
+    const { index } = etat;
+    if (index >= n) {
+      return montrer('Fin de séance', `${programme.id}/seance`, () => afficherFin(racine, { donnees, programme, etat, reprendre: aller }));
+    }
+    const suivant = () => {
+      const e = lireSeance(programme) ?? etat;
+      const i = programme.exercices.findIndex((_, k) => k > index && !estFini(e, programme, k));
+      return i < 0 ? n : i;
+    };
+    const apres = programme.exercices[suivant()];
+    return ouvrirExercice(programme, index, {
+      repos,
+      faites: etat.faites[index],
+      cote: etat.cotes[index],
+      finis: programme.exercices.map((_, k) => estFini(etat, programme, k)),
+      apres: apres && donnees.exercices[apres.exercice].nom,
+      noter(faites, cote) {
+        const e = lireSeance(programme) ?? etat;
+        enregistrerSeance(programme, { ...e, faites: e.faites.map((f, k) => (k === index ? faites : f)), cotes: { ...e.cotes, [index]: cote } });
+      },
+      aller,
+      /** Exercice suivant à faire, précédé d'un repos, ou bilan. */
+      avancer: () => aller(suivant(), true),
     });
   }
 
-  /** L'adresse garde l'exercice ouvert : #seance-a/3. */
+  /** Adresses : # (accueil), #seance-a (programme), #seance-a/3 (exercice), #seance-a/seance (mode séance). */
   function ouvrirAdresse() {
-    const [id, numero] = location.hash.slice(1).split('/');
-    const programme = programmes.find((p) => p.id === id) ?? programmes[0];
-    return ouvrir(programme, programme.exercices[numero - 1] ? numero - 1 : 0);
+    const [id, partie] = location.hash.slice(1).split('/');
+    const programme = donnees.programmes.find((p) => p.id === id);
+    if (!programme) return accueil();
+    if (partie === 'seance') return ouvrirSeance(programme);
+    return programme.exercices[partie - 1] ? ouvrirExercice(programme, partie - 1) : ouvrirProgramme(programme);
   }
-  window.addEventListener('hashchange', ouvrirAdresse);
+  window.addEventListener('hashchange', () => { ouvrirAdresse().catch(panne); });
   await ouvrirAdresse();
 }
 
-demarrer().catch((erreur) => {
-  console.error(erreur);
-  racine.innerHTML = '<p class="panne">Les exercices n’ont pas pu être chargés. Vérifie ta connexion, puis recharge la page.</p>';
-});
+demarrer().catch(panne);
