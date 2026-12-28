@@ -60,7 +60,15 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
   top: calc(1rem + env(safe-area-inset-top));
   right: 1rem;
 }
-.personnages[aria-busy='true'] [aria-pressed='true'] { opacity: 0.55; }
+.personnages select {
+  font: inherit; font-size: 1rem; font-weight: 600; color: var(--encre);
+  min-height: 2.875rem; padding: 0 2.25rem 0 1rem; border: 0; border-radius: 0.75rem;
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  background: var(--voile) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%237d8a86' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 0.9rem center / 0.75rem;
+}
+.personnages select option { color: CanvasText; background: Canvas; }
+.personnages[aria-busy='true'] { opacity: 0.55; }
+.invisible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .lecture {
   position: absolute;
   inset: auto 0 0;

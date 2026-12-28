@@ -1,7 +1,7 @@
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-export const PERSONNAGES = { nolan: 'Nolan', maya: 'Maya' };
+export const PERSONNAGES = { nolan: 'Nolan', maya: 'Maya', malo: 'Malo', ines: 'Inés' };
 
 const COTES = ['G', 'D'];
 // Articulations calculées, jamais pilotées directement par une pose.
@@ -80,7 +80,7 @@ const d0 = new Vector3();
 const d1 = new Vector3();
 const Z = new Vector3(0, 0, 1);
 
-const COUCHEE = new Vector3(0.55, 0.83, 0).normalize();
+const COUCHEE = new Vector3(0.55, 0.83, 0.1).normalize();
 
 /** La queue-de-cheval pend, ou s'étale au-dessus de la tête quand on est sur le dos. */
 function coiffer({ queue, tete }) {

@@ -18,7 +18,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SORTIE = os.path.join(RACINE, 'public', 'personnages')
-SRC = sys.argv[1]
+SRC = sys.argv[1] if len(sys.argv) > 1 else ''
 
 LONGUEUR_JAMBE = 0.915  # m, de la hanche au sol : échelle commune aux animations
 
@@ -631,5 +631,6 @@ def fabriquer(nom, p):
     print(f'  taille {taille:.2f} m, échelle {e * 10:.3f}, {triangles} triangles, {os.path.getsize(chemin) / 1e6:.1f} Mo')
 
 
-for nom in sys.argv[2:] or PERSONNAGES:
-    fabriquer(nom, PERSONNAGES[nom])
+if __name__ == '__main__':
+    for nom in sys.argv[2:] or PERSONNAGES:
+        fabriquer(nom, PERSONNAGES[nom])

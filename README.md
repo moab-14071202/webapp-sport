@@ -1,6 +1,6 @@
 # Muscu 3D
 
-Exercices de musculation animés par deux personnages 3D, Nolan et Maya.
+Exercices de musculation animés par quatre personnages 3D : Nolan, Maya, Malo et Inés.
 
 ```bash
 npm install
@@ -24,3 +24,7 @@ Nolan et Maya sont des personnages originaux, fabriqués à partir des modèles
 [MakeHuman](https://static.makehumancommunity.org/) placés dans le domaine public (CC0).
 Morphologie, visage, coiffure et couleurs se règlent dans `outils/personnages/fabriquer.py`,
 dont l'en-tête indique les fichiers sources nécessaires.
+
+Malo et Inés sont aussi des personnages originaux sous licence CC0. Leurs modèles d'origine sont dans
+`outils/personnages/originaux/` ; `python3 outils/personnages/adapter.py` les convertit vers le squelette
+de l'application.

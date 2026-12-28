@@ -14,13 +14,16 @@ function completer(pose, reglage) {
 export class Lecteur {
   constructor(personnage, animation) {
     this.personnage = personnage;
-    this.animation = animation;
     this.temps = 0;
     this.vitesse = 1;
     this.enLecture = true;
 
-    // Une pose peut avoir de petits réglages propres à un personnage.
+    // Les poses et les appuis peuvent avoir de petits réglages propres à un personnage.
     const reglages = animation.ajustements?.[personnage.id] ?? {};
+    this.animation = {
+      ...animation,
+      appuis: animation.appuis?.map((appui) => ({ ...appui, ...reglages.appuis?.[appui.membre] })),
+    };
     const poses = Object.fromEntries(
       Object.entries(animation.poses).map(([nom, pose]) => [nom, completer(developper(pose), developper(reglages[nom] ?? {}))]),
     );

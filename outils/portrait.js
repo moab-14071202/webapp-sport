@@ -12,7 +12,7 @@ const plans = [[0, 0.92, 4.6, 0], [35, 1.58, 1.15, 1.58], [90, 1.58, 1.15, 1.58]
 const rendu = creerRendu();
 rendu.setPixelRatio(1);
 rendu.setSize(400, 520);
-for (const id of Object.keys(PERSONNAGES)) {
+for (const id of new URLSearchParams(location.search).get('qui')?.split(',') ?? Object.keys(PERSONNAGES)) {
   const p = await chargerPersonnage(id, '/');
   const { scene } = composerScene(animation, p, rendu);
   const tete = p.os.tete.getWorldPosition(new Vector3()).y + 0.08;

@@ -42,7 +42,7 @@ async function lirePersonnage(id) {
   const fin = 20 + fichier.readUInt32LE(12);
   const gltf = JSON.parse(fichier.subarray(20, fin));
   for (const cle of ['materials', 'textures', 'images', 'samplers']) delete gltf[cle];
-  for (const m of gltf.meshes) delete m.primitives[0].material;
+  for (const m of gltf.meshes) for (const p of m.primitives) delete p.material;
   gltf.buffers[0].uri = `data:application/octet-stream;base64,${fichier.subarray(fin + 8).toString('base64')}`;
   return monterPersonnage(id, (await new GLTFLoader().parseAsync(JSON.stringify(gltf), '')).scene);
 }
@@ -79,7 +79,7 @@ function controler(id, animation, personnage) {
       const lateral = new Vector3(1, 0, 0).applyQuaternion(cheville.getWorldQuaternion(new Quaternion()));
       noter('ecartGenou', pos(os[`genou${c}`]).sub(pos(cheville)).dot(lateral));
     }
-    for (const a of animation.appuis ?? []) {
+    for (const a of lecteur.animation.appuis ?? []) {
       const pied = a.membre.startsWith('pied');
       const c = a.membre.slice(-1);
       const atteint = pied

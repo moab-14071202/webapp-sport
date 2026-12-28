@@ -40,7 +40,10 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
       <section class="scene" aria-label="Démonstration animée">
         <div class="toile"></div>
         <div class="vues">${choix('vue', 'Vue', Object.entries(VUES).map(([id, v]) => [id, v.nom]), animation.cadrage.vue)}</div>
-        <div class="personnages">${choix('personnage', 'Personnage', Object.entries(PERSONNAGES), personnage.id)}</div>
+        <label class="personnages">
+          <span class="invisible">Personnage</span>
+          <select>${Object.entries(PERSONNAGES).map(([id, nom]) => `<option value="${id}"${id === personnage.id ? ' selected' : ''}>${nom}</option>`).join('')}</select>
+        </label>
         <div class="lecture">
           <ol class="tempo">${animation.phases.map((p) => `
             <li style="flex-grow:${p.duree}"><span class="jauge"><i></i></span><b>${p.nom}</b><small>${nombre(p.duree)} s</small></li>`).join('')}
@@ -100,11 +103,11 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     boutonLecture.setAttribute('aria-label', enLecture ? 'Pause' : 'Lecture');
   }
 
+  const liste = $('.personnages select');
   let demande = personnage.id;
   async function choisirPersonnage(id) {
     const precedent = demande;
     demande = id;
-    marquer(racine, 'personnage', id);
     $('.personnages').setAttribute('aria-busy', 'true');
     try {
       const suivant = await chargerPersonnage(id);
@@ -114,7 +117,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     } catch {
       if (demande === id) {
         demande = precedent;
-        marquer(racine, 'personnage', precedent);
+        liste.value = precedent;
       }
     }
     $('.personnages')?.removeAttribute('aria-busy');
@@ -179,12 +182,10 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     if (!bouton) return;
     // Après un clic à la souris, Espace doit rester le raccourci de pause.
     if (evenement.detail > 0) bouton.blur();
-    const { vue: nomVue, vitesse, repos: duree, personnage: id } = bouton.dataset;
+    const { vue: nomVue, vitesse, repos: duree } = bouton.dataset;
     if (nomVue) {
       vue.choisirVue(nomVue);
       marquer(racine, 'vue', nomVue);
-    } else if (id) {
-      if (id !== demande) choisirPersonnage(id);
     } else if (vitesse) {
       vue.lecteur.vitesse = Number(vitesse);
       marquer(racine, 'vitesse', vitesse);
@@ -200,8 +201,13 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     }
   }
 
+  function surChoix() {
+    choisirPersonnage(liste.value);
+    liste.blur(); // rend Espace et les flèches à l'animation
+  }
+
   function surTouche(evenement) {
-    if (evenement.metaKey || evenement.ctrlKey || evenement.altKey) return;
+    if (evenement.metaKey || evenement.ctrlKey || evenement.altKey || evenement.target === liste) return;
     if (evenement.code === 'Space' && !evenement.target.closest?.('button')) {
       evenement.preventDefault();
       if (!evenement.repeat) basculerLecture();
@@ -213,6 +219,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   }
 
   racine.addEventListener('click', surClic);
+  liste.addEventListener('change', surChoix);
   window.addEventListener('keydown', surTouche);
   basculerLecture(!matchMedia('(prefers-reduced-motion: reduce)').matches);
   majSeries();
