@@ -20,11 +20,10 @@ Avec le serveur local lancé :
 
 ## Personnages
 
-Nolan et Maya sont des personnages originaux, fabriqués à partir des modèles
+Les personnages sont originaux, fabriqués à partir des modèles
 [MakeHuman](https://static.makehumancommunity.org/) placés dans le domaine public (CC0).
 Morphologie, visage, coiffure et couleurs se règlent dans `outils/personnages/fabriquer.py`,
 dont l'en-tête indique les fichiers sources nécessaires.
 
-Malo et Inés sont aussi des personnages originaux sous licence CC0. Leurs modèles d'origine sont dans
-`outils/personnages/originaux/` ; `python3 outils/personnages/adapter.py` les convertit vers le squelette
-de l'application.
+Malo et Inés suivent en plus un portrait de face (`outils/personnages/portraits/`, images originales sous
+licence CC0) : `portrait.py` ajuste la tête aux repères du visage, puis reporte la peau sur le modèle.

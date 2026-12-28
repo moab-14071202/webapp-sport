@@ -55,14 +55,8 @@
       },
       "ajustements": {
         "nolan": { "haut": { "bassin": { "tangage": -121.4 } } },
-        "malo": {
-          "haut": { "bassin": { "tangage": -116.85 } },
-          "appuis": { "mainG": { "position": [0.29, 0.049, 0.5] }, "mainD": { "position": [-0.29, 0.049, 0.5] } }
-        },
-        "ines": {
-          "haut": { "bassin": { "tangage": -116.85 } },
-          "appuis": { "mainG": { "position": [0.29, 0.049, 0.5] }, "mainD": { "position": [-0.29, 0.049, 0.5] } }
-        }
+        "malo": { "haut": { "bassin": { "tangage": -121.35 } } },
+        "ines": { "haut": { "bassin": { "tangage": -120.15 } } }
       },
       "phases": [
         { "nom": "Montée", "duree": 1, "vers": "haut" },

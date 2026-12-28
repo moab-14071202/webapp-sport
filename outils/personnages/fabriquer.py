@@ -1,10 +1,11 @@
 """Fabrique les personnages de l'application (fichiers .glb).
 
-Usage : python3 -I outils/personnages/fabriquer.py DOSSIER_SOURCES [nolan|maya ...]
+Usage : python3 -I outils/personnages/fabriquer.py DOSSIER_SOURCES [nolan|maya|malo|ines ...]
 
 DOSSIER_SOURCES contient les modèles MakeHuman, diffusés sous licence CC0 :
   mh/    base.obj, default.mhskel, default_weights.mhw et targets/
   pack/  contenu de makehuman_system_assets_cc0.zip
+Malo et Inés suivent en plus les portraits de face du dossier portraits/.
 Dépendances : numpy et Pillow.
 """
 import io
@@ -15,6 +16,9 @@ import sys
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from portrait import Portrait, cuire, lisse  # noqa: E402
 
 RACINE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SORTIE = os.path.join(RACINE, 'public', 'personnages')
@@ -64,6 +68,57 @@ PERSONNAGES = {
         'tenue': 'clothes/female_sportsuit01/female_sportsuit01',
         'couleurs': {'haut': '#c4593a', 'bas': '#2a2f36'},
         'chaussures': 'clothes/shoes05/shoes05',
+    },
+    'malo': {
+        'genre': 'male',
+        'origines': {'caucasian': 1},
+        'muscle': 0.64, 'minceur': 0.45, 'taille': 0.15, 'proportions': 0.9,
+        'details': {
+            'head/head-rectangular': 0.2, 'nose/nose-hump-incr': 0.1, 'torso/torso-vshape-incr': 0.15,
+            'neck/neck-scale-horiz-incr': 0.3, 'stomach/stomach-tone-incr': 0.4,
+        },
+        'peau': ('skins/young_caucasian_male/young_lightskinned_male_diffuse.png', (1, 1, 1)),
+        'portrait': (503, {
+            'oeilExt': (315, 460), 'oeilInt': (438, 468), 'paupiereHaut': (376, 434), 'paupiereBas': (376, 472),
+            'aile': (430, 610), 'narine': (503, 638), 'racine': (503, 455), 'bouche': (398, 723), 'arc': (478, 702),
+            'levreHaut': (503, 706), 'levres': (503, 724), 'levreBas': (503, 768), 'menton': (503, 922),
+            'menton2': (397, 900), 'machoire': (307, 838), 'machoire2': (260, 772), 'joue': (246, 690), 'joue2': (242, 640),
+            'oreille': (158, 455), 'lobe': (222, 652), 'oreilleHaut': (180, 424), 'sommet': (503, 0)}, 45),
+        'barbe': 0.42,
+        'cheveux': ('hair/short01/short01', (2.1, 1.6, 1.25)),
+        'crane': (46, 34, 27),
+        'meches': 0.55,  # petites mèches ajoutées, accordées au reste de la coiffure
+        'cils': 'eyelashes/eyelashes01/eyelashes01',
+        'yeux': 'eyes/materials/brownlight_eye.png',
+        'tenue': 'clothes/male_casualsuit06/male_casualsuit06',
+        'gommer': [(50, 22, 108, 66), (125, 22, 215, 78), (230, 40, 256, 66)],
+        'couleurs': {'haut': '#1c2036', 'bas': '#1f2124'},
+        'short': 0.13,
+        'chaussures': 'clothes/shoes05/shoes05',
+    },
+    'ines': {
+        'genre': 'female',
+        'origines': {'caucasian': 0.8, 'african': 0.2},
+        'muscle': 0.74, 'minceur': 0.3, 'taille': 0.15, 'proportions': 0.8,
+        'details': {
+            'head/head-oval': 0.2, 'stomach/stomach-tone-incr': 0.8,
+        },
+        'peau': ('skins/young_caucasian_female/young_lightskinned_female_diffuse.png', (1, 1, 1)),
+        'portrait': (500, {
+            'oeilExt': (317, 463), 'oeilInt': (433, 474), 'paupiereHaut': (376, 438), 'paupiereBas': (376, 481),
+            'aile': (428, 615), 'narine': (500, 648), 'racine': (500, 455), 'bouche': (394, 743), 'arc': (472, 706),
+            'levreHaut': (500, 711), 'levres': (500, 742), 'levreBas': (500, 791), 'menton': (500, 919),
+            'menton2': (400, 896), 'machoire': (312, 842), 'machoire2': (264, 775), 'joue': (246, 690), 'joue2': (241, 645),
+            'oreille': (157, 478), 'lobe': (225, 662), 'oreilleHaut': (180, 440), 'sommet': (500, 5)}),
+        'cheveux': ('hair/ponytail01/ponytail01', (0.36, 0.30, 0.30)),
+        'crane': (34, 26, 24),
+        'attache': [0, 0.87, -0.95],
+        'cils': 'eyelashes/eyelashes02/eyelashes02',
+        'yeux': 'eyes/materials/brown_eye.png',
+        'brassiere': True,
+        'couleurs': {'haut': '#74182c', 'bas': '#232427'},
+        'chaussures': 'clothes/shoes05/shoes05',
+        'gris': 0.55,  # baskets et chaussettes plus sombres
     },
 }
 
@@ -279,13 +334,32 @@ class Maillage:
             parent[racine(c)] = racine(a)
         return np.array([racine(i) for i in range(len(self.v))])
 
+    def subdiviser(self):
+        """Coupe chaque triangle en quatre."""
+        def milieux(points, tris):
+            paires = np.sort(np.concatenate([tris[:, [0, 1]], tris[:, [1, 2]], tris[:, [2, 0]]]), axis=1)
+            uniques, inverse = np.unique(paires, axis=0, return_inverse=True)
+            m = inverse.reshape(3, -1).T + len(points)
+            a, b, c = tris.T
+            d, e, f = m.T
+            return uniques, np.concatenate([np.stack(t, 1) for t in ((a, d, f), (d, b, e), (f, e, c), (d, e, f))])
+        aretes, tris = milieux(self.v, self.tris)
+        couture, tuv = milieux(self.vt, self.tuv)
+        self.v = np.vstack([self.v, self.v[aretes].mean(axis=1)])
+        self.w = np.vstack([self.w, self.w[aretes].mean(axis=1)])
+        self.vt = np.vstack([self.vt, self.vt[couture].mean(axis=1)])
+        self.tris, self.tuv = tris, tuv
+
     def couper_sous(self, y, concernes):
-        """Retire ce qui dépasse sous la hauteur y, avec un bord net."""
+        self.couper(self.v[:, 1] - y, concernes)
+
+    def couper(self, valeurs, concernes):
+        """Retire ce qui a une valeur négative, avec un bord net."""
         v, vt, w = list(self.v), list(self.vt), list(self.w)
         aretes, tris, tuv = {}, [], []
 
         def coupe(a, b, ta, tb):
-            k = (self.v[a][1] - y) / (self.v[a][1] - self.v[b][1])
+            k = valeurs[a] / (valeurs[a] - valeurs[b])
             cle = (min(a, b), max(a, b))
             if cle not in aretes:
                 aretes[cle] = len(v)
@@ -300,7 +374,7 @@ class Maillage:
             poly = []
             for i in range(3):
                 a, b, ta, tb = tri[i], tri[(i + 1) % 3], uv[i], uv[(i + 1) % 3]
-                da, db = self.v[a][1] >= y, self.v[b][1] >= y
+                da, db = valeurs[a] >= 0, valeurs[b] >= 0
                 if da:
                     poly.append((a, ta))
                 if da != db:
@@ -333,6 +407,104 @@ class Maillage:
         return self.v[sv], self.normales()[sv], uv, ordre, p, indices.ravel()
 
 
+def brassiere_et_legging(peau, art, couleurs):
+    """Tenue moulante taillée dans la surface du corps : maillage, texture et sommets cachés."""
+    epaule, sein = art['epauleG'][1], art['thorax'][1][1] + 1.15
+    aisselle, sommet = epaule[1] - 0.72, epaule[1] + 0.62
+    bras = np.array([n.startswith(('epaule', 'coude', 'torsion', 'poignet', 'doigt')) for n in art] + [False] * (peau.w.shape[1] - len(art)))
+    ceinture, ourlet = art['lombaire'][1][1] + 0.38, art['chevilleG'][1][1] + 0.75
+
+    def haut(v):
+        x, y = np.abs(v[:, 0]), v[:, 1]
+        t = (y - aisselle) / (sommet - aisselle)
+        devant = lisse(v[:, 2], epaule[2] - 0.35, epaule[2] + 0.15)
+        # Bord des emmanchures, puis de l'encolure ; dos nageur derrière.
+        ext_av = 1.62 - 0.72 * lisse(t, -0.05, 0.55)
+        ext_ar = 1.62 - 1.12 * lisse(t, -0.25, 0.4) + 0.4 * lisse(t, 0.5, 1)
+        ext = ext_ar + (ext_av - ext_ar) * devant + 3 * lisse(t, -0.05, -0.45)
+        creux = 0.2 * devant + 0.52 * (1 - devant)
+        enc = 0.6 * np.clip((t - creux) / 0.42, 0, 1) ** 0.4
+        cou = np.where(t < creux, np.hypot((creux - t) * (sommet - aisselle), x), x - enc)
+        return np.minimum(np.minimum(y - (sein - 0.85), ext - x), cou)
+
+    def bas(v):
+        return np.minimum(ceinture - v[:, 1] + 0.1 * (v[:, 2] < 0), v[:, 1] - ourlet)
+
+    buste = peau.w[:, bras].sum(axis=1) < 0.6
+    jambes = peau.w[:, bras].sum(axis=1) < 0.01
+    pieces = []
+    for champ, ep, zone in ((haut, 0.045, (buste, sein - 1.6, sommet + 0.5)), (bas, 0.04, (jambes, ourlet - 0.5, ceinture + 0.5))):
+        m = Maillage('tenue', peau.v, peau.vt, [], peau.w, None)
+        ok = zone[0] & (peau.v[:, 1] > zone[1]) & (peau.v[:, 1] < zone[2])
+        garde = ok[peau.tris].all(axis=1)
+        m.tris, m.tuv = peau.tris[garde], peau.tuv[garde]
+        if champ is haut:
+            m.v = tendre(m, sein)
+            m.subdiviser()
+            m.subdiviser()
+        # Le tissu s'amincit vers ses bords ; l'ourlet du bas recouvre la chaussette.
+        ep = ep * (0.2 + 0.8 * lisse(champ(m.v), 0, 0.15)) + (0.05 * lisse(m.v[:, 1], ourlet + 0.6, ourlet + 0.2) if champ is bas else 0)
+        m.v = m.v + m.normales() * np.reshape(ep, (-1, 1))
+        m.couper(champ(m.v), np.ones(len(m.v), bool))
+        pieces.append((m, champ))
+    a, b = pieces[0][0], pieces[1][0]
+    m = Maillage('tenue', np.vstack([a.v, b.v]), np.vstack([a.vt, b.vt]), [], np.vstack([a.w, b.w]), None)
+    m.tris, m.tuv = np.vstack([a.tris, b.tris + len(a.v)]), np.vstack([a.tuv, b.tuv + len(a.vt)])
+
+    t = 1024
+    image = np.zeros((t, t, 3))
+    grain = np.random.default_rng(2).normal(1, 0.035, (t, t))
+    for (piece, champ), nom in zip(pieces, ('haut', 'bas')):
+        pos, _, vu = cuire(piece, t, np.ones(len(piece.v), bool))
+        rvb = np.array([int(couleurs[nom][i:i + 2], 16) for i in (1, 3, 5)], float)
+        p = pos[vu]
+        d = champ(p)
+        bande = 0.42 if nom == 'bas' else 0.1
+        ton = np.where(d < bande, 0.86, 1.0) - 0.3 * np.exp(-((d - bande) / 0.018) ** 2)
+        if nom == 'haut':
+            sous = p[:, 1] - (sein - 0.85)
+            ton = np.where(sous < 0.26, 0.9, ton) - 0.3 * np.exp(-((sous - 0.26) / 0.018) ** 2)
+        else:
+            # Coutures galbées, de la hanche à l'intérieur du genou.
+            h, g = art['hancheG'][1], art['genouG'][1]
+            k = np.clip((h[1] + 0.6 - p[:, 1]) / (h[1] + 0.6 - g[1]), 0, 1.6)
+            trace = h[0] - 0.55 + 1.25 * np.sin(np.clip(k, 0, 1) * np.pi) ** 0.8 + 0.4 * k
+            ton = ton + 0.35 * np.exp(-((np.abs(p[:, 0]) - trace) / 0.02) ** 2) * (p[:, 2] > h[2]) * (k > 0.02) * (k < 1.1)
+        image[vu] = rvb * (ton * grain[vu])[:, None]
+    # Fond étendu autour des pièces pour les niveaux réduits de la texture.
+    vide = image.sum(axis=2) == 0
+    image[vide] = np.array([int(couleurs['bas'][i:i + 2], 16) for i in (1, 3, 5)], float)
+    caches = set(np.where((buste & (haut(peau.v) > 0.22)) | (jambes & (bas(peau.v) > 0.22)))[0])
+    return m, Image.fromarray(np.clip(image, 0, 255).astype(np.uint8)), caches
+
+
+def tendre(m, sein):
+    """Le tissu relie les deux seins au lieu d'en épouser le creux."""
+    v = m.v.copy()
+    i = np.unique(m.tris)
+    devant = i[(v[i, 2] > v[i, 2].mean()) & (np.abs(v[i, 1] - sein) < 1.0)]
+    for j in devant:
+        x, y = v[j, 0], v[j, 1]
+        voisins = devant[np.abs(m.v[devant, 1] - y) < 0.12]
+        g, d = voisins[m.v[voisins, 0] <= x - 1e-6], voisins[m.v[voisins, 0] >= x + 1e-6]
+        if len(g) == 0 or len(d) == 0:
+            continue
+        # Plus haute corde passant au-dessus du point.
+        xg, zg, xd, zd = m.v[g, 0][:, None], m.v[g, 2][:, None], m.v[d, 0][None], m.v[d, 2][None]
+        corde = (zg + (zd - zg) * (x - xg) / (xd - xg)).max()
+        force = lisse(abs(y - sein), 0.8, 0.4)
+        v[j, 2] += max(0, corde - v[j, 2]) * 0.85 * force
+    a = np.concatenate([m.tris[:, [0, 1]], m.tris[:, [1, 2]], m.tris[:, [2, 0]]])
+    for _ in range(3):
+        s, n = np.zeros_like(v), np.zeros(len(v))
+        for p, q in ((0, 1), (1, 0)):
+            np.add.at(s, a[:, p], v[a[:, q]])
+            np.add.at(n, a[:, p], 1)
+        lis = s[devant] / n[devant][:, None]
+        v[devant, 2] = np.maximum(v[devant, 2] * 0.4 + lis[:, 2] * 0.6, m.v[devant, 2])
+    return v
+
+
 def habit(corps, w_corps, chemin, materiau, nom):
     echelles, attaches, caches = lire_mhclo(pack(chemin + '.mhclo'))
     v, vt, faces = lire_obj(pack(chemin + '.obj'))
@@ -354,6 +526,20 @@ def teinter(image, rvb, saturation=1.0):
     a[..., :3] *= rvb
     gris = a[..., :3].mean(axis=2, keepdims=True)
     a[..., :3] = gris + (a[..., :3] - gris) * saturation
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
+
+
+def etendre(image):
+    """Donne aux zones transparentes la couleur des mèches voisines : pas de liseré clair."""
+    a = np.asarray(image).astype(float)
+    plein = Image.fromarray(((a[..., 3] > 200) * 255).astype(np.uint8))
+    fond = a[..., :3][a[..., 3] > 200].mean(axis=0)
+    for rayon in (24, 6, 2):
+        k = np.asarray(plein.filter(ImageFilter.GaussianBlur(rayon))).astype(float) / 255
+        flou = np.stack([np.asarray(Image.fromarray(np.where(np.asarray(plein) > 0, a[..., i], 0).astype(np.uint8)).filter(
+            ImageFilter.GaussianBlur(rayon))) for i in range(3)], axis=2)
+        fond = np.where(k[..., None] > 0.1, flou / np.maximum(k, 0.1)[..., None], fond)
+    a[..., :3] = np.where(a[..., 3:] > 200, a[..., :3], fond)
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGBA')
 
 
@@ -480,6 +666,9 @@ def fabriquer(nom, p):
             ajouter_cible(corps, f'macrodetails/proportions/{g}-young-{m}-{q}-idealproportions', km * kq * p['proportions'])
     for cible, k in p['details'].items():
         ajouter_cible(corps, cible, k)
+    portrait = Portrait(nom, *p['portrait']) if 'portrait' in p else None
+    if portrait:
+        portrait.ajuster(corps)
 
     art = construire_squelette(corps)
     noms = list(art) + (['queue'] if 'ponytail' in p['cheveux'][0] else [])
@@ -487,47 +676,68 @@ def fabriquer(nom, p):
 
     glb = Glb()
     maillages, caches = [], set()
-    tenue, c = habit(corps, w, p['tenue'], None, 'tenue')
-    pieces = tenue.composantes()
-    hauteurs = {k: tenue.v[pieces == k][:, 1].mean() for k in np.unique(pieces)}
-    milieu = art['lombaire'][1][1]
-    est_bas = np.array([hauteurs[k] for k in pieces]) < milieu
-    if p.get('short'):
-        ourlet = art['genouG'][1][1] + p['short'] * 10
-        c = {i for i in c if corps[i][1] > ourlet + 0.35 or corps[i][1] > milieu}
-        tenue.couper_sous(ourlet, est_bas)
-        est_bas = np.concatenate([est_bas, np.ones(len(tenue.v) - len(est_bas), bool)])
-        # Coupe un peu ample vers l'ourlet.
-        haut = art['hancheG'][1][1]
-        for s, cote in ((1, 'G'), (-1, 'D')):
-            axe = art[f'hanche{cote}'][1]
-            k = est_bas & (tenue.v[:, 0] * s > 0)
-            ampleur = 1 + 0.13 * np.clip((haut - tenue.v[k][:, 1]) / (haut - ourlet), 0, 1)
-            for i in (0, 2):
-                tenue.v[k, i] = axe[i] + (tenue.v[k, i] - axe[i]) * ampleur
+    entiere = Maillage('corps', corps, vt, [f for f in faces if f[2] == 'body'], w, None)
+    if p.get('brassiere'):
+        tenue, image, c = brassiere_et_legging(entiere, art, p['couleurs'])
+        tenue.materiau = glb.materiau('tenue', image, qualite=88, rugosite=0.8, doubleSided=True)
     else:
-        # Haut court : la peau reste présente près de l'ourlet, visible par en dessous.
-        bas_du_haut = tenue.v[~est_bas][:, 1].min()
-        c = {i for i in c if corps[i][1] > bas_du_haut + 1.0 or corps[i][1] < milieu - 0.3}
-    caches |= c
-    tenue.materiau = glb.materiau('tenue', tissu(tenue, p['tenue'], [
-        (~est_bas, p['couleurs']['haut']), (est_bas, p['couleurs']['bas'])], p.get('gommer', ())), rugosite=0.88, doubleSided=True,
-        normalTexture={'scale': 0.4, **glb.texture(Image.open(pack(p['tenue'] + '_normal.png')).convert('RGB').resize((1024, 1024), Image.LANCZOS), 80)})
+        tenue, c = habit(corps, w, p['tenue'], None, 'tenue')
+        pieces = tenue.composantes()
+        hauteurs = {k: tenue.v[pieces == k][:, 1].mean() for k in np.unique(pieces)}
+        milieu = art['lombaire'][1][1]
+        est_bas = np.array([hauteurs[k] for k in pieces]) < milieu
+        if p.get('short'):
+            ourlet = art['genouG'][1][1] + p['short'] * 10
+            c = {i for i in c if corps[i][1] > ourlet + 0.35 or corps[i][1] > milieu}
+            tenue.couper_sous(ourlet, est_bas)
+            est_bas = np.concatenate([est_bas, np.ones(len(tenue.v) - len(est_bas), bool)])
+            # Coupe un peu ample vers l'ourlet.
+            haut = art['hancheG'][1][1]
+            for s, cote in ((1, 'G'), (-1, 'D')):
+                axe = art[f'hanche{cote}'][1]
+                k = est_bas & (tenue.v[:, 0] * s > 0)
+                ampleur = 1 + 0.13 * np.clip((haut - tenue.v[k][:, 1]) / (haut - ourlet), 0, 1)
+                for i in (0, 2):
+                    tenue.v[k, i] = axe[i] + (tenue.v[k, i] - axe[i]) * ampleur
+        else:
+            # Haut court : la peau reste présente près de l'ourlet, visible par en dessous.
+            bas_du_haut = tenue.v[~est_bas][:, 1].min()
+            c = {i for i in c if corps[i][1] > bas_du_haut + 1.0 or corps[i][1] < milieu - 0.3}
+        tenue.materiau = glb.materiau('tenue', tissu(tenue, p['tenue'], [
+            (~est_bas, p['couleurs']['haut']), (est_bas, p['couleurs']['bas'])], p.get('gommer', ())), rugosite=0.88, doubleSided=True,
+            normalTexture={'scale': 0.4, **glb.texture(Image.open(pack(p['tenue'] + '_normal.png')).convert('RGB').resize((1024, 1024), Image.LANCZOS), 80)})
     maillages.append(tenue)
+    caches |= c
 
     image = chaussure_unie(Image.open(pack(p['chaussures'] + '_diffuse.png')))
+    if 'gris' in p:
+        image = image.point(lambda v: int(v * p['gris']))
     chaussures, c = habit(corps, w, p['chaussures'], glb.materiau('chaussures', image, rugosite=0.7, doubleSided=True), 'chaussures')
     caches |= c
-    if not p.get('short'):
+    if p.get('brassiere'):
+        # Le legging recouvre le haut des chaussettes.
+        chaussures.couper(tenue.v[tenue.tris][:, :, 1].min() + 0.06 - chaussures.v[:, 1], np.ones(len(chaussures.v), bool))
+    elif not p.get('short'):
         # Les chaussettes s'arrêtent juste sous le bas du legging.
-        limite = tenue.v[:, 1].min() + 0.25
+        limite = tenue.v[tenue.tris][:, :, 1].min() + 0.25
         garde = (chaussures.v[chaussures.tris][:, :, 1] < limite).any(axis=1)
         chaussures.tris, chaussures.tuv = chaussures.tris[garde], chaussures.tuv[garde]
     maillages.append(chaussures)
 
+    if p.get('short'):
+        # Peau des bras cachée sous les manches, jusqu'à 4 cm de l'ourlet.
+        for cote in 'GD':
+            membre = [noms.index(n + cote) for n in ('epauleAide', 'epaule', 'coude', 'torsion')]
+            origine, axe = art['epaule' + cote][1], unitaire(art['coude' + cote][1] - art['epaule' + cote][1])
+            manche = ((tenue.v - origine) @ axe)[tenue.w[:, membre].sum(axis=1) > 0.9].max()
+            t = (corps - origine) @ axe
+            caches |= set(np.where((w[:, membre].sum(axis=1) > 0.5) & (t > 0) & (t < manche - 0.4))[0])
     visibles = [f for f in faces if f[2] == 'body' and not all(i in caches for i in f[0])]
     peau = Maillage('corps', corps, vt, visibles, w, None)
     image = teinter(Image.open(pack(p['peau'][0])), p['peau'][1], 0.85)
+    if portrait:
+        a = portrait.teint(entiere, np.asarray(image.convert('RGB')).astype(float))
+        image = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
     if p.get('barbe'):
         # Barbe naissante : bas du visage, estompée vers les pommettes et le cou.
         bouche = corps[json.load(open(mh('default.mhskel')))['joints']['jaw____tail']].mean(axis=0)
@@ -541,6 +751,21 @@ def fabriquer(nom, p):
         k = np.clip(k, 0, 0.8)[..., None]
         a = np.asarray(image.convert('RGB')).astype(float)
         image = Image.fromarray((a * (1 - k) + np.array([48, 38, 34]) * k).astype(np.uint8))
+    if portrait:
+        a = portrait.peindre(np.asarray(image).astype(float))
+        # Cuir chevelu de la couleur des cheveux, pour les jours entre les mèches.
+        coiffe, _ = habit(corps, w, p['cheveux'][0], None, 'cheveux')
+        crane = np.where(w[:, noms.index('tete')] > 0.9)[0]
+        proche = np.zeros(len(corps))
+        proche[crane] = [((coiffe.v - c) ** 2).sum(axis=1).min() < 0.12 ** 2 for c in corps[crane]]
+        for _ in range(3):  # en retrait de la lisière
+            touche = entiere.tris[(proche[entiere.tris] == 0).any(axis=1)]
+            proche[touche] = 0
+        for cote in (1, -1):
+            oreille = portrait.oreille * [cote, 1, 1]
+            proche[((corps - oreille) ** 2).sum(axis=1) < 0.5 ** 2] = 0
+        k = np.asarray(masque_uv(entiere, proche > 0, image.width).filter(ImageFilter.GaussianBlur(5))).astype(float)[..., None] / 255
+        image = Image.fromarray((a * (1 - k) + np.array(p['crane']) * k).astype(np.uint8))
     peau.materiau = glb.materiau('peau', image.convert('RGB'), qualite=85, rugosite=0.58)
     maillages.append(peau)
 
@@ -548,6 +773,14 @@ def fabriquer(nom, p):
     cheveux, _ = habit(corps, w, chemin, None, 'cheveux')
     cheveux.w[:] = 0
     cheveux.w[:, noms.index('tete')] = 1
+    if 'meches' in p:
+        # Côtés courts : les petites mèches en relief ne restent que sur le dessus.
+        meches = cheveux.composantes()
+        tailles = np.bincount(meches, minlength=len(cheveux.v))[meches]
+        cote = np.abs(cheveux.v[:, 0]) > 0.62 * np.abs(cheveux.v[:, 0]).max()
+        ote = np.isin(meches, meches[(tailles < 200) & cote])
+        garde = ~ote[cheveux.tris[:, 0]]
+        cheveux.tris, cheveux.tuv = cheveux.tris[garde], cheveux.tuv[garde]
     if 'queue' in noms:
         tete = art['tete'][1]
         # La queue-de-cheval suit sa propre articulation, placée à l'élastique.
@@ -566,12 +799,19 @@ def fabriquer(nom, p):
         cheveux.w[:, noms.index('tete')] = 1 - k
         print(f'  queue-de-cheval : {(k > 0).sum()} sommets, {len(np.unique(meches))} mèches')
     image = teinter(Image.open(pack(chemin + '_diffuse.png')).resize((1024, 1024), Image.LANCZOS), teinte)
+    if portrait:
+        image = etendre(image)
+    if 'meches' in p:
+        a = np.asarray(image).copy()
+        a[:, 710:, :3] = (a[:, 710:, :3] * p['meches']).astype(np.uint8)
+        image = Image.fromarray(a, 'RGBA')
     cheveux.materiau = glb.materiau('cheveux', image, rugosite=0.6, alphaMode='MASK', alphaCutoff=0.3, doubleSided=True)
     maillages.append(cheveux)
 
-    chemin, teinte = p['sourcils']
-    m, _ = habit(corps, w, chemin, glb.materiau('sourcils', teinter(Image.open(pack(chemin + '.png')), teinte), rugosite=0.9, alphaMode='BLEND'), 'sourcils')
-    maillages.append(m)
+    if 'sourcils' in p:  # sinon, ceux du portrait
+        chemin, teinte = p['sourcils']
+        m, _ = habit(corps, w, chemin, glb.materiau('sourcils', teinter(Image.open(pack(chemin + '.png')), teinte), rugosite=0.9, alphaMode='BLEND'), 'sourcils')
+        maillages.append(m)
     m, _ = habit(corps, w, p['cils'], glb.materiau('cils', Image.open(pack(p['cils'] + '.png')).convert('RGBA'), rugosite=0.9, alphaMode='BLEND', doubleSided=True), 'cils')
     maillages.append(m)
     oeil = Image.open(pack(p['yeux'])).convert('RGB').resize((512, 512), Image.LANCZOS)
