@@ -6,6 +6,30 @@
       "repos": 60,
       "exercices": [
         {
+          "exercice": "curl-up",
+          "series": 5,
+          "duree": 10,
+          "relache": 5,
+          "pointCle": "Décolle la tête et les épaules de 2 à 3 cm, d'un seul bloc, sans enrouler le dos."
+        },
+        {
+          "exercice": "gainage-lateral",
+          "series": 3,
+          "duree": 10,
+          "relache": 5,
+          "parCote": true,
+          "pointCle": "Garde les hanches alignées avec le buste."
+        },
+        {
+          "exercice": "bird-dog",
+          "series": 6,
+          "duree": 10,
+          "relache": 5,
+          "parCote": true,
+          "alterne": true,
+          "pointCle": "Tends le bras et la jambe opposés, le dos immobile."
+        },
+        {
           "exercice": "pont-fessier",
           "series": 2,
           "repetitions": 10,
@@ -15,6 +39,31 @@
     }
   ],
   "exercices": {
+    "curl-up": {
+      "nom": "Curl-up modifié",
+      "animation": "curl-up",
+      "erreurs": [
+        "Monter trop haut en arrondissant le dos : les épaules quittent à peine le sol, comme si tu allégeais ta tête.",
+        "Rentrer le menton ou tirer sur la nuque : garde le regard au plafond et le cou dans l'axe du buste."
+      ]
+    },
+    "gainage-lateral": {
+      "nom": "Gainage latéral sur les genoux",
+      "animation": "gainage-lateral",
+      "erreurs": [
+        "Laisser les hanches descendre ou partir en arrière : épaules, hanches et genoux restent sur une même ligne.",
+        "S'affaisser sur l'épaule : place le coude juste dessous et repousse le sol avec l'avant-bras."
+      ]
+    },
+    "bird-dog": {
+      "nom": "Bird dog",
+      "animation": "bird-dog",
+      "cotes": { "G": "Bras droit", "D": "Bras gauche" },
+      "erreurs": [
+        "Lever la jambe trop haut et creuser le dos : arrête-toi quand elle est dans le prolongement du buste.",
+        "Laisser le bassin basculer sur le côté : garde les deux hanches face au sol."
+      ]
+    },
     "pont-fessier": {
       "nom": "Pont fessier",
       "animation": "pont-fessier",
@@ -25,6 +74,132 @@
     }
   },
   "animations": {
+    "curl-up": {
+      "cadrage": { "cible": [0, 0.2, 0.08], "rayon": 0.92, "vue": "profil" },
+      "accessoires": [
+        { "type": "tapis", "position": [0, 0, 0.08], "taille": [0.8, 0.015, 1.9] }
+      ],
+      "ancre": { "repere": "hanches", "position": [0, 0, 0], "contact": { "parties": ["bassin"], "surface": 0.006 } },
+      "tetePosee": { "surface": 0.015, "tangage": -88 },
+      "appuis": [
+        { "membre": "piedG", "position": [0.11, 0.015, 0.42], "pointe": [0.06, 0, 1], "pole": [0.05, 1, 0] },
+        { "membre": "piedD", "position": [-0.12, 0.08, 0.915], "semelle": [0, 0, 1], "pointe": [-0.1, 1, 0], "pole": [-0.1, 1, 0] },
+        { "membre": "mainG", "position": [0.16, 0.064, -0.13], "doigts": [-1, 0, 0.1], "paume": [0, -1, 0], "pole": [1, 0, 0] },
+        { "membre": "mainD", "position": [-0.16, 0.064, -0.13], "doigts": [1, 0, 0.1], "paume": [0, -1, 0], "pole": [-1, 0, 0] }
+      ],
+      "poses": {
+        "bas": {
+          "bassin": { "tangage": -90 },
+          "mains": { "fermeture": 0.02 },
+          "tete": { "levee": 0 }
+        },
+        "haut": {
+          "bassin": { "tangage": -90 },
+          "mains": { "fermeture": 0.02 },
+          "thorax": { "flexion": 5 },
+          "tete": { "levee": 0.028, "redressement": 6 }
+        }
+      },
+      "phases": [
+        { "nom": "Montée", "duree": 1, "vers": "haut" },
+        { "nom": "Maintien", "duree": 4, "vers": "haut", "maintien": true },
+        { "nom": "Descente", "duree": 1, "vers": "bas" },
+        { "nom": "Relâche", "duree": 1.5, "vers": "bas" }
+      ]
+    },
+    "gainage-lateral": {
+      "cadrage": { "cible": [-0.42, 0.26, -0.08], "rayon": 0.78, "vue": "face" },
+      "accessoires": [
+        { "type": "tapis", "position": [-0.42, 0, 0.06], "taille": [1.8, 0.015, 0.96] }
+      ],
+      "ancre": { "repere": "epauleG", "appui": [0, 0.055, 0], "segment": "bras" },
+      "alignement": { "phase": "Maintien", "max": 4 },
+      "appuis": [
+        { "membre": "avantBrasG", "position": [0, 0.055, 0], "direction": [0, 0.1, 1], "paume": [0, -1, 0] },
+        { "membre": "genouG", "hauteur": 0.072, "face": [0, -0.13, 1] },
+        { "membre": "genouD", "hauteur": 0.18, "face": [0, -0.13, 1] }
+      ],
+      "poses": {
+        "bas": {
+          "bassin": { "roulis": -58.5 },
+          "ancre": [-0.03, 1, 0],
+          "lombaire": { "inclinaison": 3 },
+          "thorax": { "inclinaison": 3 },
+          "genoux": { "flexion": 90 },
+          "chevilles": { "flexion": -30 },
+          "epauleD": { "abduction": 6, "flexion": 4 },
+          "coudeD": { "flexion": 14 }
+        },
+        "haut": {
+          "bassin": { "roulis": -66.9 },
+          "ancre": [0, 1, 0],
+          "genoux": { "flexion": 90 },
+          "chevilles": { "flexion": -30 },
+          "epauleD": { "abduction": 6, "flexion": 4 },
+          "coudeD": { "flexion": 14 }
+        }
+      },
+      "ajustements": {
+        "nolan": { "haut": { "bassin": { "roulis": -64.9 } }, "bas": { "bassin": { "roulis": -53.3 }, "ancre": [-0.05, 1, 0] } },
+        "malo": { "haut": { "bassin": { "roulis": -65.1 } }, "bas": { "bassin": { "roulis": -52 }, "ancre": [-0.06, 1, 0] } }
+      },
+      "phases": [
+        { "nom": "Montée", "duree": 1, "vers": "haut" },
+        { "nom": "Maintien", "duree": 4, "vers": "haut", "maintien": true },
+        { "nom": "Descente", "duree": 1, "vers": "bas" },
+        { "nom": "Relâche", "duree": 1.5, "vers": "bas" }
+      ]
+    },
+    "bird-dog": {
+      "cadrage": { "cible": [0, 0.36, 0.08], "rayon": 0.98, "vue": "profil" },
+      "accessoires": [
+        { "type": "tapis", "position": [0, 0, 0.1], "taille": [0.8, 0.015, 1.8] }
+      ],
+      "ancre": { "repere": "hancheD", "appui": [-0.1, 0.065, 0], "segment": "cuisse" },
+      "appuis": [
+        { "membre": "mainG", "position": [0.17, 0.069, 0.5], "doigts": [0, -0.12, 1], "paume": [0, -1, 0], "pole": [0.5, 0, -1] },
+        { "membre": "mainD", "position": [-0.17, 0.069, 0.5], "doigts": [0, -0.12, 1], "paume": [0, -1, 0], "pole": [-0.5, 0, -1] },
+        { "membre": "genouG", "hauteur": 0.065, "face": [0, 0, 1] },
+        { "membre": "genouD", "hauteur": 0.065, "face": [0, 0, 1] }
+      ],
+      "poses": {
+        "bas": {
+          "bassin": { "tangage": 83 },
+          "mains": { "fermeture": 0.02 },
+          "hanches": { "flexion": 83 },
+          "genoux": { "flexion": 94 },
+          "chevilles": { "flexion": -49 },
+          "epaules": { "flexion": 72, "rotation": -25, "abduction": 9 },
+          "coudes": { "flexion": 40 },
+          "poignets": { "flexion": 54, "rotation": -83, "abduction": 26 }
+        },
+        "haut": {
+          "bassin": { "tangage": 83 },
+          "mains": { "fermeture": 0.02 },
+          "hancheD": { "flexion": 83 },
+          "genouD": { "flexion": 94 },
+          "chevilleD": { "flexion": -49 },
+          "hancheG": { "flexion": -5 },
+          "genouG": { "flexion": 2 },
+          "chevilleG": { "flexion": -15 },
+          "epauleD": { "flexion": 172, "abduction": 4 },
+          "coudeD": { "flexion": 4 },
+          "leve": { "mainD": 1, "genouG": 1 }
+        },
+        "passage": {
+          "epauleD": { "flexion": 108, "abduction": 24 },
+          "coudeD": { "flexion": 84 },
+          "hancheG": { "flexion": 45 },
+          "genouG": { "flexion": 62 }
+        }
+      },
+      "phases": [
+        { "nom": "Extension", "duree": 1.5, "vers": "haut", "via": "passage" },
+        { "nom": "Maintien", "duree": 4, "vers": "haut", "maintien": true },
+        { "nom": "Retour", "duree": 1.5, "vers": "bas", "via": "passage" },
+        { "nom": "Relâche", "duree": 1, "vers": "bas" }
+      ]
+    },
     "pont-fessier": {
       "cadrage": { "cible": [0, 0.24, 0.34], "rayon": 0.82, "vue": "trois-quarts" },
       "accessoires": [

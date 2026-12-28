@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { monterPersonnage, PERSONNAGES } from '../src/mannequin/personnage.js';
+import { miroir } from '../src/mannequin/miroir.js';
 import { Lecteur } from '../src/mannequin/lecteur.js';
 
 globalThis.ProgressEvent ??= class extends Event {}; // attendu par le chargeur, absent de Node
@@ -18,7 +19,9 @@ const LIMITES = {
   ecartGenou: 0.03, // m, genou hors du plan du pied
   sol: -0.004, // m
   appui: 0.002, // m
+  glissement: 0.02, // m, genou qui glisse au sol
 };
+const filtre = process.argv.slice(2).find((a) => !a.startsWith('--')); // une seule animation, au besoin
 const erreurs = [];
 const refuser = (ou, message) => erreurs.push(`${ou} : ${message}`);
 
@@ -35,6 +38,9 @@ for (const [id, e] of Object.entries(donnees.exercices)) {
   if (!donnees.animations[e.animation]) refuser(id, 'animation inconnue');
   if (e.erreurs?.length !== 2) refuser(id, 'il faut 2 erreurs fréquentes');
 }
+
+// Animations montrées des deux côtés : le miroir est contrôlé aussi.
+const deuxCotes = new Set(donnees.programmes.flatMap((p) => p.exercices).filter((e) => e.parCote).map((e) => donnees.exercices[e.exercice]?.animation));
 
 /** Lit un personnage sans ses textures, inutiles pour mesurer. */
 async function lirePersonnage(id) {
@@ -54,7 +60,11 @@ for (const p of Object.keys(PERSONNAGES)) {
   const personnage = await lirePersonnage(p);
   const arrondir = Object.entries(personnage.mesures).map(([k, n]) => `${k} ${n.toFixed(3)}`).join(', ');
   console.log(`\n${p} : ${arrondir}`);
-  for (const [id, animation] of Object.entries(donnees.animations)) controler(`${id} / ${p}`, animation, personnage);
+  for (const [id, animation] of Object.entries(donnees.animations)) {
+    if (filtre && !id.includes(filtre)) continue;
+    controler(`${id} / ${p}`, animation, personnage);
+    if (deuxCotes.has(id)) controler(`${id} (côté droit) / ${p}`, miroir(animation), personnage);
+  }
 }
 
 function controler(id, animation, personnage) {
@@ -66,10 +76,12 @@ function controler(id, animation, personnage) {
     m[0] = Math.min(m[0], valeur);
     m[1] = Math.max(m[1], valeur);
   };
+  const departs = {};
   const N = 80;
   for (let i = 0; i < N; i++) {
     lecteur.placer((i / N) * lecteur.duree);
-    for (const axe of ['x', 'y', 'z']) noter('dos', (os.lombaire.rotation[axe] + os.thorax.rotation[axe]) * DEG);
+    const tenue = lecteur.phases[lecteur.indexPhase].maintien;
+    for (const axe of ['x', 'y', 'z']) noter(tenue || !animation.dosMax ? 'dos' : 'dosRelache', (os.lombaire.rotation[axe] + os.thorax.rotation[axe]) * DEG);
     for (const c of ['G', 'D']) {
       noter('genou', os[`genou${c}`].rotation.x * DEG);
       noter('coude', -os[`coude${c}`].rotation.x * DEG);
@@ -80,8 +92,20 @@ function controler(id, animation, personnage) {
       noter('ecartGenou', pos(os[`genou${c}`]).sub(pos(cheville)).dot(lateral));
     }
     for (const a of lecteur.animation.appuis ?? []) {
+      if (lecteur.pose.leve?.[a.membre] > 0) continue;
       const pied = a.membre.startsWith('pied');
       const c = a.membre.slice(-1);
+      if (a.membre.startsWith('genou')) {
+        noter('appui', Math.abs(pos(os[a.membre]).y - a.hauteur));
+        if (a.hauteur > 0.1) continue; // posé sur l'autre genou, pas au sol
+        const depart = (departs[a.membre] ??= pos(os[a.membre]));
+        noter('glissement', depart.distanceTo(pos(os[a.membre])));
+        continue;
+      }
+      if (a.membre.startsWith('avantBras')) {
+        noter('appui', pos(os[`coude${c}`]).distanceTo(new Vector3().fromArray(a.position)));
+        continue;
+      }
       const atteint = pied
         ? os[`cheville${c}`].localToWorld(new Vector3(0, -tailles.hauteurCheville, 0))
         : pos(os[`poignet${c}`]);
@@ -110,6 +134,8 @@ function controler(id, animation, personnage) {
     if (mesures[nom] && (mesures[nom][0] < min || mesures[nom][1] > max)) refuser(id, `${nom} hors limites (${lire(nom)})`);
   };
   entre('dos', -LIMITES.dos, LIMITES.dos);
+  entre('dosRelache', -animation.dosMax, animation.dosMax);
+  entre('glissement', 0, LIMITES.glissement);
   for (const nom of ['genou', 'coude', 'cheville', 'hanche']) entre(nom, ...LIMITES[nom]);
   entre('ecartGenou', -LIMITES.ecartGenou, LIMITES.ecartGenou);
   entre('sol', LIMITES.sol, Infinity);

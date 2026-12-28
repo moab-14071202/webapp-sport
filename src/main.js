@@ -33,6 +33,7 @@ async function demarrer() {
       exercice,
       animation: donnees.animations[exercice.animation],
       personnage,
+      index,
       voisin: (pas) => ouvrir(index + pas),
     });
   }

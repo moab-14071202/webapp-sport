@@ -99,6 +99,49 @@ function orienterDansLeMonde(articulation, quaternion) {
   articulation.updateWorldMatrix(false, true);
 }
 
+/** Pose un genou à une hauteur donnée, sans changer le cap de la cuisse. */
+function poserGenou({ os, mesures: m }, { membre, hauteur, face }) {
+  const c = membre.slice(-1);
+  const hanche = os[`hanche${c}`];
+  const a = hanche.getWorldPosition(v());
+  const cap = os[`genou${c}`].getWorldPosition(v()).sub(a);
+  const chute = Math.min(1, Math.max(-1, (hauteur - a.y) / m.cuisse));
+  cap.y = 0;
+  if (cap.length() < 1e-3) cap.set(0, 0, 0);
+  else cap.setLength(Math.sqrt(1 - chute * chute));
+  cap.y = chute;
+  const y = cap.normalize().negate();
+  const z = vec(face).projectOnPlane(y).normalize();
+  const x = v().crossVectors(y, z);
+  orienterDansLeMonde(hanche, new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(x, y, z)));
+}
+
+/** Tient un appui, sauf si la pose lève ce membre (0 : posé, 1 : libre). */
+function appliquerAppui(personnage, appui, leve) {
+  if (leve >= 1) return;
+  const { os } = personnage;
+  const c = appui.membre.slice(-1);
+  const genre = appui.membre.slice(0, -1);
+  const chaine = (genre === 'pied' ? ['hanche', 'genou', 'cheville'] : genre === 'genou' ? ['hanche'] : ['epaule', 'coude', 'poignet']).map((n) => os[n + c]);
+  const libres = chaine.map((o) => o.quaternion.clone());
+  if (genre === 'genou') {
+    poserGenou(personnage, appui);
+    leve = Math.min(1, leve * 6); // la cuisse quitte vite l'appui et suit la pose
+  }
+  if (genre === 'avantBras') {
+    // Coude et avant-bras au sol : la main se place au bout de l'avant-bras.
+    const coude = vec(appui.position);
+    const main = coude.clone().addScaledVector(vec(appui.direction).normalize(), personnage.mesures.avantBras);
+    const pole = coude.sub(chaine[0].getWorldPosition(v()));
+    tenirAppui(personnage, { membre: `main${c}`, position: main.toArray(), doigts: appui.direction, paume: appui.paume, pole: pole.toArray() });
+  } else if (genre !== 'genou') tenirAppui(personnage, appui);
+  if (genre === 'main') leve = Math.min(1, leve * 2.5);
+  if (leve > 0) {
+    chaine.forEach((o, i) => o.quaternion.slerp(libres[i], leve));
+    chaine[0].updateWorldMatrix(false, true);
+  }
+}
+
 /** Corrige un membre à deux segments pour que son extrémité reste sur l'appui. */
 function tenirAppui({ os, mesures: m }, appui) {
   const estPied = appui.membre.startsWith('pied');
@@ -182,15 +225,23 @@ export function appliquerPose(personnage, pose, animation) {
 
   const { ancre } = animation;
   if (ancre) {
-    bassin.position.add(vec(pose.ancre ?? ancre.position).sub(REPERES[ancre.repere](os)));
+    // Ancrage direct, ou au bout d'un segment qui pivote sur son appui (bras sur le coude, cuisse sur le genou).
+    const place = ancre.segment
+      ? vec(ancre.appui).addScaledVector(vec(pose.ancre ?? [0, 1, 0]).normalize(), personnage.mesures[ancre.segment])
+      : vec(pose.ancre ?? ancre.position);
+    const repere = REPERES[ancre.repere]?.(os) ?? os[ancre.repere].getWorldPosition(v());
+    bassin.position.add(place.sub(repere));
     bassin.updateWorldMatrix(true, true);
     if (ancre.contact) {
       bassin.position.y += ancre.contact.surface - hauteurMini(personnage, ancre.contact.parties);
       bassin.updateWorldMatrix(true, true);
     }
   }
-  if (animation.tetePosee) poserTete(personnage, animation.tetePosee, pose);
-  for (const appui of animation.appuis ?? []) tenirAppui(personnage, appui);
+  if (animation.tetePosee) {
+    const { surface, tangage } = animation.tetePosee;
+    poserTete(personnage, { surface: surface + (pose.tete?.levee ?? 0), tangage: tangage + (pose.tete?.redressement ?? 0) }, pose);
+  }
+  for (const appui of animation.appuis ?? []) appliquerAppui(personnage, appui, pose.leve?.[appui.membre] ?? 0);
   ajusterAides(personnage, pose);
   bassin.updateWorldMatrix(true, true);
 }

@@ -8,11 +8,17 @@ export function preparerSon() {
   if (contexte.state !== 'running') contexte.resume();
 }
 
-/** Trois notes courtes, la dernière plus aiguë. */
-export function biper() {
-  navigator.vibrate?.([120, 80, 120, 80, 250]);
+const SIGNAUX = {
+  fin: { notes: [[0, 740], [0.18, 740], [0.36, 1110]], vibration: [120, 80, 120, 80, 250] },
+  debut: { notes: [[0, 990]], vibration: [200] },
+};
+
+/** Fin : trois notes courtes, la dernière plus aiguë. Début : une seule. */
+export function biper(signal = 'fin') {
+  const { notes, vibration } = SIGNAUX[signal];
+  navigator.vibrate?.(vibration);
   if (!contexte) return;
-  [[0, 740], [0.18, 740], [0.36, 1110]].forEach(([retard, frequence]) => {
+  notes.forEach(([retard, frequence]) => {
     const debut = contexte.currentTime + retard;
     const note = contexte.createOscillator();
     const volume = contexte.createGain();

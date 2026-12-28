@@ -2,11 +2,13 @@
 // /outils/planche.html?animation=pont-fessier&temps=0,0.5,1.5,4.5&vues=face,profil,trois-quarts&personnage=maya
 import { PerspectiveCamera, Vector3 } from 'three';
 import { chargerPersonnage } from '../src/mannequin/personnage.js';
+import { miroir } from '../src/mannequin/miroir.js';
 import { composerScene, creerRendu, positionVue, VUES } from '../src/scene/scene.js';
 
 const parametres = new URLSearchParams(location.search);
 const { animations } = await (await fetch('/exercises.json')).json();
-const animation = animations[parametres.get('animation') ?? Object.keys(animations)[0]];
+const choisie = animations[parametres.get('animation') ?? Object.keys(animations)[0]];
+const animation = parametres.get('cote') === 'D' ? miroir(choisie) : choisie;
 const vues = parametres.get('vues')?.split(',') ?? Object.keys(VUES);
 const personnage = await chargerPersonnage(parametres.get('personnage') ?? 'maya', '/');
 const rendu = creerRendu();
