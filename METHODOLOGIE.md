@@ -154,6 +154,9 @@ Le contrôle des postures place chaque animation à 80 instants, sur les quatre 
 se fait par côté. Il ne remplace pas l'œil : chaque animation a aussi été relue sur des planches d'images.
 Pour aller plus vite, on peut n'en contrôler qu'une : `node outils/verifier.js presse`.
 
+Ce contrôle tourne aussi à chaque publication (`.github/workflows/publier.yml`) : une erreur dans `exercises.json` bloque la
+mise en ligne, et la version précédente reste en place.
+
 ## 9. Ajouter ou modifier un exercice
 
 1. **Changer un texte, des séries ou un repos** : modifier `programmes` ou `exercices` dans `exercises.json`.

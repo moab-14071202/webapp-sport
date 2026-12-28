@@ -15,6 +15,12 @@ Les programmes, les textes et les animations se modifient dans `public/exercises
 - [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.
 - [VARIABLES.md](VARIABLES.md) : données, réglages et constantes.
 
+## Publication
+
+Chaque envoi sur `main` lance `.github/workflows/publier.yml` : contrôle, construction, puis mise en ligne sur
+GitHub Pages. Si le contrôle échoue, la version en ligne ne change pas. À régler une fois dans le dépôt :
+Settings → Pages → Source → GitHub Actions.
+
 ## Contrôle visuel
 
 Avec le serveur local lancé :
