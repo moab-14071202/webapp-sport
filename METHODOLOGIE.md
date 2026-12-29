@@ -791,6 +791,9 @@ flowchart LR
 - **Jamais la couleur seule** : un sport a toujours son icône ou son nom, un état toujours un mot.
 - **Contrastes vérifiés par calcul** pour les dix combinaisons, et couleurs de sports vérifiées pour les daltonismes courants.
 - **Le décor des personnages reste neutre** dans toutes les ambiances : la scène 3D n'a pas changé.
+- **Barre d'état nette sur iPhone** : depuis iOS 26, le système floute le haut d'une app installée, sauf si un élément fixe, opaque
+  et large y donne une couleur ; `theme-color` ne suffit plus. `.teinte-haut`, invisible, déclare celle du haut de l'écran :
+  bandeau, scène ou fond.
 - **Pas d'éclair au démarrage** : `index.html` pose l'ambiance avant que l'app soit chargée.
 
 ### Règles communes

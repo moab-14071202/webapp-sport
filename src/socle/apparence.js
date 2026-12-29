@@ -52,11 +52,12 @@ export function choisirApparence(changement) {
   appliquerApparence();
 }
 
-/** Accorde la barre du téléphone au haut de l'écran affiché. */
+/** Accorde la barre du téléphone au haut de l'écran affiché. L'iPhone lit `.teinte-haut`, les autres `theme-color`. */
 export function teinterBarre() {
   const haut = document.querySelector('.forme, .salle') ?? document.body;
   const { backgroundColor } = getComputedStyle(haut);
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = backgroundColor;
+  document.querySelector('.teinte-haut').style.backgroundColor = backgroundColor;
 }
 
 /** Pose le choix sur la page. Le même calcul, réduit, est dans index.html pour éviter un éclair de couleur au démarrage. */

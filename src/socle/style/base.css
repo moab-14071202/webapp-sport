@@ -41,6 +41,12 @@ summary::-webkit-details-marker { display: none; }
 summary::after { content: ''; width: 0.45rem; height: 0.45rem; margin: -0.2rem 0 0 0.35rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
 [open] > summary::after { transform: rotate(225deg); margin-top: 0.2rem; }
 
+/*
+ * Couleur de la barre d'état. Depuis iOS 26, l'iPhone floute le haut d'une app installée, sauf si un élément fixe, opaque
+ * et large lui donne une couleur. Celui-ci la déclare sans rien peindre ; il lui faut plus de 10 px de haut.
+ */
+.teinte-haut { position: fixed; z-index: 20; inset: 0 0 auto; height: 12px; background-color: var(--fond); -webkit-background-clip: text; background-clip: text; pointer-events: none; }
+
 /* Pages */
 .page, .cadre { max-width: 70rem; margin: 0 auto; padding: 1.25rem calc(1.25rem + env(safe-area-inset-right)) 0 calc(1.25rem + env(safe-area-inset-left)); }
 .page { padding-top: calc(1.25rem + env(safe-area-inset-top)); padding-bottom: calc(2rem + env(safe-area-inset-bottom)); }
