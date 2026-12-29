@@ -84,4 +84,38 @@ export const ressentis = creerCollection({
   vide: { douleur: null, zone: null, cote: null, poids: null, note: null },
 });
 
-export const COLLECTIONS = [journal, seancesPrevues, jours, blocs, courses, modeles, activites, suivis, tests, mesures, ressentis];
+/** Produits ajoutés à la main, absents de la table des aliments. */
+export const produits = creerCollection({
+  nom: 'webapp-sport.produits',
+  table: 'produits',
+  cles: ['id'],
+  vide: { kcal: null, proteines: null },
+});
+
+/** Un repas par jour et par moment. */
+export const repas = creerCollection({
+  nom: 'webapp-sport.repas',
+  table: 'repas',
+  cles: ['jour', 'moment'],
+  vide: { lignes: [] },
+});
+
+export const repasHabituels = creerCollection({
+  nom: 'webapp-sport.repas_habituels',
+  table: 'repas_habituels',
+  cles: ['id'],
+  vide: { lignes: [] },
+});
+
+/** Ce qui a été pris pendant une activité. */
+export const ravitaillements = creerCollection({
+  nom: 'webapp-sport.ravitaillements',
+  table: 'ravitaillements',
+  cles: ['activite'],
+  vide: { lignes: [], ventre: null },
+});
+
+export const COLLECTIONS = [
+  journal, seancesPrevues, jours, blocs, courses, modeles, activites, suivis, tests, mesures, ressentis,
+  produits, repas, repasHabituels, ravitaillements,
+];

@@ -1,6 +1,7 @@
 import { ajouterJours, aujourdhui, jourCourt, jourLong, majuscule } from '../../../socle/dates.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
-import { activites, journal, seancesPrevues, suivis } from '../../../socle/donnees.js';
+import { activites, journal, ravitaillements, seancesPrevues, suivis } from '../../../socle/donnees.js';
+import { aRavitailler } from '../../../socle/glucides.js';
 import { ICONES } from '../../../socle/icones.js';
 import { echapper } from '../../../socle/texte.js';
 import { ecrireAllure, ecrireDistance, ecrireTemps, nomSport, SPORTS } from '../../../socle/sports.js';
@@ -93,10 +94,15 @@ export async function editerActivite(id, nommer) {
       <label>Effort ressenti<select name="effort"><option value="">Non noté</option>${Array.from({ length: 10 }, (_, i) =>
         `<option value="${i + 1}"${effort === i + 1 ? ' selected' : ''}>${i + 1} sur 10</option>`).join('')}</select></label>
       <label>Note<textarea name="note" rows="2" placeholder="Sensations, météo, douleur…">${echapper(suivi.note ?? '')}</textarea></label>
+      ${aRavitailler({ sport: a.sport, duree: a.duree / 60 }) ? `<div class="lies"><button class="vers-activite" value="glucides" formnovalidate><span class="texte"><b>Glucides</b><span>${ravitaillements.trouver({ activite: id }) ? 'Revoir ce que tu as pris' : 'Noter ce que tu as pris'}</span></span>${ICONES.suivant}</button></div>` : ''}
       <p class="aide">Données ${a.source === 'garmin' ? 'Garmin' : 'saisies à la main'}</p>`,
     pied: '<button class="principal" value="enregistrer">Enregistrer</button>',
   });
   if (!reponse) return;
+  if (reponse.action === 'glucides') {
+    location.hash = `nutrition/${a.jour}`;
+    return;
+  }
   const { seance, note } = reponse.champs;
   const suivant = {
     seance: seance && seance !== 'aucune' ? seance : null,

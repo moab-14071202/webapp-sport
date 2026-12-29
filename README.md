@@ -1,12 +1,12 @@
 # Muscu 3D
 
-App d'entraînement personnelle : calendrier des séances, courses et blocs, activités et mesures de santé importées de Garmin, feu du jour, analyse, journal de musculation, et exercices animés par quatre
+App d'entraînement personnelle : calendrier des séances, courses et blocs, activités et mesures de santé importées de Garmin, feu du jour, nutrition, analyse, journal de musculation, et exercices animés par quatre
 personnages 3D : Nolan, Maya, Malo et Inés.
 
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm test           # synchronisation, configuration, dates, planification, import, rapprochement, progression, analyse et santé
+npm test           # synchronisation, configuration, dates, planification, import, rapprochement, progression, analyse, santé et nutrition
 npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
@@ -22,6 +22,8 @@ L'app demande une base Supabase : voir « Base de données ».
 | Séance liée à une activité, effort, note, statut | Dans l'app, en ouvrant l'activité ou la séance |
 | Tests de forme : FTP, CSS, 10 km | Dans l'app, onglet Analyse |
 | Douleur, poids | Dans l'app, à l'accueil |
+| Repas, produits, glucides pendant l'effort | Dans l'app, page Nutrition ouverte depuis l'accueil |
+| Table des aliments | `python3 outils/aliments.py`, avec le fichier Excel de l'Anses |
 | Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 
 - [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.
@@ -90,6 +92,12 @@ attendant, l'app continue avec les données de l'appareil.
 Chaque envoi sur `main` lance `.github/workflows/publier.yml` : tests, contrôle, construction, puis mise en
 ligne sur GitHub Pages. Si une étape échoue, ou si les deux variables de la base manquent, la version en ligne ne change pas. À régler une fois dans le dépôt :
 Settings → Pages → Source → GitHub Actions.
+
+## Aliments
+
+Les valeurs nutritionnelles viennent de : Anses. 2025. Table de composition nutritionnelle des aliments Ciqual
+([ciqual.anses.fr](https://ciqual.anses.fr)), réutilisée sous Licence Ouverte. Pour une nouvelle version : télécharger la table
+au format Excel, lancer `outils/aliments.py`, qui écrit `public/aliments.json`, et changer l'année dans `SOURCE`.
 
 ## Contrôle visuel
 

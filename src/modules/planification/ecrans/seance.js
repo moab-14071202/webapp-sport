@@ -1,6 +1,7 @@
 import { echapper, nombre } from '../../../socle/texte.js';
 import { aujourdhui } from '../../../socle/dates.js';
 import { jours, seancesPrevues } from '../../../socle/donnees.js';
+import { ecrireObjectif, objectifGlucides } from '../../../socle/glucides.js';
 import { ICONES } from '../../../socle/icones.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { resumeActivite } from '../services/rapprochement.js';
@@ -32,6 +33,7 @@ export function carteSeance(seance, programmes, { complete = false, lien } = {})
   const nom = nomSeance(seance, programmes);
   const sport = SPORTS[seance.sport].nom;
   const alerte = !lien?.activites.length && avertirLieu(seance);
+  const glucides = complete && !lien?.activites.length && objectifGlucides(seance);
   const lignes = [
     nom !== sport && seance.sport !== 'repos' && `<span class="sport">${sport}</span>`,
     `<b>${echapper(nom)}</b>`,
@@ -39,6 +41,7 @@ export function carteSeance(seance, programmes, { complete = false, lien } = {})
     (seance.duree || seance.cible) && `<span>${[seance.duree && `${lien?.statut && lien.statut !== 'prevue' ? 'Prévu ' : ''}${ecrireDuree(seance.duree)}`, seance.cible && echapper(seance.cible)].filter(Boolean).join(' · ')}</span>`,
     alerte ? `<span class="alerte">${echapper(alerte)}</span>` : seance.lieu && `<span>${echapper(seance.lieu)}</span>`,
     complete && seance.contenu.length && `<ol>${seance.contenu.map((e) => `<li>${echapper(ecrireEtape(e))}</li>`).join('')}</ol>`,
+    glucides && `<span>Glucides\u00a0: ${ecrireObjectif(glucides)}</span>`,
     complete && seance.note && `<span>${echapper(seance.note)}</span>`,
   ];
   return lignes.filter(Boolean).join('');
@@ -107,6 +110,7 @@ export async function editerSeance(seance, programmes, { lien, voir } = {}) {
           <label>Cible<input name="cible" autocomplete="off" value="${attribut(s.cible)}" placeholder="Allure, watts, FC…"></label>
         </div>
         <p class="aide" role="status"></p>
+        <p class="aide pour-glucides" role="status"></p>
         <details${s.contenu.length ? ' open' : ''}><summary>Contenu détaillé</summary>
           <ol class="etapes">${s.contenu.map(ligneEtape).join('')}</ol>
           <button type="button" class="secondaire" data-etape>Ajouter une étape</button>
@@ -131,6 +135,8 @@ export async function editerSeance(seance, programmes, { lien, voir } = {}) {
         const estimee = dureeContenu(lireContenu(formulaire));
         const saisie = positif(duree.value);
         aide.textContent = saisie >= 60 ? ecrireDuree(Math.round(saisie)) : !saisie && estimee ? `Durée d’après le contenu : ${ecrireDuree(estimee)}` : '';
+        const objectif = objectifGlucides({ sport: sport.value, duree: Math.round(saisie ?? estimee ?? 0) });
+        formulaire.querySelector('.pour-glucides').textContent = objectif ? `Glucides à prendre pendant la séance\u00a0: ${ecrireObjectif(objectif)}.` : '';
       };
       const majSport = () => {
         const connus = SPORTS[sport.value].types;
@@ -148,6 +154,7 @@ export async function editerSeance(seance, programmes, { lien, voir } = {}) {
           types[precedent] = type.value;
           precedent = sport.value;
           majSport();
+          majAide();
         }
         if (target.name === 'programme') duree.value = programmes.find((p) => p.id === programme.value)?.duree ?? duree.value;
       });

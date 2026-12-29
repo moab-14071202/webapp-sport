@@ -15,5 +15,6 @@ export const ICONES = {
   analyse: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4v16h16M8 16v-3.5M12 16V8M16 16v-5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   calendrier: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v14H4zM4 10.5h16M8.5 3v5M15.5 3v5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   objectifs: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4h12.5l-3 4.5 3 4.5H6" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
+  repas: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v18M4 3v4.5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2 0-3-1.5-3-5s1.3-6 3-6z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
   muscu: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M6.5 7v10M17.5 7v10M21 10v4M6.5 12h11" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"/></svg>',
 };

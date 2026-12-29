@@ -421,6 +421,25 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .graphique .plage { fill: var(--discret); fill-opacity: 0.16; stroke: none; }
 .sante .fiches.deux { gap: 2.5rem; }
 
+/* Nutrition */
+.nutrition header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; }
+.nutrition .outils b { text-align: center; }
+.nutrition .lignes svg { width: 1.1rem; flex: none; color: var(--discret); }
+.nutrition .lignes div { padding: 0.6rem 0; }
+.nutrition .lignes .texte { overflow-wrap: anywhere; }
+.nutrition .lignes strong small { display: block; font-size: 0.8125rem; font-weight: 400; color: var(--discret); }
+.nutrition .lignes strong { text-align: right; }
+.nutrition .mesures { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--trait); }
+.nutrition .aide { margin-top: 0.5rem; }
+.nutrition .source { margin-top: 2rem; }
+.nutrition summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--accent); font-weight: 600; cursor: pointer; }
+.nutrition .graphique { --sport: var(--accent); }
+.nutrition .graphique svg { height: 220px; }
+.accueil .vers-journal + .colonnes { margin-top: 1.5rem; }
+.accueil .feu + .vers-journal { max-width: 46rem; margin-top: 0.75rem; padding: 0.75rem 1.25rem; }
+.accueil .feu + .vers-journal b { font-size: 1.125rem; }
+.journee > .carte > .hors-plan { padding: 0; background: none; box-shadow: none; }
+
 .fenetre [data-type]:not([hidden]) { display: grid; gap: 0.9rem; }
 
 /* Fenêtres de saisie */
@@ -503,6 +522,46 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .chrono-saisi { display: flex; gap: 0.6rem; }
 .chrono-saisi label { grid-template-columns: 3.5rem auto; align-items: center; font-weight: 400; color: var(--discret); }
 .chrono-saisi input { text-align: center; padding: 0; }
+/* Composer un repas : la recherche reste en haut, au-dessus du clavier */
+.fenetre.haute { height: min(46rem, calc(100dvh - 2rem)); }
+.haute form { height: 100%; }
+.haute .corps { padding-top: 0; }
+.cherche { position: sticky; top: 0; z-index: 1; padding: 0.5rem 0; background: var(--fond); }
+.composition { display: grid; gap: 1rem; }
+.composition h3 { font-size: 1rem; margin-bottom: 0.4rem; }
+.aliments { list-style: none; padding: 0; }
+.aliments:empty, .total:empty { display: none; }
+.aliments li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.3rem 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--trait); }
+.aliments li b { grid-column: 1 / -1; padding-right: 2.75rem; line-height: 1.3; }
+.aliments small { order: 1; color: var(--discret); font-size: 0.9375rem; }
+.aliments .pas { align-items: center; width: 11rem; }
+.aliments .pas input { width: 0; outline: none; }
+.aliments .pas:has(input:focus) { outline: 3px solid var(--accent); outline-offset: 1px; }
+.aliments .pas i { font-style: normal; color: var(--discret); }
+.aliments .retirer { top: 0.1rem; }
+.total b { font-size: 1.25rem; }
+.trouves, .proposes div { display: grid; }
+.trouves button, .proposes button { display: grid; min-height: 3.25rem; padding: 0.4rem 0; align-content: center; text-align: left; border-bottom: 1px solid var(--trait); line-height: 1.3; }
+.trouves small, .proposes small { color: var(--discret); font-size: 0.875rem; }
+.trouves .creer { display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem; color: var(--accent); font-weight: 600; overflow-wrap: anywhere; }
+.creer svg { width: 1.25rem; flex: none; }
+.raccourcis { display: grid; gap: 0.5rem; }
+.raccourcis h3 { margin: 0; }
+.raccourcis .texte { min-width: 0; }
+.raccourcis .texte span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.nom-habituel { display: grid; gap: 0.5rem; }
+.principal:disabled { opacity: 0.45; cursor: default; }
+.trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; align-items: end; }
+.reponses { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
+.reponses legend { grid-column: 1 / -1; }
+.reponses label { position: relative; }
+.reponses input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.reponses span { display: grid; place-items: center; min-height: 2.75rem; border-radius: 0.6rem; background: var(--creux); }
+.reponses input:checked + span { background: var(--encre); color: var(--fond); }
+.reponses input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.bornes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.bornes label { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.corps .bornes input { width: 4.5rem; text-align: center; padding: 0; }
 
 .avis { position: fixed; z-index: 10; left: 50%; bottom: calc(1.5rem + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 1rem; width: max-content; max-width: calc(100vw - 2rem); padding: 0.25rem 1.25rem; border-radius: 0.9rem; background: var(--encre); color: var(--fond); }
 .avis:empty { display: none; }
@@ -610,6 +669,9 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
   .case-jour .epreuve { justify-self: start; }
   .debut-bloc { font-size: 0.6875rem; }
   .fenetre { width: 100vw; max-width: none; max-height: calc(100dvh - env(safe-area-inset-top) - 1.5rem); margin: auto 0 0; border-radius: 1.25rem 1.25rem 0 0; }
+  .fenetre.haute { height: calc(100dvh - env(safe-area-inset-top) - 1.5rem); }
+  .nutrition header { display: grid; }
+  .nutrition .outils { justify-content: space-between; margin: 0; }
   .journal dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .journal dd { margin-bottom: 0.9rem; }
 }

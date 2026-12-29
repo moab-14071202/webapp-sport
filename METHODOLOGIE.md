@@ -7,7 +7,7 @@ Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de
 
 Planifier l'entraînement de triathlon, semaine par semaine, jusqu'à la course visée, et le comparer à ce que la montre a
 enregistré. Suivre l'évolution : volume, intensité, charge, efficacité, tests. Dire chaque jour s'il vaut mieux alléger, d'après
-la nuit, la charge et les douleurs. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
+la nuit, la charge et les douleurs. Savoir quoi manger pendant les séances longues, et garder un journal des repas. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
 accompagner la séance (séries, maintiens, repos) et garder les charges dans un journal pour suivre la progression.
 
 | Contrainte | Réponse |
@@ -43,6 +43,11 @@ flowchart LR
   SA --> SE[écrans<br>feu, ressenti, santé]
   SE --> SS[services<br>récupération]
   SE <--> X
+  N --> NU[nutrition/index.js]
+  NU --> NE[écrans<br>nutrition, repas,<br>effort, produit]
+  NE --> NS[services<br>calculs, recherche]
+  NE <--> X
+  AL[aliments.json] --> NS
   X -- programmes et réglages --> M
   J[exercises.json] --> M
   G[personnages .glb] --> P[personnage.js]
@@ -63,10 +68,11 @@ flowchart LR
 | --- | --- |
 | `src/main.js` | Démarrage : connexion, premier chargement, ouverture de l'app |
 | `src/app.js`, `src/accueil.js` | Assemble les modules ; écran du jour |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, calcul de la charge, courbes, hors ligne, style |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, calcul de la charge, objectif de glucides, courbes, hors ligne, style |
 | `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses, activités et suivi |
 | `src/modules/analyse/` | Charge, volume, zones, efficacité et tests de forme |
 | `src/modules/sante/` | Feu du jour, douleurs et poids, page Santé |
+| `src/modules/nutrition/` | Repas, glucides pendant l'effort, produits, recherche d'aliments |
 | `src/modules/musculation/` | Programmes, exercices animés, mode séance et journal |
 | `… /index.js` | Reconnaît les adresses du module, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
@@ -81,8 +87,8 @@ flowchart LR
 | `outils/` | Contrôles et fabrication ; rien de ce dossier n'est publié |
 
 Un module peut se servir du socle, jamais l'inverse. Deux modules ne se connaissent pas : `app.js` donne à la planification la
-liste des programmes de musculation, et `accueil.js` réunit le feu du module Santé et les séances de la planification. Ce qui sert
-à deux modules, comme le calcul de la charge, est dans le socle.
+liste des programmes de musculation, et `accueil.js` réunit le feu du module Santé, la nutrition et les séances de la
+planification. Ce qui sert à deux modules, comme le calcul de la charge ou l'objectif de glucides, est dans le socle.
 
 ## 3. Choix techniques
 
@@ -402,7 +408,65 @@ Trois signaux ou plus l'emportent aussi sur une douleur de 3 à 5 : la couleur l
 - **Une mesure refusée ou illisible** n'arrête ni les autres, ni les activités ; la page Santé dit laquelle manque.
 - **La nuit compte pour le jour du réveil**, comme chez Garmin.
 
-## 10. Installation et hors ligne
+## 10. Nutrition
+
+Deux questions simples : combien de glucides prendre pendant une séance, et qu'est-ce que j'ai mangé aujourd'hui. L'app montre
+des quantités ; elle ne fixe ni régime, ni objectif de calories ou de poids.
+
+```mermaid
+flowchart LR
+  C[aliments.json<br>table Ciqual, 3 484 aliments] --> Q[Recherche]
+  P[(produits)] --> Q
+  Q --> L[Lignes<br>aliment et quantité]
+  H[(repas_habituels)] -- une touche --> L
+  L --> R[(repas)]
+  L --> V[(ravitaillements)]
+  A[(activites)] -- durée réelle --> G[Glucides par heure]
+  V --> G
+  S[(seances_prevues)] -- durée prévue --> O[Objectif]
+  O --> G
+  R --> T[Total du jour]
+  V --> T
+```
+
+### Glucides pendant l'effort
+
+```mermaid
+flowchart TD
+  S{Vélo ou course ?} -- non --> N[Pas d'objectif]
+  S -- oui --> D{Durée}
+  D -- moins de 1 h --> N
+  D -- 1 h à 2 h 30 --> M[30 à 60 g par heure]
+  D -- plus de 2 h 30 --> L[60 à 90 g par heure]
+```
+
+- **Les repères** viennent de revues sur l'endurance : [30 à 60 g par heure pour les efforts longs, jusqu'à 90 g au-delà de
+  2 h 30](https://pubmed.ncbi.nlm.nih.gov/21660838/), [selon la durée de l'effort](https://pubmed.ncbi.nlm.nih.gov/24791914/), et
+  [un mélange de glucose et de fructose pour les apports élevés](https://pubmed.ncbi.nlm.nih.gov/23846824/). Ils se règlent dans l'app.
+- **Avant** : la carte et la fenêtre d'une séance prévue disent combien emporter.
+- **Après** : l'objectif est recalculé avec la durée réelle de l'activité, et la réaction du ventre se note à côté. C'est ce qui
+  permet de monter petit à petit avant la course.
+- **« Rien pris » est une réponse** : une saisie vide compte 0 g par heure, une séance sans saisie ne compte pas.
+
+### Saisir un repas en moins d'une minute
+
+- **Un repas habituel, ou celui de la veille, se note en deux touches** : le moment de la journée, puis le repas.
+- **La recherche ignore accents, pluriels et ordre des mots.** Elle propose d'abord ce qui a déjà été noté, puis le cuit avant le
+  cru et les noms simples avant les plats préparés. La dernière quantité est reprise.
+- **Un produit absent se crée depuis la recherche**, en recopiant son étiquette une seule fois.
+- **La recherche reste en haut de la fenêtre**, au-dessus du clavier du téléphone. Entrée passe à la suite, sans enregistrer trop tôt.
+
+### Choix de données
+
+| Choix | Raison | Écarté |
+| --- | --- | --- |
+| Table Ciqual de l'Anses, dans l'app | Officielle, gratuite, sous Licence Ouverte ; marche sans réseau (64 ko à télécharger) | Une base de produits en ligne : réseau obligatoire, valeurs saisies par le public |
+| Valeurs recopiées dans chaque repas | Corriger un produit ou mettre la table à jour ne change pas le passé | Un lien vers l'aliment |
+| Valeur inconnue gardée comme inconnue | Le total est alors annoncé comme un minimum | La compter pour zéro sans le dire |
+| `ravitaillements` à part de `activites` | Un nouvel import n'efface jamais une saisie | Une colonne de plus dans l'activité |
+| Poids dans la page Santé | Une seule source : la montre ou la saisie du jour | Un deuxième suivi |
+
+## 11. Installation et hors ligne
 
 ```mermaid
 sequenceDiagram
@@ -420,11 +484,11 @@ sequenceDiagram
 
 - Les quatre personnages sont mis en réserve dès la première visite : on peut en changer sans réseau.
 - L'accueil l'annonce quand tout est enregistré.
-- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 11.
+- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 12.
 - Une mise à jour recharge la page. Elle attend donc que l'utilisateur soit à l'accueil.
 - La réserve n'existe que dans la version construite (`npm run build`), pas avec `npm run dev`.
 
-## 11. Données et synchronisation
+## 12. Données et synchronisation
 
 L'app lit et écrit toujours sur l'appareil. La base suit, en arrière-plan : aucun écran n'attend le réseau, sauf la première
 connexion.
@@ -505,7 +569,7 @@ stateDiagram-v2
 - Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
 - « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
 
-## 12. Contrôles
+## 13. Contrôles
 
 | Contrôle | Commande ou page | Ce qu'il garantit |
 | --- | --- | --- |
@@ -515,6 +579,7 @@ stateDiagram-v2
 | Import Garmin | `npm test` | Sports, unités, efforts et tours bien lus, santé reprise sans trou, pannes reconnues, rien d'effacé à tort |
 | Rapprochement | `npm test` | Liens, statuts et volumes réalisés justes sur des données d'exemple |
 | Analyse | `npm test` | Volume, zones, charge, efficacité et tests justes sur des données d'exemple |
+| Nutrition | `npm test` | Objectif selon durée et sport, totaux, valeurs inconnues, table plausible, recherche |
 | Santé | `npm test` | Chaque seuil juste avant et juste après, gris, douleurs, poids et séance allégée |
 | Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
@@ -532,7 +597,7 @@ et la version précédente reste en place.
 Un programme modifié dans la base échappe à `npm run verifier`. La base refuse donc elle-même les valeurs impossibles (séries à
 zéro, répétitions et durée à la fois), et l'app écarte un exercice absent de `exercises.json`.
 
-## 13. Ajouter ou modifier un exercice
+## 14. Ajouter ou modifier un exercice
 
 1. **Changer des séries ou un repos** : tables `prescriptions` et `programmes`, dans Supabase → Table Editor.
    **Changer un texte d'exercice** : `exercices` dans `exercises.json`.
@@ -541,7 +606,7 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 4. **Contrôler** : `node outils/verifier.js nom-de-l-animation`, puis la planche sous les trois vues.
 5. **Relier** : une entrée dans `exercices`, puis, une fois l'app publiée, une ligne dans `prescriptions`.
 
-## 14. Limites connues
+## 15. Limites connues
 
 - Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
 - Le contenu d'une séance se saisit à la main : l'app ne lit pas le plan d'un site d'entraînement.
@@ -550,6 +615,9 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 - Le feu ne connaît que ce qui est mesuré ou noté : une maladie, un stress ou un voyage n'y entrent que par leurs effets.
 - Une seule douleur se note par jour : la plus forte ; les autres vont dans la note.
 - La zone habituelle de VFC vient de Garmin, qui demande environ trois semaines de nuits pour la calculer.
+- Les aliments de la table sont des moyennes : une marque précise se crée comme produit. Les codes-barres ne se scannent pas.
+- Un repas ne compte que ce qui est noté : le total d'un jour incomplet n'est pas ce qui a été mangé.
+- Les repas notés dans Garmin ne sont pas importés.
 - La clé Garmin dure un an au plus : l'app prévient quand elle est refusée, il faut alors en créer une autre.
 - Garmin ne publie pas ses limites de fréquence ; l'app espace ses demandes et réessaie plus tard.
 - La charge de Garmin et celle de Strava ne se calculent pas de la même façon : seuls durées et distances se comparent.

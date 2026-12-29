@@ -2,11 +2,11 @@ import { ICONES } from './icones.js';
 
 /**
  * Ouvre une fenêtre de saisie. Renvoie `{ action, champs }` : valeur du bouton appuyé et contenu du formulaire,
- * ou null si on a fermé. `brancher(formulaire)` active les champs ; `lire(formulaire)` remplace la lecture des champs.
+ * ou null si on a fermé. `classe` : style à part ; `brancher(formulaire)` active les champs ; `lire(formulaire)` remplace la lecture des champs.
  */
-export function ouvrirDialogue({ titre, corps, pied, brancher, lire = (f) => Object.fromEntries(new FormData(f)) }) {
+export function ouvrirDialogue({ titre, classe = '', corps, pied, brancher, lire = (f) => Object.fromEntries(new FormData(f)) }) {
   const fenetre = document.createElement('dialog');
-  fenetre.className = 'fenetre';
+  fenetre.className = `fenetre ${classe}`.trim();
   fenetre.setAttribute('aria-labelledby', 'titre-fenetre');
   fenetre.innerHTML = `
     <form method="dialog">

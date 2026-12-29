@@ -177,7 +177,7 @@ articulation.
 
 Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`,
 `…_planification.sql`, `…_realise.sql`, `…_tests.sql`,
-`…_temps_total.sql`, `…_velo_electrique.sql`, puis `…_trajets.sql`.
+`…_temps_total.sql`, `…_velo_electrique.sql`, `…_trajets.sql`, `…_sante.sql`, puis `…_nutrition.sql`.
 
 ```mermaid
 erDiagram
@@ -493,6 +493,75 @@ marque un jour déjà lu chez Garmin.
 | `poids` | Kilogrammes ; passe avant celui de Garmin |
 | `note` | Texte libre |
 
+### Nutrition
+
+```mermaid
+erDiagram
+  COMPTE ||--o{ produits : "user_id"
+  COMPTE ||--o{ repas : "user_id"
+  COMPTE ||--o{ repas_habituels : "user_id"
+  COMPTE ||--o{ ravitaillements : "user_id"
+  activites |o--o| ravitaillements : "activite"
+  produits {
+    uuid user_id PK
+    uuid id PK
+    text nom
+    text unite
+    numeric kcal
+    numeric glucides
+    numeric proteines
+    boolean supprime
+    timestamptz modifie_le
+    timestamptz recu_le
+  }
+  repas {
+    uuid user_id PK
+    date jour PK
+    text moment PK
+    jsonb lignes
+    boolean supprime
+    timestamptz modifie_le
+    timestamptz recu_le
+  }
+  repas_habituels {
+    uuid user_id PK
+    uuid id PK
+    text nom
+    jsonb lignes
+    boolean supprime
+    timestamptz modifie_le
+    timestamptz recu_le
+  }
+  ravitaillements {
+    uuid user_id PK
+    text activite PK
+    jsonb lignes
+    text ventre
+    boolean supprime
+    timestamptz modifie_le
+    timestamptz recu_le
+  }
+```
+
+| Colonne | Sens |
+| --- | --- |
+| `unite` | `g` ou `ml` : valeurs pour 100 ; `unite` : valeurs pour une unité, par exemple un gel |
+| `kcal`, `glucides`, `proteines` | Kilocalories, grammes, grammes ; `null` : inconnu, jamais compté comme zéro sans le dire |
+| `moment` | `petit-dejeuner`, `dejeuner`, `collation`, `diner` |
+| `activite` | Identifiant de l'activité, comme dans `suivis` |
+| `ventre` | `bien`, `moyen`, `mal` ou `null` |
+| `lignes` | Liste d'aliments ; dans `ravitaillements`, une liste vide veut dire « rien pris » |
+
+| Champ d'une ligne | Sens |
+| --- | --- |
+| `aliment` | `ciqual-<code>` pour la table, identifiant du produit, ou `glucides` pour des grammes notés directement |
+| `nom`, `unite`, `kcal`, `glucides`, `proteines` | Recopiés au moment de la saisie |
+| `quantite` | Grammes, millilitres ou nombre d'unités |
+
+Fichier `public/aliments.json`, fabriqué par `outils/aliments.py` : `source` (à afficher, demandé par la licence) et `aliments`,
+une liste de `[code, nom, kcal, glucides, protéines]` pour 100 g. Les traces et les valeurs sous le seuil de mesure y valent 0, une valeur
+non mesurée `null`. Colonnes lues : énergie du règlement UE 1169/2011, glucides, protéines N × 6,25.
+
 ### Fonctions
 
 | Fonction | Rôle |
@@ -557,11 +626,12 @@ Dans le stockage local du navigateur :
 | `garmin` | Dernier import : heure, puis `arret`, `reste`, `jours` et `muettes` donnés par la fonction ; `arret` vaut `reseau` si elle n'a pas répondu |
 
 Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sport` pour le journal,
-`webapp-sport.<table>` pour `seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`, `tests`, `mesures` et `ressentis`.
+`webapp-sport.<table>` pour `seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`, `tests`, `mesures`, `ressentis`,
+`produits`, `repas`, `repas_habituels` et `ravitaillements`.
 
 | Rangement | Clé | Contenu |
 | --- | --- | --- |
-| `lignes` | `debut/position/serie` pour le journal, `jour` pour `jours`, `mesures` et `ressentis`, `activite` pour `suivis`, `id` ailleurs | Colonnes de la table, avec `date` (et `debut`) en millisecondes, et `attente` |
+| `lignes` | `debut/position/serie` pour le journal, `jour` pour `jours`, `mesures` et `ressentis`, `jour/moment` pour `repas`, `activite` pour `suivis` et `ravitaillements`, `id` ailleurs | Colonnes de la table, avec `date` (et `debut`) en millisecondes, et `attente` |
 | `etat` | `recuJusque` | `recu_le` de la dernière ligne reçue |
 
 ### Réglages
@@ -569,6 +639,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | Clé | Valeur |
 | --- | --- |
 | `personnage` | Dernier personnage choisi : `nolan`, `maya`, `malo`, `ines` |
+| `glucides` | Objectifs choisis, en grammes par heure : `{ moyen: [bas, haut], long: [bas, haut] }` ; absent : `REPERES` |
 | `repos-<programme>` | Repos choisi pour ce programme : 60 ou 90 |
 | `seance-<programme>` | Séance en cours, effacée à la fin : `{ index, faites, cotes, debut, vue }` |
 
@@ -583,7 +654,8 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 
 `muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules),
 `journal` (une entrée par série ; `seance` : début de la séance),
-`seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`, `tests`, `mesures`, `ressentis`.
+`seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`, `tests`, `mesures`, `ressentis`,
+`produits`, `repas`, `repas_habituels`, `ravitaillements`.
 
 ## 3. Adresses
 
@@ -595,6 +667,8 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#calendrier/mois/2027-01` | Mois |
 | `#analyse` | Charge, volume, zones, efficacité et tests |
 | `#sante` | Feu du jour, signaux, courbes et douleurs ; ouvert depuis l'accueil |
+| `#nutrition` | Repas et glucides du jour ; ouvert depuis l'accueil |
+| `#nutrition/2027-01-04` | Même page, un autre jour |
 | `#objectifs` | Courses et blocs |
 | `#muscu` | Programmes de musculation |
 | `#seance-a` | Programme |
@@ -603,7 +677,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#journal` | Journal des séances |
 | `#journal/presse` | Progression d'un exercice |
 
-`calendrier`, `analyse`, `sante`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
+`calendrier`, `analyse`, `sante`, `nutrition`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
 
 ## 4. Constantes
 
@@ -633,7 +707,7 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `TRAJET` | `supabase/functions/importer-garmin/activite.js` | 10 000 m | Distance sous laquelle une sortie à vélo sans capteur est un trajet |
 | `PART_FAITE` | `modules/planification/services/rapprochement.js` | 0,8 | Part de la durée prévue à partir de laquelle une séance est faite |
 | `PROCHES` | `modules/planification/ecrans/realise.js` | 3 jours | Autour d'une activité, séances proposées pour la lier |
-| `COLLECTIONS` | `socle/donnees.js` | 11 tables | Tables gardées sur l'appareil et synchronisées |
+| `COLLECTIONS` | `socle/donnees.js` | 15 tables | Tables gardées sur l'appareil et synchronisées |
 | `ONGLETS` | `socle/navigation.js` | 5 écrans | Adresse, nom et icône des onglets |
 | `SPORTS` | `socle/sports.js` | 5 sports | Nom affiché et types de séance proposés |
 | `PAS`, `DUREE_MAX` | `modules/planification/ecrans/seance.js` | 15 et 1440 min | Pas des boutons de durée, durée la plus longue |
@@ -655,6 +729,16 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `ZONES`, `COTES` | `modules/sante/ecrans/ressenti.js` | 17 et 2 choix | Endroits d'une douleur |
 | `PERIODES`, `POINTS`, `RUPTURE`, `LISSAGE`, `DOULEURS` | `modules/sante/ecrans/sante.js` | 28, 91, 364 jours ; 62 points ; 10 et 7 jours ; 5 | Périodes ; au-delà, la ligne seule ; trou qui coupe la ligne ; moyenne ; douleurs montrées |
 | `PART_ALLEGEE`, `COURTE`, `RECHERCHE` | `modules/planification/services/planning.js` | 0,6 ; 15 min ; 6 jours | Séance allégée : durée gardée, durée la plus basse ; recherche d'un jour libre |
+| `DEBUT`, `LONG` | `socle/glucides.js` | 60 et 150 min | Durée à partir de laquelle on se ravitaille ; au-delà de laquelle il faut davantage |
+| `REPERES` | `socle/glucides.js` | 30 à 60, 60 à 90 g/h | Objectifs de départ, `moyen` et `long` |
+| `SPORTS_RAVITAILLES` | `socle/glucides.js` | `velo`, `course` | Sports où l'on peut manger |
+| `NUTRIMENTS` | `modules/nutrition/services/calculs.js` | 3 noms | Valeurs suivies |
+| `MOYEN`, `VIDES`, `BRUTS` | `modules/nutrition/services/recherche.js` | Listes de mots | Moyenne de plusieurs variétés ; mots ignorés ; aliments proposés après les autres |
+| `MOMENTS` | `modules/nutrition/ecrans/repas.js` | 4 noms | Repas de la journée |
+| `QUANTITE_MAX`, `PAS`, `DEPART`, `PROPOSES` | `modules/nutrition/ecrans/saisie.js` | 5 000 ; 10 g, 50 ml, 1 ; 100 g, 250 ml, 1 ; 8 | Quantité la plus haute, pas des boutons, première quantité, aliments proposés |
+| `UNITES`, `VALEURS` | `modules/nutrition/ecrans/produit.js` | 3 et 3 entrées | Unités d'un produit ; champs et plus grande valeur |
+| `VENTRES`, `PLACES`, `MAXIMUM`, `DIRECT` | `modules/nutrition/ecrans/effort.js` | 3 et 3 textes ; 150 g/h ; 1 aliment | Réactions du ventre, place dans l'objectif, garde-fou de saisie, grammes notés directement |
+| `DERNIERES`, `LARGEUR` | `modules/nutrition/ecrans/nutrition.js` | 8 séances, 14 pixels | Séances longues listées, largeur d'un objectif sur le graphique |
 | `SEUIL`, `APPUI`, `BORD` | `modules/planification/services/glisser.js` | 6 pixels, 350 ms, 80 pixels | Début d'un glisser, durée de l'appui long, zone qui fait défiler |
 | `VUES` | `scene/scene.js` | 0/14, 90/6, 48/22 | Azimut et élévation de face, de profil et de 3/4 |
 | `COTE` | `scene/vignettes.js` | 288 pixels | Taille des vignettes |
@@ -715,7 +799,7 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Réserve | `compte`, `reglages`, `programmes` | `lireReserve` |
 | Navigation | `montrer(écran)`, `actualiser()` : redessine hors exercice et saisie, `auRepos(f)` : exécute `f` à l'accueil | `creerNavigation` |
 | Écran | `titre`, `adresse`, `onglet`, `afficher`, `attente`, `fixe` (jamais redessiné) | modules, pour `montrer` |
-| Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification`, `creerAnalyse`, `creerSante` |
+| Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification`, `creerAnalyse`, `creerSante`, `creerNutrition` |
 | Collection | `lire`, `trouver`, `noter`, `supprimer` (les deux derniers renvoient de quoi annuler), `surModification`, et l'échange avec la base | `creerCollection` |
 | Résumé de programme | `id`, `nom`, `duree` (minutes) | `resumes` |
 | Rapprochement | `seances` (par `id` : `statut`, `activites`, `duree` en minutes), `horsPlan` (activités sans séance) | `rapprocher` |
@@ -731,6 +815,10 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Douleur en cours | `douleur`, `zone`, `cote`, `jour`, `aConfirmer`, `durable` | `lireDouleur` |
 | Feu | `couleur`, `raison` (gris seulement : `douleur`, `nuit`, `mesures`), `signaux`, `douleur`, `jour` | `lireFeu` |
 | Point d'une courbe de santé | `jour`, `valeur`, `tendance` (moyenne de 7 jours), `mesure` | `lisser` |
+| Aliment | `aliment`, `nom`, `unite`, `kcal`, `glucides`, `proteines` ; une ligne ajoute `quantite` | `lireTable`, `versAliment` |
+| Objectif de glucides | `bas`, `haut` (g/h), `total` (g, les deux bornes), `long` ; `null` si rien n'est nécessaire | `objectifGlucides` |
+| Total | `glucides`, `proteines`, `kcal`, `inconnus` (nutriments incomplets) | `totaliser` |
+| Effort | `note` (absente : pas encore notée), `objectif`, `parHeure`, `place` (`sous`, `dans`, `dessus`) | `lireEffort` |
 | Choix de l'analyse | `semaines`, `sport`, `ouverts` (tableaux dépliés) ; oublié à la fermeture | `ecrans/analyse.js` |
 | Bloc en cours | `bloc`, `semaine`, `sur` | `blocDuJour` |
 | `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `derniere`, `relire`, `proposer`, `consigner`, `aller`, `avancer` | `index.js` |
@@ -778,3 +866,4 @@ flowchart TB
 | `/outils/planche.html` | `animation`, `personnage`, `temps=0,0.5,2`, `vues=face,profil,trois-quarts`, `cote=D` |
 | `/outils/portrait.html` | `qui=malo,ines` |
 | `python3 outils/icones.py` | Aucun ; écrit `public/icones/` |
+| `python3 outils/aliments.py <table.xlsx>` | Table Ciqual au format Excel, téléchargée sur ciqual.anses.fr ; écrit `public/aliments.json` |
