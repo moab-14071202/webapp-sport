@@ -1,4 +1,5 @@
 import { champChrono, lireChrono } from '../../../socle/champs.js';
+import { ligne, ronds, tracer } from '../../../socle/courbes.js';
 import { aujourdhui, dateLongue } from '../../../socle/dates.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { courses, tests } from '../../../socle/donnees.js';
@@ -6,7 +7,6 @@ import { ICONES } from '../../../socle/icones.js';
 import { ecrireTemps } from '../../../socle/sports.js';
 import { echapper } from '../../../socle/texte.js';
 import { cssDepuis, ftpDepuis, resultats } from '../services/calculs.js';
-import { ligne, ronds, tracer } from './courbes.js';
 
 export const TYPES = {
   ftp: { nom: 'FTP', sport: 'velo', aide: 'Puissance tenable une heure à vélo.', ecrire: (v) => `${Math.round(v)}\u00a0W`, ecart: (d) => `${Math.abs(Math.round(d))}\u00a0W de ${d > 0 ? 'plus' : 'moins'} que la fois d’avant` },

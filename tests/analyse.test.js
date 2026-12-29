@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  chargesParJour, cssDepuis, efficacites, enReprise, evolution, ftpDepuis, resultats, semaines, situation, suivreCharge, tempsParZone, volumes,
+  cssDepuis, efficacites, evolution, ftpDepuis, resultats, semaines, tempsParZone, volumes,
 } from '../src/modules/analyse/services/calculs.js';
+import { chargesParJour, enReprise, situation, suivreCharge } from '../src/socle/charge.js';
 import { ajouterJours, joursDepuis } from '../src/socle/dates.js';
 import { graduer } from '../src/socle/graphique.js';
 

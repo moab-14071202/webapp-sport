@@ -1,12 +1,12 @@
 # Muscu 3D
 
-App d'entraînement personnelle : calendrier des séances, courses et blocs, activités importées de Garmin, analyse, journal de musculation, et exercices animés par quatre
+App d'entraînement personnelle : calendrier des séances, courses et blocs, activités et mesures de santé importées de Garmin, feu du jour, analyse, journal de musculation, et exercices animés par quatre
 personnages 3D : Nolan, Maya, Malo et Inés.
 
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm test           # synchronisation, configuration, dates, planification, import, rapprochement, progression et analyse
+npm test           # synchronisation, configuration, dates, planification, import, rapprochement, progression, analyse et santé
 npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
@@ -21,6 +21,7 @@ L'app demande une base Supabase : voir « Base de données ».
 | Séances prévues, modèles de semaine, courses, blocs | Dans l'app, onglets Calendrier et Objectifs |
 | Séance liée à une activité, effort, note, statut | Dans l'app, en ouvrant l'activité ou la séance |
 | Tests de forme : FTP, CSS, 10 km | Dans l'app, onglet Analyse |
+| Douleur, poids | Dans l'app, à l'accueil |
 | Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 
 - [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.
@@ -71,6 +72,8 @@ version, et publier la fonction depuis l'ordinateur :
    Elle ne s'affiche qu'une fois.
 2. La coller dans Supabase, **Edge Functions → Secrets**, sous le nom `GARMIN_CLE`. Nulle part ailleurs : ni dans ce dépôt, ni
    dans les variables de GitHub.
+
+La même clé donne les activités et les mesures de santé.
 
 Quand la clé expire, l'accueil de l'app le dit : en créer une autre et remplacer la valeur du secret.
 

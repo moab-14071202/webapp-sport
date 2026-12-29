@@ -1,6 +1,6 @@
 // Calculs de la planification : fonctions sans effet, sur des lignes déjà lues.
 import { ajouterJours, ecart, lundi } from '../../../socle/dates.js';
-import { SPORTS } from '../../../socle/sports.js';
+import { ecrireDuree, SPORTS } from '../../../socle/sports.js';
 import { nombre } from '../../../socle/texte.js';
 
 export const trier = (seances) => [...seances].sort((a, b) => a.jour.localeCompare(b.jour) || a.ordre - b.ordre || a.id.localeCompare(b.id));
@@ -98,3 +98,31 @@ export function rebours(aujourdhui, jour) {
 /** Vrai si la séance demande un lieu où l'on n'est pas ce jour-là. */
 export const lieuImpossible = (seance, jour) => Boolean(seance.lieu && jour?.lieu
   && seance.lieu.localeCompare(jour.lieu, 'fr', { sensitivity: 'base' }) !== 0);
+
+const PART_ALLEGEE = 0.6; // part de la durée gardée
+const COURTE = 15; // min : une séance allégée ne descend pas plus bas
+const ORIGINE = 'Prévu au départ : ';
+
+/** Note de la séance, complétée une seule fois par ce qui était prévu. */
+const garderTrace = (s, nom) => (s.note?.includes(ORIGINE) ? s.note
+  : [s.note, ORIGINE + [nom, s.duree && ecrireDuree(s.duree), s.cible, ...s.contenu.map(ecrireEtape)].filter(Boolean).join(', ').replaceAll('\u00a0', ' ')].filter(Boolean).join('\n'));
+
+/** Version plus courte et facile d'une séance. `nom` : nom affiché, gardé dans la note avec le reste du prévu. */
+export function alleger(s, nom) {
+  const { types } = SPORTS[s.sport];
+  return {
+    ...s,
+    type: ['Récupération', 'Technique'].find((t) => types.includes(t)) ?? null,
+    duree: s.duree && Math.min(s.duree, Math.max(COURTE, Math.round(s.duree * PART_ALLEGEE / 5) * 5)),
+    cible: s.sport === 'muscu' ? 'Charges légères, loin de l’échec' : 'Facile, zones 1 et 2',
+    contenu: [],
+    note: garderTrace(s, nom),
+  };
+}
+
+export const enRepos = (s, nom) => ({ ...s, sport: 'repos', type: null, programme: null, duree: null, cible: null, contenu: [], note: garderTrace(s, nom) });
+
+const RECHERCHE = 6; // jours
+/** Premier jour sans séance après `jour`, dans la semaine qui suit ; undefined s'il n'y en a pas. */
+export const jourLibre = (seances, jour) => Array.from({ length: RECHERCHE }, (_, i) => ajouterJours(jour, i + 1))
+  .find((j) => !seances.some((s) => s.jour === j && s.sport !== 'repos'));

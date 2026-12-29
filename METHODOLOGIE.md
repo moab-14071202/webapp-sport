@@ -6,7 +6,8 @@ Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de
 ## 1. But et contraintes
 
 Planifier l'entraînement de triathlon, semaine par semaine, jusqu'à la course visée, et le comparer à ce que la montre a
-enregistré. Suivre l'évolution : volume, intensité, charge, efficacité, tests. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
+enregistré. Suivre l'évolution : volume, intensité, charge, efficacité, tests. Dire chaque jour s'il vaut mieux alléger, d'après
+la nuit, la charge et les douleurs. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
 accompagner la séance (séries, maintiens, repos) et garder les charges dans un journal pour suivre la progression.
 
 | Contrainte | Réponse |
@@ -38,6 +39,10 @@ flowchart LR
   AN --> AE[écrans<br>analyse, courbes, tests]
   AE --> AS[services<br>calculs]
   AE <--> X
+  N --> SA[sante/index.js]
+  SA --> SE[écrans<br>feu, ressenti, santé]
+  SE --> SS[services<br>récupération]
+  SE <--> X
   X -- programmes et réglages --> M
   J[exercises.json] --> M
   G[personnages .glb] --> P[personnage.js]
@@ -58,9 +63,10 @@ flowchart LR
 | --- | --- |
 | `src/main.js` | Démarrage : connexion, premier chargement, ouverture de l'app |
 | `src/app.js`, `src/accueil.js` | Assemble les modules ; écran du jour |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, lecture des courbes, hors ligne, style |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, calcul de la charge, courbes, hors ligne, style |
 | `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses, activités et suivi |
 | `src/modules/analyse/` | Charge, volume, zones, efficacité et tests de forme |
+| `src/modules/sante/` | Feu du jour, douleurs et poids, page Santé |
 | `src/modules/musculation/` | Programmes, exercices animés, mode séance et journal |
 | `… /index.js` | Reconnaît les adresses du module, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
@@ -69,13 +75,14 @@ flowchart LR
 | `… /accessoires/` | Machines et matériel, assemblés à partir de formes simples |
 | `… /services/` | Minuteur, maintiens, son, écran allumé, séance, choix des programmes, calculs de progression |
 | `supabase/migrations/` | Tables et règles d'accès de la base, appliquées dans l'ordre |
-| `supabase/functions/importer-garmin/` | Fonction serveur : lit Garmin, range les activités dans la base |
+| `supabase/functions/importer-garmin/` | Fonction serveur : lit Garmin, range activités et mesures de santé dans la base |
 | `supabase/config.toml` | Fonctions que Supabase publie |
 | `tests/` | Tests automatiques |
 | `outils/` | Contrôles et fabrication ; rien de ce dossier n'est publié |
 
 Un module peut se servir du socle, jamais l'inverse. Deux modules ne se connaissent pas : `app.js` donne à la planification la
-liste des programmes de musculation.
+liste des programmes de musculation, et `accueil.js` réunit le feu du module Santé et les séances de la planification. Ce qui sert
+à deux modules, comme le calcul de la charge, est dans le socle.
 
 ## 3. Choix techniques
 
@@ -336,7 +343,66 @@ la moyenne des 28 jours précédents ; l'évolution affichée compare le premier
 - **Un sport garde sa couleur** partout dans l'app, quel que soit le filtre.
 - **Une seule échelle par graphique** : deux grandeurs différentes font deux graphiques.
 
-## 9. Installation et hors ligne
+## 9. Santé et récupération
+
+```mermaid
+flowchart LR
+  G[Garmin<br>sommeil, VFC,<br>FC au repos, poids] --> M[(mesures)]
+  T[Toi<br>douleur, poids, note] --> R[(ressentis)]
+  M --> S[Signaux<br>de fatigue]
+  A[(activites)] --> C[Charge<br>7 jours et habitude] --> S
+  S --> F{Feu du jour}
+  R --> F
+  F --> H[Accueil<br>couleur, raisons]
+  H -- orange ou rouge --> P[Alléger, décaler<br>ou repos]
+  P -- si tu acceptes --> Q[(seances_prevues)]
+  M --> E[Page Santé<br>courbes et historique]
+  R --> E
+```
+
+### Les règles du feu
+
+```mermaid
+flowchart TD
+  D{Douleur notée<br>aujourd'hui} -- 6 ou plus --> R[Rouge]
+  D -- 3 à 5 --> O[Orange]
+  D -- moins, ou rien --> S{Signaux allumés}
+  S -- 3 ou 4 --> R
+  S -- 2 --> O
+  S -- 0 ou 1 --> K{Peut-on conclure ?}
+  K -- oui --> V[Vert]
+  K -- non --> G[Gris]
+```
+
+Trois signaux ou plus l'emportent aussi sur une douleur de 3 à 5 : la couleur la plus prudente gagne.
+
+| Signal | S'allume quand | Pourquoi cette mesure |
+| --- | --- | --- |
+| VFC | La moyenne de 7 nuits passe sous la zone habituelle calculée par Garmin | Une seule nuit varie trop pour conclure |
+| FC au repos | Au moins 5 battements de plus que la moyenne des 28 jours précédents | Comparée à toi-même, pas à une norme |
+| Sommeil | Nuit de moins de 6 h | Simple à comprendre, sans dépendre d'un score |
+| Charge | Les 7 derniers jours dépassent 1,3 fois l'habitude | Même calcul que l'onglet Analyse ; une reprise rapide compte aussi |
+
+- **Gris plutôt que vert** : le feu n'est vert que si les mesures manquantes ne pourraient pas changer la couleur. Tant que la nuit
+  n'est pas arrivée de Garmin, l'app le dit.
+- **Une montre sans VFC reste utile** : une mesure absente depuis quatre semaines n'est plus attendue.
+- **Une douleur gênante est redemandée** pendant une semaine : l'app ne la croit pas partie sans réponse.
+- **Une douleur au même endroit depuis au moins 7 jours** affiche le conseil de consulter.
+- **Rien ne change sans accord** : alléger (60 % de la durée, facile), décaler ou remplacer par du repos se choisit, puis s'annule
+  pendant 8 secondes. Ce qui était prévu reste écrit dans la note de la séance.
+- **Les seuils sont des repères** d'entraînement courants, choisis pour être simples. Ils ne posent aucun diagnostic.
+
+### Mesures et saisies
+
+- **Deux tables** : `mesures` pour la montre, `ressentis` pour la personne. Un import n'efface donc jamais une saisie.
+- **Le poids saisi passe avant celui de Garmin** le même jour.
+- **Import** : les 28 derniers jours d'abord, pour que le feu marche tout de suite, puis 28 jours de plus à chaque appel, jusqu'à un
+  an. Ensuite, les 7 derniers jours sont relus : une montre envoie parfois une nuit en retard.
+- **Chaque jour lu a sa ligne, même vide** : l'import sait ainsi jusqu'où il est remonté.
+- **Une mesure refusée ou illisible** n'arrête ni les autres, ni les activités ; la page Santé dit laquelle manque.
+- **La nuit compte pour le jour du réveil**, comme chez Garmin.
+
+## 10. Installation et hors ligne
 
 ```mermaid
 sequenceDiagram
@@ -354,11 +420,11 @@ sequenceDiagram
 
 - Les quatre personnages sont mis en réserve dès la première visite : on peut en changer sans réseau.
 - L'accueil l'annonce quand tout est enregistré.
-- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 10.
+- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 11.
 - Une mise à jour recharge la page. Elle attend donc que l'utilisateur soit à l'accueil.
 - La réserve n'existe que dans la version construite (`npm run build`), pas avec `npm run dev`.
 
-## 10. Données et synchronisation
+## 11. Données et synchronisation
 
 L'app lit et écrit toujours sur l'appareil. La base suit, en arrière-plan : aucun écran n'attend le réseau, sauf la première
 connexion.
@@ -439,16 +505,17 @@ stateDiagram-v2
 - Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
 - « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
 
-## 11. Contrôles
+## 12. Contrôles
 
 | Contrôle | Commande ou page | Ce qu'il garantit |
 | --- | --- | --- |
 | Synchronisation | `npm test` | Le plus récent l'emporte, rien ne sort de l'attente trop tôt |
 | Progression | `npm test` | Charge proposée, meilleure séance et résumés justes sur des données d'exemple |
 | Planification | `npm test` | Dates, volumes, durées, modèles et déplacements justes sur des données d'exemple |
-| Import Garmin | `npm test` | Sports, unités, efforts et tours bien lus, pannes reconnues, rien d'effacé à tort |
+| Import Garmin | `npm test` | Sports, unités, efforts et tours bien lus, santé reprise sans trou, pannes reconnues, rien d'effacé à tort |
 | Rapprochement | `npm test` | Liens, statuts et volumes réalisés justes sur des données d'exemple |
 | Analyse | `npm test` | Volume, zones, charge, efficacité et tests justes sur des données d'exemple |
+| Santé | `npm test` | Chaque seuil juste avant et juste après, gris, douleurs, poids et séance allégée |
 | Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
 | Postures | `npm run verifier` | Dos neutre, angles possibles, genoux dans l'axe des pieds, appuis immobiles |
@@ -465,7 +532,7 @@ et la version précédente reste en place.
 Un programme modifié dans la base échappe à `npm run verifier`. La base refuse donc elle-même les valeurs impossibles (séries à
 zéro, répétitions et durée à la fois), et l'app écarte un exercice absent de `exercises.json`.
 
-## 12. Ajouter ou modifier un exercice
+## 13. Ajouter ou modifier un exercice
 
 1. **Changer des séries ou un repos** : tables `prescriptions` et `programmes`, dans Supabase → Table Editor.
    **Changer un texte d'exercice** : `exercices` dans `exercises.json`.
@@ -474,12 +541,15 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 4. **Contrôler** : `node outils/verifier.js nom-de-l-animation`, puis la planche sous les trois vues.
 5. **Relier** : une entrée dans `exercices`, puis, une fois l'app publiée, une ligne dans `prescriptions`.
 
-## 13. Limites connues
+## 14. Limites connues
 
 - Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
 - Le contenu d'une séance se saisit à la main : l'app ne lit pas le plan d'un site d'entraînement.
 - L'import a lieu quand l'app est ouverte, pas en arrière-plan : une sortie apparaît quelques secondes après l'ouverture.
 - Seules les activités présentes dans Garmin Connect arrivent. Une activité qui n'existe que dans Strava reste invisible.
+- Le feu ne connaît que ce qui est mesuré ou noté : une maladie, un stress ou un voyage n'y entrent que par leurs effets.
+- Une seule douleur se note par jour : la plus forte ; les autres vont dans la note.
+- La zone habituelle de VFC vient de Garmin, qui demande environ trois semaines de nuits pour la calculer.
 - La clé Garmin dure un an au plus : l'app prévient quand elle est refusée, il faut alors en créer une autre.
 - Garmin ne publie pas ses limites de fréquence ; l'app espace ses demandes et réessaie plus tard.
 - La charge de Garmin et celle de Strava ne se calculent pas de la même façon : seuls durées et distances se comparent.

@@ -45,10 +45,11 @@ async function quitter(bouton) {
 }
 
 function ecrireGarmin(panneau) {
-  const { date, arret, reste, enCours } = etatGarmin();
+  const { date, arret, reste, jours, enCours } = etatGarmin();
   const quand = date && new Date(date).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
   panneau.querySelector('.garmin').textContent = enCours ? 'Import Garmin en cours…'
-    : panneGarmin(arret) || (reste ? `Import Garmin\u00a0: encore ${reste} activité${reste > 1 ? 's' : ''} à détailler` : quand ? `Garmin importé ${quand}` : '');
+    : panneGarmin(arret) || (reste ? `Import Garmin\u00a0: encore ${reste} activité${reste > 1 ? 's' : ''} à détailler`
+      : jours ? `Import Garmin\u00a0: encore ${jours} jours de santé à reprendre` : quand ? `Garmin importé ${quand}` : '');
   panneau.querySelector('[data-compte="garmin"]').disabled = enCours;
 }
 

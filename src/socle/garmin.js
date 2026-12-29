@@ -1,4 +1,5 @@
 import { base } from './connexion.js';
+import { aujourdhui } from './dates.js';
 import { ecrireReserve, lireReserve } from './reserve.js';
 import { synchroniser } from './synchro.js';
 
@@ -17,7 +18,7 @@ const PANNES = {
   reseau: 'Import impossible pour le moment. Il reprendra tout seul.',
 };
 
-/** État de l'import : { date, arret, reste } du dernier essai, et `enCours`. */
+/** État de l'import : { date, arret, reste, jours, muettes } du dernier essai, et `enCours`. */
 export const etatGarmin = () => ({ ...lireReserve().garmin, enCours: Boolean(enCours) });
 export const panneGarmin = (arret) => (arret ? PANNES[arret] ?? PANNES.reseau : '');
 
@@ -30,18 +31,18 @@ const prevenir = () => { for (const fonction of abonnes) fonction(); };
 
 async function importer() {
   const { compte } = lireReserve();
-  const { data, error } = await base.functions.invoke(FONCTION);
+  const { data, error } = await base.functions.invoke(FONCTION, { body: { jour: aujourdhui() } });
   if (lireReserve().compte?.id !== compte?.id) return; // déconnexion entre-temps
-  const { nouvelles = 0, reste = 0, arret = null } = error ? { arret: 'reseau' } : data;
+  const { nouvelles = 0, reste = 0, jours = 0, muettes = [], arret = null } = error ? { arret: 'reseau' } : data;
   if (nouvelles) await synchroniser().catch((erreur) => console.warn('Synchronisation reportée :', erreur.message));
-  ecrireReserve({ garmin: { date: Date.now(), arret, reste } });
-  if (reste && !arret) {
+  ecrireReserve({ garmin: { date: Date.now(), arret, reste, jours, muettes } });
+  if ((reste || jours) && !arret) {
     clearTimeout(minuterie);
     minuterie = setTimeout(() => { if (!document.hidden) importerGarmin(); }, SUITE);
   }
 }
 
-/** Demande les nouvelles activités à la fonction serveur. Un appel pendant l'import attend sa fin. */
+/** Demande les nouvelles activités et mesures à la fonction serveur. Un appel pendant l'import attend sa fin. */
 export function importerGarmin() {
   if (!enCours) {
     enCours = importer()

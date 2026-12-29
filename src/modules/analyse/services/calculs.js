@@ -1,15 +1,8 @@
 // Calculs de l'analyse : fonctions sans effet, sur des activités déjà lues.
-import { ajouterJours, ecart, joursDepuis, lundi } from '../../../socle/dates.js';
-
-export const ENTRAINEMENT = ['natation', 'velo', 'course', 'muscu']; // sports comptés dans le volume, dans l'ordre d'affichage
-
-const somme = (valeurs) => valeurs.reduce((t, v) => t + v, 0);
-export const moyenne = (valeurs) => (valeurs.length ? somme(valeurs) / valeurs.length : null);
-function mediane(valeurs) {
-  const v = [...valeurs].sort((a, b) => a - b);
-  const m = Math.floor(v.length / 2);
-  return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2;
-}
+import { CHRONIQUE } from '../../../socle/charge.js';
+import { ajouterJours, ecart, lundi } from '../../../socle/dates.js';
+import { moyenne, somme } from '../../../socle/nombres.js';
+import { ENTRAINEMENT } from '../../../socle/sports.js';
 
 /** Lundis des `n` dernières semaines, celle de `jour` comprise. */
 export const semaines = (jour, n) => Array.from({ length: n }, (_, i) => ajouterJours(lundi(jour), (i - n + 1) * 7));
@@ -37,60 +30,6 @@ export function tempsParZone(activites, colonne) {
   const temps = mesurees[0].map((_, i) => somme(mesurees.map((z) => z[i] ?? 0)));
   return { temps, total: somme(temps), seances: mesurees.length };
 }
-
-const ECHELLE = 0.3; // charge par minute et par point d'effort, faute de mieux
-const EFFORT = 4; // effort supposé d'une séance qui n'en a pas
-const ASSEZ = 5; // séances nécessaires pour régler l'échelle sur la personne
-
-/**
- * Charge de chaque jour. Celle de la montre, sinon durée × effort, à l'échelle des séances qui ont les deux.
- * `effortDe(activite)` : effort de 1 à 10, ou null. Renvoie { jours: Map(jour → charge), estimees: [activités] }.
- */
-export function chargesParJour(activites, effortDe) {
-  const rapports = activites.filter((a) => a.charge > 0 && a.duree >= 600 && effortDe(a)).map((a) => a.charge / (a.duree / 60 * effortDe(a)));
-  const echelle = rapports.length >= ASSEZ ? mediane(rapports) : ECHELLE;
-  const jours = new Map();
-  const estimees = [];
-  for (const a of activites) {
-    let { charge } = a;
-    if (charge == null) {
-      if (!ENTRAINEMENT.includes(a.sport)) continue; // une marche sans charge ne fatigue pas
-      charge = a.duree / 60 * (effortDe(a) ?? EFFORT) * echelle;
-      estimees.push(a);
-    }
-    jours.set(a.jour, (jours.get(a.jour) ?? 0) + charge);
-  }
-  return { jours, estimees };
-}
-
-const AIGUE = 7; // jours
-const CHRONIQUE = 28; // jours
-
-/**
- * Suivi jour par jour, de `debut` à `fin` : [{ jour, aigue, chronique, ratio }].
- * `aigue` : charge des 7 derniers jours ; `chronique` : charge d'une semaine moyenne sur 28 jours, null sans 28 jours d'historique.
- */
-export function suivreCharge(jours, debut, fin) {
-  const premier = [...jours.keys()].sort()[0];
-  const total = (jour, n) => somme(joursDepuis(ajouterJours(jour, 1 - n), n).map((j) => jours.get(j) ?? 0));
-  return joursDepuis(debut, ecart(debut, fin) + 1).map((jour) => {
-    const assez = premier && ecart(premier, jour) >= CHRONIQUE - 1;
-    const aigue = total(jour, AIGUE);
-    const chronique = assez ? total(jour, CHRONIQUE) / (CHRONIQUE / AIGUE) : null;
-    return { jour, aigue, chronique, ratio: chronique ? aigue / chronique : null };
-  });
-}
-
-/** Situation d'un ratio : `allegee`, `habituelle`, `hausse`, `forte`, ou null. */
-export function situation(ratio) {
-  if (ratio === null) return null;
-  if (ratio < 0.8) return 'allegee';
-  if (ratio <= 1.3) return 'habituelle';
-  return ratio < 1.5 ? 'hausse' : 'forte';
-}
-
-/** Vrai si une semaine entière sans charge figure dans les 28 derniers jours du suivi : l'habitude est alors sous-estimée. */
-export const enReprise = (suivi) => suivi.slice(-CHRONIQUE).some((s) => s.aigue === 0);
 
 const DUREE_MIN = 1800; // s : le cœur met du temps à se stabiliser
 const PART_REGULIERE = 0.7; // part du temps en zones 1 à 3 : au-delà, la séance est assez régulière pour être comparée

@@ -1,6 +1,7 @@
-import { ecart, jourCourtMois, moisCourt } from '../../../socle/dates.js';
-import { brancherLecture, graduer } from '../../../socle/graphique.js';
-import { nombre } from '../../../socle/texte.js';
+// Graphiques d'une période : cadre, lecture d'un point, barres, lignes, points et bandes.
+import { ecart, jourCourtMois, moisCourt } from './dates.js';
+import { brancherLecture, graduer } from './graphique.js';
+import { nombre } from './texte.js';
 
 const HAUTEUR = 220; // px
 const MARGE = { haut: 10, droite: 8, bas: 26, gauche: 48 };
@@ -115,3 +116,16 @@ export const ligne = (points, valeurDe, classe = '', rupture = Infinity) => ({ x
 
 export const ronds = (points, valeurDe, classe = '') => ({ x, y }) => points
   .map((p) => `<circle class="${classe}" cx="${x(p.jour)}" cy="${y(valeurDe(p))}" r="4.5"/>`).join('');
+
+/** Bande entre deux valeurs, là où les deux sont connues ; elle s'interrompt après `rupture` jours sans mesure. */
+export const plage = (points, basDe, hautDe, rupture = Infinity) => ({ x, y }) => {
+  const morceaux = [];
+  let precedent = null;
+  for (const p of points.filter((q) => basDe(q) !== null && hautDe(q) !== null)) {
+    if (!precedent || ecart(precedent.jour, p.jour) >= rupture) morceaux.push([]);
+    morceaux.at(-1).push(p);
+    precedent = p;
+  }
+  const point = (valeurDe) => (p) => `${x(p.jour).toFixed(1)} ${y(valeurDe(p)).toFixed(1)}`;
+  return morceaux.map((m) => `<path class="plage" d="M${m.map(point(hautDe)).join('L')}L${[...m].reverse().map(point(basDe)).join('L')}z"/>`).join('');
+};

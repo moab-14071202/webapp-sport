@@ -18,6 +18,11 @@
   --muscu: #b02a7c;
   --repos: #8b9793;
   --autre: #8b9793;
+  /* Feu du jour, toujours avec son icône et son nom */
+  --vert: #1f7f4b;
+  --orange: #b85c00;
+  --rouge: #c02f2f;
+  --gris: #6b7773;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -38,6 +43,10 @@
     --muscu: #b0406f;
     --repos: #75827e;
     --autre: #75827e;
+    --vert: #55c388;
+    --orange: #f0a146;
+    --rouge: #f27c74;
+    --gris: #93a19c;
   }
 }
 
@@ -266,12 +275,33 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .statut.faite :is(svg, strong) { color: var(--accent); }
 .statut:is(.partielle, .manquee) :is(svg, strong) { color: var(--alerte); }
 .carte.hors-plan, .puce.hors-plan { background: linear-gradient(90deg, var(--sport) 5px, transparent 5px); box-shadow: inset 0 0 0 1px var(--trait); }
-.page .carte .ouvrir { display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; color: var(--accent); font-weight: 600; }
+.page .carte .ouvrir { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 2.75rem; padding: 0; color: var(--accent); font-weight: 600; }
 .ouvrir svg { width: 1.1rem; }
 .prochaine a:not(.lien) { display: grid; padding: 1rem 1.25rem; border-radius: 1.25rem; background: linear-gradient(var(--scene-haut), var(--scene-bas)); }
 .prochaine strong { font-size: 1.75rem; line-height: 1.2; letter-spacing: -0.02em; }
 .prochaine b { font-size: 1.125rem; margin-top: 0.3rem; }
 .prochaine span { color: var(--discret); }
+
+/* Feu du jour */
+.vert, .signaux .bon { --feu: var(--vert); }
+.orange, .signaux .alerte { --feu: var(--orange); }
+.rouge { --feu: var(--rouge); }
+.gris, .signaux :is(.inconnu, .absent) { --feu: var(--gris); }
+.voyant { flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--feu); color: var(--fond); }
+.voyant svg { width: 60%; fill: currentColor; }
+.page .feu { display: flex; gap: 1rem; max-width: 46rem; margin-top: 1.5rem; padding: 1rem 1.25rem; border-radius: 1.25rem; background: color-mix(in srgb, var(--feu) 12%, var(--fond)); }
+.page .feu h2 { font-size: 1.375rem; margin: 0; line-height: 1.2; }
+.feu .dire { flex: 1; min-width: 0; display: grid; gap: 0.35rem; }
+.page .feu p { color: var(--encre); }
+.feu ul { list-style: none; padding: 0; color: var(--encre); }
+.feu li { padding-left: 1rem; position: relative; }
+.feu li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 0.4rem; height: 0.4rem; border-radius: 50%; background: var(--feu); }
+.feu .conseil { font-weight: 600; }
+.feu .question { margin-top: 0.35rem; }
+.gestes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; }
+.gestes .principal { min-height: 2.75rem; padding: 0 1.25rem; font-size: 1rem; }
+.gestes .secondaire { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0; color: var(--accent); }
+.gestes svg { width: 1rem; }
 
 /* Calendrier */
 .calendrier { max-width: 90rem; }
@@ -382,6 +412,15 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .fiches .lignes div { padding: 0.6rem 0; }
 .fiches .lignes svg { width: 1.1rem; flex: none; color: var(--discret); }
 
+/* Santé */
+.signaux { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(22rem, 100%), 1fr)); gap: 0.75rem 2rem; max-width: 60rem; list-style: none; padding: 0; }
+.signaux li { display: flex; align-items: center; gap: 0.75rem; position: relative; }
+.signaux .voyant { width: 2rem; height: 2rem; }
+.sante .lignes svg { width: 1.1rem; flex: none; color: var(--discret); }
+.sante article { --sport: var(--accent); }
+.graphique .plage { fill: var(--discret); fill-opacity: 0.16; stroke: none; }
+.sante .fiches.deux { gap: 2.5rem; }
+
 .fenetre [data-type]:not([hidden]) { display: grid; gap: 0.9rem; }
 
 /* Fenêtres de saisie */
@@ -442,6 +481,14 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .sports span { display: grid; place-items: center; min-height: 2.75rem; padding: 0 0.25rem; font-size: 0.9375rem; border-radius: 0.75rem; background: linear-gradient(0deg, var(--sport) 4px, var(--creux) 4px); overflow: hidden; }
 .sports input:checked + span { background: linear-gradient(0deg, var(--sport) 4px, var(--encre) 4px); color: var(--fond); }
 .sports input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.douleurs { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 0.3rem; }
+.douleurs legend { grid-column: 1 / -1; }
+.douleurs label { position: relative; }
+.douleurs input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.douleurs span { display: grid; place-items: center; min-height: 2.75rem; border-radius: 0.6rem; background: var(--creux); font-variant-numeric: tabular-nums; }
+.douleurs input:checked + span { background: var(--encre); color: var(--fond); }
+.douleurs input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.ou { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem 0.75rem; }
 .corps summary { min-height: 2.75rem; display: flex; align-items: center; color: var(--accent); font-weight: 600; cursor: pointer; }
 .etapes, .modeles { list-style: none; padding: 0; }
 .etape { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.6rem 0; border-bottom: 1px solid var(--trait); position: relative; padding-right: 2.75rem; }
@@ -528,6 +575,9 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
   .avec-onglets .avis { bottom: calc(4.25rem + env(safe-area-inset-bottom)); }
   .accueil:not(.muscu) h1 { font-size: 1.875rem; }
   .colonnes { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; margin-top: 1.25rem; }
+  .page .feu { margin-top: 1rem; padding: 0.9rem 1rem; gap: 0.75rem; }
+  .feu .voyant { width: 2.25rem; height: 2.25rem; }
+  .douleurs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .calendrier header { display: grid; gap: 0.25rem; }
   .outils { gap: 0.25rem; margin: 0 -0.5rem; }
   .outils a, .outils button { padding: 0 0.6rem; }

@@ -69,4 +69,19 @@ export const tests = creerCollection({
   vide: { note: null },
 });
 
-export const COLLECTIONS = [journal, seancesPrevues, jours, blocs, courses, modeles, activites, suivis, tests];
+/** Mesures de la montre, une ligne par jour, écrites par la fonction serveur : l'app ne fait que les lire. */
+export const mesures = creerCollection({
+  nom: 'webapp-sport.mesures',
+  table: 'mesures',
+  cles: ['jour'],
+});
+
+/** Ce que la personne note elle-même : douleur, poids. */
+export const ressentis = creerCollection({
+  nom: 'webapp-sport.ressentis',
+  table: 'ressentis',
+  cles: ['jour'],
+  vide: { douleur: null, zone: null, cote: null, poids: null, note: null },
+});
+
+export const COLLECTIONS = [journal, seancesPrevues, jours, blocs, courses, modeles, activites, suivis, tests, mesures, ressentis];

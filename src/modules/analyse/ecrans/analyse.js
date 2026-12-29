@@ -1,12 +1,12 @@
+import { chargesParJour, enReprise, lireEfforts, situation, suivreCharge } from '../../../socle/charge.js';
+import { barres, ligne, ronds, tracer } from '../../../socle/courbes.js';
 import { ajouterJours, aujourdhui, dateLongue, jourCourtMois, lundi, periode as ecrirePeriode } from '../../../socle/dates.js';
 import { activites, courses, suivis, tests } from '../../../socle/donnees.js';
-import { ecrireDistance, ecrireDuree, nomSport } from '../../../socle/sports.js';
+import { moyenne } from '../../../socle/nombres.js';
+import { ecrireDistance, ecrireDuree, ENTRAINEMENT, nomSport } from '../../../socle/sports.js';
 import { quandModifie } from '../../../socle/suivi.js';
 import { echapper, nombre } from '../../../socle/texte.js';
-import {
-  chargesParJour, efficacites, ENTRAINEMENT, enReprise, evolution, moyenne, semaines, situation, suivreCharge, tempsParZone, volumes,
-} from '../services/calculs.js';
-import { barres, ligne, ronds, tracer } from './courbes.js';
+import { efficacites, evolution, semaines, tempsParZone, volumes } from '../services/calculs.js';
 import { editerTest, partieTests, tracerTests } from './tests.js';
 
 const PERIODES = [[12, '12 semaines'], [26, '6 mois'], [52, '1 an']];
@@ -56,8 +56,7 @@ export function afficherAnalyse(racine) {
 
   /* Charge */
   function partieCharge({ toutes, debut, ce, lundis }) {
-    const efforts = new Map(suivis.lire().map((s) => [s.activite, s.effort]));
-    const { jours, estimees } = chargesParJour(toutes, (a) => efforts.get(a.id) ?? a.effort ?? null);
+    const { jours, estimees } = chargesParJour(toutes, lireEfforts(suivis.lire()));
     const suivi = suivreCharge(jours, debut, ce);
     const { aigue, chronique, ratio } = suivi.at(-1);
     const reprise = ratio > 1.3 && enReprise(suivi);

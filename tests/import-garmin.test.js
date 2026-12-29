@@ -4,6 +4,7 @@ import test from 'node:test';
 import { differe, effortDe, sportDe, toursDe, trierActivites, versLigne } from '../supabase/functions/importer-garmin/activite.js';
 import { lireTours, sortirFit } from '../supabase/functions/importer-garmin/fit.js';
 import { creerImport } from '../supabase/functions/importer-garmin/importer.js';
+import { SOURCES, versMesures } from '../supabase/functions/importer-garmin/sante.js';
 
 const archive = readFileSync(new URL('./exemples/course-garmin.zip', import.meta.url)); // écrit avec l'outil officiel de Garmin
 const course = {
@@ -93,7 +94,7 @@ test('l’effort passe de l’échelle de Garmin à 10', () => {
 
 /** Fausse base et faux Garmin, en mémoire. `pannes` : { morceau d'adresse: code }. */
 function monde({ activites = [course], cle = 'cle-test' } = {}) {
-  const etat = { activites, lignes: new Map(), pannes: {}, appels: [], jetons: 0 };
+  const etat = { activites, lignes: new Map(), pannes: {}, appels: [], jetons: 0, mesures: new Map(), nuits: {}, demandes: [] };
   const json = (contenu, status = 200) => Response.json(contenu, { status });
   async function demander(adresse, { method = 'GET', headers = {}, body } = {}) {
     const { pathname, searchParams, origin } = new URL(adresse);
@@ -102,6 +103,13 @@ function monde({ activites = [course], cle = 'cle-test' } = {}) {
     if (origin === 'https://base.test') {
       if (headers.Authorization !== 'Bearer session') return json({}, 401);
       if (pathname === '/auth/v1/user') return json({ id: 'u' });
+      if (pathname.endsWith('/mesures')) {
+        if (method === 'POST') for (const l of JSON.parse(body)) etat.mesures.set(l.jour, { ...etat.mesures.get(l.jour), ...l });
+        const [de, a] = searchParams.getAll('jour').map((b) => b.slice(4));
+        const lignes = [...etat.mesures.values()].filter((l) => !de || (l.jour >= de && l.jour <= a)).sort((x, y) => x.jour.localeCompare(y.jour));
+        if (searchParams.get('order') === 'jour.desc') lignes.reverse();
+        return method === 'GET' ? json(lignes.slice(0, Number(searchParams.get('limit') ?? 1000))) : new Response(null, { status: 201 });
+      }
       if (method === 'POST') for (const l of JSON.parse(body)) etat.lignes.set(l.id, { effort: null, tours: null, ...etat.lignes.get(l.id), ...l });
       if (method === 'PATCH') {
         for (const id of searchParams.get('id').match(/\d+/g)) etat.lignes.set(id, { ...etat.lignes.get(id), ...JSON.parse(body) });
@@ -123,11 +131,18 @@ function monde({ activites = [course], cle = 'cle-test' } = {}) {
       return json(etat.activites.slice(debut, debut + Number(searchParams.get('limit'))));
     }
     if (pathname.startsWith('/download')) return new Response(archive);
+    if (pathname.startsWith('/sleep-service')) {
+      etat.demandes.push([searchParams.get('startDate'), searchParams.get('endDate')]);
+      return json(Object.entries(etat.nuits).map(([calendarDate, minutes]) => ({ calendarDate, sleepTimeSeconds: minutes * 60, sleepScores: { overall: { value: 81 } } })));
+    }
+    if (pathname.startsWith('/hrv-service')) return new Response(null, { status: 204 });
+    if (pathname.startsWith('/usersummary-service')) return json({ data: Object.keys(etat.nuits).map((calendarDate) => ({ calendarDate, heartRate: { restingValue: 48 } })) });
+    if (pathname.startsWith('/weight-service')) return json({ dailyWeightSummaries: [] });
     return json({ summaryDTO: { directWorkoutRpe: 60 } });
   }
   const repondre = creerImport({ cle, base: 'https://base.test', garmin: 'https://garmin.test', demander, maintenant: () => Date.UTC(2027, 0, 6) });
-  const appeler = async (session = 'session') => {
-    const reponse = await repondre(new Request('https://fonction.test', { method: 'POST', headers: { authorization: `Bearer ${session}`, apikey: 'publique' } }));
+  const appeler = async (session = 'session', corps = {}) => {
+    const reponse = await repondre(new Request('https://fonction.test', { method: 'POST', headers: { authorization: `Bearer ${session}`, apikey: 'publique' }, body: JSON.stringify(corps) }));
     return { status: reponse.status, ...await reponse.json() };
   };
   return { etat, appeler, repondre };
@@ -135,7 +150,8 @@ function monde({ activites = [course], cle = 'cle-test' } = {}) {
 
 test('import : l’activité arrive complète, puis plus rien ne change', async () => {
   const { etat, appeler } = monde();
-  assert.deepEqual(await appeler(), { status: 200, nouvelles: 2, reste: 0, arret: null });
+  assert.deepEqual(await appeler(), { status: 200, nouvelles: 2 + 28, reste: 0, jours: 337, muettes: [], arret: null });
+  for (let i = 0; i < 13; i++) await appeler(); // l'année de santé
   const ligne = etat.lignes.get('101');
   assert.equal(ligne.effort, 6);
   assert.equal(ligne.tours.length, 3);
@@ -201,4 +217,68 @@ test('import : rien sans session', async () => {
   const avant = await repondre(new Request('https://fonction.test', { method: 'OPTIONS', headers: { 'access-control-request-headers': 'authorization, x-client-info' } }));
   assert.equal(avant.status, 204);
   assert.equal(avant.headers.get('access-control-allow-headers'), 'authorization, x-client-info');
+});
+
+test('santé : unités de Garmin, valeurs vides et jours hors période', () => {
+  const lues = {
+    sommeil: SOURCES.sommeil.lire([{ calendarDate: '2027-01-02', sleepTimeSeconds: 25290, sleepScores: { overall: { value: 78 } } }, { calendarDate: '2027-01-03', sleepTimeSeconds: null }, { calendarDate: '2026-12-01', sleepTimeSeconds: 100 }]),
+    vfc: SOURCES.vfc.lire({ hrvSummaries: [{ calendarDate: '2027-01-02', lastNightAvg: 61, weeklyAvg: 58, baseline: { lowUpper: 45, balancedLow: 50, balancedUpper: 70 } }, { calendarDate: '2027-01-03', lastNightAvg: 55, weeklyAvg: 57, baseline: null }] }),
+    fc_repos: SOURCES.fc_repos.lire({ data: [{ calendarDate: '2027-01-02', heartRate: { restingValue: 47 } }, { calendarDate: '2027-01-03', heartRate: { restingValue: 0 } }] }),
+    poids: SOURCES.poids.lire({ dailyWeightSummaries: [{ summaryDate: '2027-01-02', latestWeight: { weight: 70450 } }, { summaryDate: '2027-01-03', latestWeight: { weight: 70.2 } }] }),
+  };
+  assert.deepEqual(versMesures(['2027-01-02', '2027-01-03'], lues), [
+    { jour: '2027-01-02', sommeil: 422, score_sommeil: 78, vfc: 61, vfc_semaine: 58, vfc_basse: 50, vfc_haute: 70, fc_repos: 47, poids: 70.5 },
+    { jour: '2027-01-03', sommeil: null, score_sommeil: null, vfc: 55, vfc_semaine: 57, vfc_basse: null, vfc_haute: null, fc_repos: null, poids: 70.2 },
+  ]);
+  assert.deepEqual(versMesures(['2027-01-02'], { sommeil: [], vfc: [] }), [{ jour: '2027-01-02' }], 'une réponse vide ne touche à rien');
+});
+
+test('santé : derniers jours d’abord, puis une année par tranches', async () => {
+  const { etat, appeler } = monde();
+  etat.nuits = { '2027-01-06': 431, '2027-01-05': 402 };
+  assert.equal((await appeler()).jours, 337);
+  assert.deepEqual(etat.demandes, [['2026-12-10', '2027-01-06']]);
+  assert.deepEqual([etat.mesures.get('2027-01-06').sommeil, etat.mesures.get('2027-01-06').fc_repos], [431, 48]);
+  let dernier;
+  for (let i = 0; i < 13; i++) dernier = await appeler();
+  assert.equal(dernier.jours, 0);
+  assert.equal(etat.mesures.size, 365);
+  assert.equal([...etat.mesures.keys()].sort()[0], '2026-01-07');
+  etat.demandes = [];
+  assert.equal((await appeler()).nouvelles, 0, 'plus rien à écrire');
+  assert.deepEqual(etat.demandes, [['2026-12-31', '2027-01-06']]);
+  etat.nuits = { '2027-01-06': 440 };
+  await appeler();
+  assert.equal(etat.mesures.get('2027-01-06').sommeil, 440, 'une nuit corrigée est mise à jour');
+});
+
+test('santé : après une longue absence, aucun jour ne manque', async () => {
+  const { etat, appeler } = monde();
+  for (let j = new Date('2026-01-01'); j <= new Date('2026-11-01'); j.setUTCDate(j.getUTCDate() + 1)) etat.mesures.set(j.toISOString().slice(0, 10), { jour: j.toISOString().slice(0, 10), supprime: false });
+  assert.equal((await appeler()).jours, 0);
+  assert.deepEqual(etat.demandes, [['2026-11-01', '2026-11-28'], ['2026-11-29', '2026-12-26'], ['2026-12-27', '2027-01-06']]);
+});
+
+test('santé : le jour de l’appareil compte, s’il est crédible', async () => {
+  const demain = monde();
+  await demain.appeler('session', { jour: '2027-01-07' });
+  assert.equal(demain.etat.demandes[0][1], '2027-01-07');
+  const faux = monde();
+  await faux.appeler('session', { jour: '2030-01-01' });
+  assert.equal(faux.etat.demandes[0][1], '2027-01-06');
+});
+
+test('santé : une mesure refusée n’arrête ni les autres ni les activités', async () => {
+  const { etat, appeler } = monde();
+  etat.nuits = { '2027-01-06': 431 };
+  etat.pannes = { '/hrv-service': 403, '/weight-service': 404 };
+  const r = await appeler();
+  assert.deepEqual([r.arret, r.muettes, r.reste], [null, ['vfc', 'poids'], 0]);
+  assert.equal(etat.mesures.get('2027-01-06').sommeil, 431);
+  etat.pannes = { '/sleep-service': 429 };
+  assert.equal((await appeler()).arret, 'limite');
+  etat.pannes = { '/rest/v1/mesures': 404 };
+  const sansTable = await appeler();
+  assert.equal(sansTable.arret, 'erreur');
+  assert.equal(etat.lignes.get('101').tours.length, 3, 'les activités arrivent même si la table manque');
 });

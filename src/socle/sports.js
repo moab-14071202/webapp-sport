@@ -9,6 +9,8 @@ export const SPORTS = {
   repos: { nom: 'Repos', types: [] },
 };
 
+export const ENTRAINEMENT = ['natation', 'velo', 'course', 'muscu']; // sports comptés dans le volume, dans l'ordre d'affichage
+
 export const nomSport = (sport) => SPORTS[sport]?.nom ?? 'Autre';
 
 /** 45 → « 45 min », 90 → « 1 h 30 ». */
