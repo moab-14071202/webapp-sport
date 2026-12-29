@@ -1,11 +1,11 @@
 import { base } from './connexion.js';
+import { COLLECTIONS } from './donnees.js';
 import { confirmer, depuisBase, lignesEnAttente, lireProgrammes, recevoir, versBase } from './fusion.js';
-import { confirmerJournal, dernierRecu, journalEnAttente, recevoirJournal, surJournal } from './journal.js';
 import { surReglage } from './reglages.js';
 import { ecrireReserve, lireReserve } from './reserve.js';
 
 const DELAI = 1500; // ms : regroupe les modifications rapprochées
-const PAGE = 500; // lignes du journal par échange ; Supabase n'en rend pas plus de 1000
+const PAGE = 500; // lignes par échange ; Supabase n'en rend pas plus de 1000
 const RECOUVREMENT = 60000; // ms : relit la dernière minute, au cas où deux appareils ont écrit ensemble
 const abonnes = new Set();
 let enCours = null;
@@ -18,7 +18,7 @@ export function surSynchro(fonction) {
   return () => abonnes.delete(fonction);
 }
 
-export const resteAEnvoyer = () => lignesEnAttente(lireReserve().reglages).length > 0 || journalEnAttente().length > 0;
+export const resteAEnvoyer = () => lignesEnAttente(lireReserve().reglages).length > 0 || COLLECTIONS.some((c) => c.enAttente().length > 0);
 
 async function demander(requete) {
   const { data, error } = await requete;
@@ -53,31 +53,40 @@ async function echangerReglages() {
   return contenu(avant) !== contenu(apres);
 }
 
-async function echangerJournal() {
+async function echangerCollection({ table, cles, instants, ...collection }) {
   const { compte } = lireReserve();
   const memeCompte = () => compte && lireReserve().compte?.id === compte.id;
-  const envoi = journalEnAttente();
+  const envoi = collection.enAttente();
   for (let i = 0; i < envoi.length; i += PAGE) {
     const lot = envoi.slice(i, i + PAGE);
-    await demander(base.from('journal_muscu').upsert(lot.map(versBase), { onConflict: 'user_id,debut,position,serie' }));
+    await demander(base.from(table).upsert(lot.map((l) => versBase(l, instants)), { onConflict: ['user_id', ...cles].join() }));
     if (!memeCompte()) return false;
-    await confirmerJournal(lot);
+    await collection.confirmer(lot);
   }
   let change = false;
-  const jusque = dernierRecu();
+  const jusque = collection.dernierRecu();
   for (let i = 0, page; !page || page.length === PAGE; i += PAGE) {
-    let requete = base.from('journal_muscu').select('*');
+    let requete = base.from(table).select('*');
     if (jusque) requete = requete.gte('recu_le', new Date(Date.parse(jusque) - RECOUVREMENT).toISOString());
-    page = await demander(requete.order('recu_le').order('debut').order('position').order('serie').range(i, i + PAGE - 1));
+    for (const colonne of ['recu_le', ...cles]) requete = requete.order(colonne);
+    page = await demander(requete.range(i, i + PAGE - 1));
     if (!memeCompte()) return false;
-    change = await recevoirJournal(page.map(depuisBase), page.at(-1)?.recu_le ?? dernierRecu()) || change;
+    change = await collection.recevoir(page.map((l) => depuisBase(l, instants)), page.at(-1)?.recu_le ?? collection.dernierRecu()) || change;
   }
   return change;
 }
 
+/** Les réglages d'abord : ils disent si la session tient. Une table en panne n'empêche pas les autres de suivre. */
 async function echanger() {
-  const reglages = await echangerReglages();
-  return await echangerJournal() || reglages;
+  let change = await echangerReglages();
+  const resultats = await Promise.allSettled(COLLECTIONS.map(echangerCollection));
+  change = resultats.some((r) => r.value) || change;
+  const echec = resultats.find((r) => r.reason);
+  if (echec) {
+    if (change) prevenir({ change });
+    throw echec.reason;
+  }
+  return change;
 }
 
 /** Envoie les modifications, puis lit la base. Un appel pendant l'échange en prépare un second. */
@@ -114,7 +123,7 @@ export function lancerSynchro() {
     minuterie = setTimeout(enArrierePlan, DELAI);
   };
   surReglage(prevoir);
-  surJournal(prevoir);
+  for (const c of COLLECTIONS) c.surModification(prevoir);
   window.addEventListener('online', enArrierePlan);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden || resteAEnvoyer()) enArrierePlan();

@@ -1,17 +1,15 @@
 import { remplirVignettes } from '../scene/vignettes.js';
-import { brancherCompte, panneauCompte } from '../../../socle/compte.js';
-import { reserveComplete } from '../../../socle/horsligne.js';
 import { echapper } from '../../../socle/texte.js';
 import { lireSeance } from '../services/seance.js';
 import { dureeEstimee, ICONES, typo } from './commun.js';
 
-/** Accueil : les programmes. */
-export function afficherAccueil(racine, { donnees, chargement }) {
+/** Programmes de musculation. */
+export function afficherProgrammes(racine, { donnees, chargement }) {
   const { programmes, exercices, animations } = donnees;
   racine.innerHTML = `
-    <main class="page accueil">
+    <main class="page accueil muscu">
       <header>
-        <h1 tabindex="-1">Muscu 3D</h1>
+        <h1 tabindex="-1">Musculation</h1>
         <p>Choisis ta séance.</p>
       </header>
       <ul class="programmes">${programmes.map((p) => {
@@ -30,14 +28,6 @@ export function afficherAccueil(racine, { donnees, chargement }) {
       }).join('')}
       </ul>
       <a class="vers-journal" href="#journal"><span class="texte"><b>Journal</b><span>Tes séances et ta progression</span></span>${ICONES.suivant}</a>
-      <p class="reserve" hidden>Tout est enregistré sur cet appareil\u00a0: l’app marche sans réseau.</p>
-      ${panneauCompte()}
     </main>`;
-  reserveComplete().then(() => { racine.querySelector('.reserve')?.removeAttribute('hidden'); });
-  const arreterCompte = brancherCompte(racine);
-  const arreterVignettes = remplirVignettes(racine, animations, chargement, 1.12);
-  return () => {
-    arreterCompte();
-    arreterVignettes();
-  };
+  return remplirVignettes(racine, animations, chargement, 1.12);
 }

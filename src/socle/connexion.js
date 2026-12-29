@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { viderJournal } from './journal.js';
+import { COLLECTIONS } from './donnees.js';
 import { ecrireReserve, lireReserve, viderReserve } from './reserve.js';
 
 const URL_BASE = import.meta.env.VITE_SUPABASE_URL;
@@ -21,6 +21,8 @@ export function sessionGardee() {
   }
 }
 
+const viderCollections = () => Promise.all(COLLECTIONS.map((c) => c.vider()));
+
 /** Connecte le compte. Renvoie un message d'erreur, ou null si tout va bien. */
 export async function connecter(email, motDePasse) {
   const { data, error } = await base.auth.signInWithPassword({ email, password: motDePasse });
@@ -33,7 +35,7 @@ export async function connecter(email, motDePasse) {
   const { compte } = lireReserve();
   if (compte?.id !== data.user.id) { // les données d'un compte ne passent pas à un autre
     if (compte) viderReserve(); // sans compte, ce sont les réglages d'avant la base, à reprendre
-    await viderJournal();
+    await viderCollections();
   }
   ecrireReserve({ compte: { id: data.user.id, email: data.user.email } });
   return null;
@@ -43,7 +45,7 @@ export async function connecter(email, motDePasse) {
 export async function deconnecter() {
   // Les données d'abord : fermer la session peut recharger la page aussitôt.
   viderReserve();
-  await viderJournal();
+  await viderCollections();
   await base.auth.signOut({ scope: 'local' });
 }
 

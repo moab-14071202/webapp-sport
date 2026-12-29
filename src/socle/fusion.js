@@ -59,18 +59,21 @@ export const lireProgrammes = (lignes) => [...lignes].sort((a, b) => a.ordre - b
 
 const sansVide = (objet) => Object.fromEntries(Object.entries(objet).filter(([, v]) => v != null));
 
-// Journal : une ligne par série, repérée par le début de la séance, le rang de l'exercice et la série.
+// Collections : des lignes repérées par certaines colonnes (`cles`), avec des heures en millisecondes sur l'appareil (`instants`).
 
-export const cleSerie = ({ debut, position, serie }) => `${debut}/${position}/${serie}`;
+export const cleLigne = (ligne, cles) => cles.map((c) => ligne[c]).join('/');
 
-export const versBase = ({ debut, date, attente, ...ligne }) =>
-  ({ ...ligne, debut: new Date(debut).toISOString(), modifie_le: new Date(date).toISOString() });
+const convertir = (ligne, instants, conversion) => Object.fromEntries(instants.map((c) => [c, conversion(ligne[c])]));
 
-export const depuisBase = ({ user_id, recu_le, debut, modifie_le, ...ligne }) =>
-  ({ ...ligne, debut: Date.parse(debut), date: Date.parse(modifie_le) });
+export const versBase = ({ date, attente, ...ligne }, instants) => ({
+  ...ligne, ...convertir(ligne, instants, (t) => new Date(t).toISOString()), modifie_le: new Date(date).toISOString(),
+});
 
-/** Lignes reçues plus récentes que celles de l'appareil (`journal` : Map par clé). */
-export const lignesNouvelles = (journal, recues) => recues.filter((l) => {
-  const locale = journal.get(cleSerie(l));
+export const depuisBase = ({ user_id, recu_le, modifie_le, ...ligne }, instants) =>
+  ({ ...ligne, ...convertir(ligne, instants, Date.parse), date: Date.parse(modifie_le) });
+
+/** Lignes reçues plus récentes que celles de l'appareil (`locales` : Map par clé). */
+export const lignesNouvelles = (locales, recues, cles) => recues.filter((l) => {
+  const locale = locales.get(cleLigne(l, cles));
   return !locale || l.date > locale.date;
 });

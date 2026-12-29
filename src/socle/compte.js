@@ -1,4 +1,6 @@
 import { deconnecter } from './connexion.js';
+import { aujourdhui } from './dates.js';
+import { COLLECTIONS } from './donnees.js';
 import { lireJournal } from './journal.js';
 import { lireReglages } from './reglages.js';
 import { lireReserve } from './reserve.js';
@@ -16,11 +18,13 @@ export const panneauCompte = () => `
 /** Télécharge toutes les données du compte dans un fichier JSON. */
 function exporter() {
   const { compte, programmes } = lireReserve();
-  const journal = lireJournal().map(({ debut, date, attente, supprime, ...serie }) => ({ seance: new Date(debut).toISOString(), ...serie }));
-  const contenu = JSON.stringify({ exporteLe: new Date().toISOString(), compte: compte?.email, programmes, reglages: lireReglages(), journal }, null, 2);
+  const nettes = (lignes) => lignes.map(({ date, attente, supprime, ...ligne }) => ligne);
+  const journal = nettes(lireJournal()).map(({ debut, ...serie }) => ({ seance: new Date(debut).toISOString(), ...serie }));
+  const autres = Object.fromEntries(COLLECTIONS.slice(1).map((c) => [c.table, nettes(c.lire())]));
+  const contenu = JSON.stringify({ exporteLe: new Date().toISOString(), compte: compte?.email, programmes, reglages: lireReglages(), journal, ...autres }, null, 2);
   const lien = document.createElement('a');
   lien.href = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }));
-  lien.download = `muscu-3d-${new Date().toLocaleDateString('sv')}.json`; // le suédois écrit AAAA-MM-JJ
+  lien.download = `muscu-3d-${aujourdhui()}.json`;
   lien.click();
   setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
 }

@@ -1,18 +1,13 @@
 import { planifier } from '../services/maintiens.js';
 import { enregistrerReglage, lireReglages } from '../../../socle/reglages.js';
 
+export { ICONES } from '../../../socle/icones.js';
+export { nombre } from '../../../socle/texte.js';
+
 export const REPOS = [60, 90];
 
 // Espace insécable avant la ponctuation double, comme le veut l'usage français.
 export const typo = (texte) => texte.replace(/ ([:;!?])/g, '\u00a0$1').replace(/(\d) (?=(à \d|cm\b|s\b|m\b))/g, '$1\u00a0').replace(/à (?=\d)/g, 'à\u00a0');
-export const nombre = (n) => String(n).replace('.', ',');
-
-export const ICONES = {
-  pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>',
-  precedent: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
-  suivant: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 4.5 16 12l-7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>',
-  lecture: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4L19.5 12z"/></svg>',
-};
 
 export function choix(nom, legende, options, actif) {
   return `<div class="choix" role="group" aria-label="${legende}">${options

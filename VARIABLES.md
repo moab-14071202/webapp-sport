@@ -31,7 +31,7 @@ erDiagram
 | --- | --- | --- |
 | `id` | texte | Identifiant, repris dans l'adresse : `seance-a` |
 | `nom` | texte | Nom affiché |
-| `vignette` | texte | Exercice montré à l'accueil ; par défaut, le premier |
+| `vignette` | texte | Exercice montré dans la liste ; par défaut, le premier |
 | `effort` | texte, facultatif | Effort visé : `"5 à 6 sur 10"` |
 | `repos` | 60 ou 90 | Repos prévu |
 | `exercices` | liste | Prescriptions, dans l'ordre |
@@ -175,7 +175,7 @@ articulation.
 
 ## 2. Base de données
 
-Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, puis `…_journal_muscu.sql`.
+Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`, puis `…_planification.sql`.
 
 ```mermaid
 erDiagram
@@ -233,7 +233,7 @@ erDiagram
 | Colonne | Sens, quand elle diffère de la partie 1 |
 | --- | --- |
 | `user_id` | Compte propriétaire, rempli par la base |
-| `ordre`, `position` | Rang à l'accueil, rang dans le programme, à partir de 1 |
+| `ordre`, `position` | Rang dans la liste, rang dans le programme, à partir de 1 |
 | `par_cote`, `point_cle` | `parCote`, `pointCle` dans l'app |
 | `valeur` | Valeur du réglage ; `null` : effacé |
 | `modifie_le` | Heure de la modification, donnée par l'appareil |
@@ -255,12 +255,94 @@ programme modifié ou supprimé.
 | `supprime` | `true` : séance supprimée, invisible dans l'app |
 | `recu_le` | Heure de réception, donnée par la base ; sert à ne lire que les nouveautés |
 
+### Planification
+
+```mermaid
+erDiagram
+  COMPTE ||--o{ seances_prevues : "user_id"
+  COMPTE ||--o{ jours : "user_id"
+  COMPTE ||--o{ blocs : "user_id"
+  COMPTE ||--o{ courses : "user_id"
+  COMPTE ||--o{ modeles : "user_id"
+  blocs ||--o{ seances_prevues : "par les dates"
+  blocs ||--o{ courses : "par les dates"
+  jours ||--o{ seances_prevues : "par le jour"
+  seances_prevues {
+    uuid id PK
+    date jour
+    smallint ordre
+    text sport
+    text type
+    text programme
+    smallint duree
+    text cible
+    jsonb contenu
+    text lieu
+    text note
+    text statut
+  }
+  jours {
+    date jour PK
+    text lieu
+    boolean train
+    text note
+  }
+  blocs {
+    uuid id PK
+    text nom
+    date debut
+    date fin
+    text objectif
+  }
+  courses {
+    uuid id PK
+    date jour
+    text nom
+    text format
+    text lieu
+    integer objectif
+    integer resultat
+    text note
+  }
+  modeles {
+    uuid id PK
+    text nom
+    jsonb seances
+    jsonb jours
+  }
+```
+
+Les cinq tables ont aussi `user_id` (dans la clé), `supprime`, `modifie_le` et `recu_le`, comme le journal.
+
+| Colonne | Sens |
+| --- | --- |
+| `id` | Identifiant tiré au hasard par l'appareil : une ligne peut naître sans réseau |
+| `ordre` | Rang dans la journée, à partir de 0 |
+| `sport` | `natation`, `velo`, `course`, `muscu` ou `repos` |
+| `type` | Endurance, Seuil, Brique… ; vide pour la musculation et le repos |
+| `programme` | Programme de musculation : `seance-a` |
+| `duree` | Minutes prévues |
+| `cible` | Allure, puissance ou fréquence cardiaque, en texte libre |
+| `statut` | `prevue`, `faite`, `partielle` ou `manquee` ; reste à `prevue` tant que le réalisé n'est pas importé |
+| `lieu` | Séance : où elle doit se faire, vide si peu importe. Jour : où l'on est |
+| `objectif`, `resultat` | Course : temps en secondes. Bloc : `objectif` est un texte |
+
+| Champ d'une étape de `contenu` | Sens |
+| --- | --- |
+| `repetitions` | Nombre de fois, 1 par défaut |
+| `valeur`, `unite` | Durée ou distance : `min`, `s`, `m` ou `km` |
+| `consigne` | Texte libre : « à 4:10/km » |
+| `recup`, `uniteRecup` | Récupération entre deux répétitions : `s`, `min` ou `m` ; `null` sans récupération |
+
+Dans un modèle, `seances` et `jours` reprennent ces champs, avec `rang` (0 pour lundi, 6 pour dimanche) à la place de `jour`, et
+sans `id` ni `statut`.
+
 ### Fonctions
 
 | Fonction | Rôle |
 | --- | --- |
 | `installer_programmes(depart)` | Copie les programmes de départ si le compte n'en a aucun |
-| `garder_le_plus_recent()` | Ignore la mise à jour d'un réglage ou d'une série plus ancienne que celle en place |
+| `garder_le_plus_recent()` | Ignore la mise à jour d'une ligne plus ancienne que celle en place |
 | `dater_reception()` | Remplit `recu_le` à chaque écriture |
 
 ### Configuration
@@ -300,11 +382,12 @@ Dans le stockage local du navigateur :
 | `attente` | `true` tant que la base ne l'a pas reçu |
 | `programmes` | Programmes au format de la partie 1 ; `null` avant le premier chargement |
 
-Le journal est dans la base IndexedDB `webapp-sport` du navigateur :
+Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sport` pour le journal,
+`webapp-sport.<table>` pour `seances_prevues`, `jours`, `blocs`, `courses` et `modeles`.
 
 | Rangement | Clé | Contenu |
 | --- | --- | --- |
-| `lignes` | `debut/position/serie` | Colonnes de `journal_muscu`, avec `debut` et `date` en millisecondes, et `attente` |
+| `lignes` | `debut/position/serie` pour le journal, `jour` pour `jours`, `id` ailleurs | Colonnes de la table, avec `date` (et `debut` pour le journal) en millisecondes, et `attente` |
 | `etat` | `recuJusque` | `recu_le` de la dernière ligne reçue |
 
 ### Réglages
@@ -325,24 +408,30 @@ Le journal est dans la base IndexedDB `webapp-sport` du navigateur :
 ### Fichier exporté
 
 `muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules),
-`journal` (une entrée par série ; `seance` : début de la séance).
+`journal` (une entrée par série ; `seance` : début de la séance),
+`seances_prevues`, `jours`, `blocs`, `courses`, `modeles`.
 
 ## 3. Adresses
 
 | Adresse | Écran |
 | --- | --- |
 | `#` | Accueil ; la connexion s'affiche à toute adresse si aucune session n'est gardée |
+| `#calendrier` | Semaine en cours |
+| `#calendrier/2027-01-04` | Semaine de ce jour |
+| `#calendrier/mois/2027-01` | Mois |
+| `#objectifs` | Courses et blocs |
+| `#muscu` | Programmes de musculation |
 | `#seance-a` | Programme |
 | `#seance-a/3` | Troisième exercice |
 | `#seance-a/seance` | Mode séance ; renvoie au programme si aucune séance n'est en cours |
 | `#journal` | Journal des séances |
 | `#journal/presse` | Progression d'un exercice |
 
-`journal` est donc réservé : un programme ne peut pas porter cet identifiant.
+`calendrier`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
 
 ## 4. Constantes
 
-Chemins depuis `src/modules/musculation/`, ou depuis `src/` pour `socle/`.
+Chemins depuis `src/modules/musculation/`, ou depuis `src/` pour `socle/` et `modules/`.
 
 | Constante | Fichier | Valeur | Sens |
 | --- | --- | --- | --- |
@@ -354,12 +443,18 @@ Chemins depuis `src/modules/musculation/`, ou depuis `src/` pour `socle/`.
 | `CLE`, `ANCIENNE` | `socle/reserve.js` | `webapp-sport.donnees`, `webapp-sport.reglages` | Clés du stockage |
 | `SESSION` | `socle/connexion.js` | `webapp-sport.session` | Clé de la session |
 | `DELAI` | `socle/synchro.js` | 1500 ms | Attente après une modification, avant l'envoi |
-| `PAGE` | `socle/synchro.js` | 500 lignes | Taille d'un échange du journal |
+| `PAGE` | `socle/synchro.js` | 500 lignes | Taille d'un échange |
 | `RECOUVREMENT` | `socle/synchro.js` | 60 s | Relu à chaque fois, au cas où deux appareils ont écrit ensemble |
 | `PAS`, `CHARGE_MAX` | `ecrans/saisie.js` | 2,5 et 999 kg | Pas des boutons, charge la plus haute |
 | `PAGE` | `ecrans/journal.js` | 20 séances | Séances montrées à la fois |
 | `HAUTEUR`, `MARGE` | `ecrans/graphique.js` | 240 pixels ; 28, 64, 30, 44 | Taille de la courbe et place des étiquettes |
 | `MESURES` | `services/progression.js` | `charge`, `duree`, `distance`, `repetitions` | Ce que suit la courbe, dans cet ordre de préférence |
+| `COLLECTIONS` | `socle/donnees.js` | 6 tables | Tables gardées sur l'appareil et synchronisées |
+| `ONGLETS` | `socle/navigation.js` | 4 écrans | Adresse, nom et icône des onglets |
+| `SPORTS` | `modules/planification/services/planning.js` | 5 sports | Nom affiché et types de séance proposés |
+| `PAS`, `DUREE_MAX` | `modules/planification/ecrans/seance.js` | 15 et 1440 min | Pas des boutons de durée, durée la plus longue |
+| `FORMATS` | `modules/planification/ecrans/objectifs.js` | 11 formats | Formats de course suggérés |
+| `SEUIL`, `APPUI`, `BORD` | `modules/planification/services/glisser.js` | 6 pixels, 350 ms, 80 pixels | Début d'un glisser, durée de l'appui long, zone qui fait défiler |
 | `VUES` | `scene/scene.js` | 0/14, 90/6, 48/22 | Azimut et élévation de face, de profil et de 3/4 |
 | `COTE` | `scene/vignettes.js` | 288 pixels | Taille des vignettes |
 | `PERSONNAGES` | `mannequin/personnage.js` | 4 noms | Identifiant du fichier et nom affiché |
@@ -391,6 +486,8 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | `--trait` | Séparations | `--scene-haut`, `--scene-bas` | Dégradé derrière le personnage |
 | `--creux` | Fond des encadrés | `--voile` | Fond des commandes sur la scène |
 
+`--natation`, `--velo`, `--course`, `--muscu` et `--repos` sont les couleurs des sports ; `--sport` prend celle de la séance affichée.
+
 `--marge-bas` (pixels, sans unité) réserve la place des commandes sous le personnage.
 
 ### Installation (`vite.config.js`)
@@ -414,7 +511,13 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Vue | `lecteur`, `choisirVue`, `changerAnimation`, `changerPersonnage`, `detruire` | `monterVue` |
 | Maintien | `cote`, `numero`, `change`, `avant` | `planifier` |
 | Réserve | `compte`, `reglages`, `programmes` | `lireReserve` |
-| Module | `actualiser()` : redessine hors exercice ; `auRepos(f)` : exécute `f` à l'accueil | `ouvrirMusculation` |
+| Navigation | `montrer(écran)`, `actualiser()` : redessine hors exercice et saisie, `auRepos(f)` : exécute `f` à l'accueil | `creerNavigation` |
+| Écran | `titre`, `adresse`, `onglet`, `afficher`, `attente`, `fixe` (jamais redessiné) | modules, pour `montrer` |
+| Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification` |
+| Collection | `lire`, `trouver`, `noter`, `supprimer` (les deux derniers renvoient de quoi annuler), `surModification`, et l'échange avec la base | `creerCollection` |
+| Résumé de programme | `id`, `nom`, `duree` (minutes) | `resumes` |
+| Volume | `total`, `sports` (`sport`, `minutes`) | `volume` |
+| Bloc en cours | `bloc`, `semaine`, `sur` | `blocDuJour` |
 | `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `derniere`, `relire`, `proposer`, `consigner`, `aller`, `avancer` | `index.js` |
 | Progression | `nom`, `unite`, `points` (`debut`, `valeur`), `meilleur` | `progression` |
 

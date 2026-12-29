@@ -33,7 +33,7 @@ export function afficherJournal(racine, { donnees }) {
     racine.innerHTML = `
       <main class="page journal">
         <header>
-          <a class="retour" href="#">${ICONES.precedent}Accueil</a>
+          <a class="retour" href="#muscu">${ICONES.precedent}Musculation</a>
           <h1 tabindex="-1">Journal</h1>
           ${seances.length ? '' : '<p>Aucune séance pour l’instant. Tes séries s’enregistrent ici quand tu démarres une séance.</p>'}
         </header>

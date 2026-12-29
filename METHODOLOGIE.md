@@ -5,7 +5,7 @@ Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de
 
 ## 1. But et contraintes
 
-Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
+Planifier l'entraînement de triathlon, semaine par semaine, jusqu'à la course visée. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
 accompagner la séance (séries, maintiens, repos) et garder les charges dans un journal pour suivre la progression.
 
 | Contrainte | Réponse |
@@ -24,11 +24,16 @@ accompagner la séance (séries, maintiens, repos) et garder les charges dans un
 flowchart LR
   D[main.js<br>démarrage] --> X[socle<br>connexion, réserve,<br>synchronisation]
   X <--> B[(Supabase)]
-  D --> M[musculation/index.js<br>adresses et navigation]
+  D --> N[app.js<br>adresses et accueil]
+  N --> M[musculation/index.js]
+  N --> C[planification/index.js]
+  C --> CE[écrans<br>calendrier, séance,<br>modèles, objectifs]
+  CE --> CS[services<br>calculs, glisser-déposer]
+  CE <--> X
   X -- programmes et réglages --> M
   J[exercises.json] --> M
   G[personnages .glb] --> P[personnage.js]
-  M --> E[écrans<br>accueil, programme,<br>exercice, bilan]
+  M --> E[écrans<br>programmes, journal,<br>exercice, bilan]
   E --> S[scene.js<br>rendu et caméra]
   E --> V[vignettes.js<br>images fixes]
   V --> S
@@ -43,10 +48,12 @@ flowchart LR
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/main.js` | Démarrage : connexion, premier chargement, ouverture du module |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, journal, synchronisation, réglages, hors ligne, style |
-| `src/modules/musculation/` | Le module de musculation ; les suivants auront chacun leur dossier |
-| `… /index.js` | Lit l'adresse, ouvre le bon écran |
+| `src/main.js` | Démarrage : connexion, premier chargement, ouverture de l'app |
+| `src/app.js`, `src/accueil.js` | Assemble les modules ; écran du jour |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, navigation, fenêtres de saisie, dates, hors ligne, style |
+| `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses |
+| `src/modules/musculation/` | Programmes, exercices animés, mode séance et journal |
+| `… /index.js` | Reconnaît les adresses du module, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
 | `… /scene/` | Lumière, caméra, boucle de rendu, vignettes |
 | `… /mannequin/` | Personnage, poses, lecture des animations, miroir gauche/droite |
@@ -56,15 +63,16 @@ flowchart LR
 | `tests/` | Tests automatiques |
 | `outils/` | Contrôles et fabrication ; rien de ce dossier n'est publié |
 
-Un module peut se servir du socle, jamais l'inverse.
+Un module peut se servir du socle, jamais l'inverse. Deux modules ne se connaissent pas : `app.js` donne à la planification la
+liste des programmes de musculation.
 
 ## 3. Choix techniques
 
 | Choix | Raison | Écarté |
 | --- | --- | --- |
-| JavaScript sans framework | Quatre écrans, peu d'état partagé | React, Vue : plus lourds, sans bénéfice ici |
+| JavaScript sans framework | Une dizaine d'écrans simples, peu d'état partagé | React, Vue : plus lourds, sans bénéfice ici |
 | Three.js | 3D temps réel dans le navigateur, caméra libre | Vidéos : angle fixe, lourdes, impossibles à retoucher |
-| Vite | Serveur local immédiat, un seul fichier JavaScript optimisé | — |
+| Vite | Serveur local immédiat, un seul fichier JavaScript optimisé | Aucun outil : trop de fichiers à charger |
 | Animations en angles, dans le JSON | Lisibles et modifiables sans logiciel 3D | Captures de mouvement : difficiles à corriger |
 | Machines en formes simples | Quelques lignes par machine, rien à télécharger | Modèles 3D tout faits |
 | Un seul moteur de rendu pour toute l'app | Textures préparées une fois ; les téléphones limitent le nombre de moteurs | Un moteur par écran |
@@ -117,7 +125,9 @@ Inés suivent en plus un portrait de face, traité par `portrait.py`.
 ```mermaid
 stateDiagram-v2
   [*] --> Accueil
-  Accueil --> Programme : choisir
+  Accueil --> Programme : séance du jour
+  Accueil --> Programmes : onglet Muscu
+  Programmes --> Programme : choisir
   Programme --> Exercice : consulter un exercice
   Exercice --> Programme : retour
   Programme --> Serie : démarrer ou reprendre
@@ -163,7 +173,33 @@ flowchart LR
 - **Supprimer une séance** la retire de tous les appareils.
 - Sur téléphone, la vitesse de lecture est masquée pendant la saisie, pour que le bouton reste visible sans défiler.
 
-## 7. Installation et hors ligne
+## 7. Planification
+
+```mermaid
+flowchart LR
+  A[Semaine remplie<br>une première fois] -- enregistrer --> M[(Modèle)]
+  M -- poser --> S[Nouvelle semaine]
+  P[Semaine précédente] -- poser --> S
+  S --> G[Ajuster : glisser,<br>modifier, ajouter]
+  J[Lieu et train<br>du jour] --> G
+  B[Blocs et courses] --> C[Calendrier]
+  G --> C
+  C --> H[Accueil : aujourd'hui,<br>demain, prochaine course]
+```
+
+- **Un modèle est une copie** de la semaine : séances, lieux et trains. Le changer ensuite ne touche pas les semaines déjà posées.
+- **Une semaine vide propose les modèles** et la semaine précédente. S'il y a déjà des séances, l'app demande s'il faut les
+  garder ou les remplacer.
+- **Glisser-déposer** : à la souris, ou après un appui long au doigt, pour que la page continue de défiler normalement. Au
+  clavier, ou pour une autre semaine, la date se change dans la fiche de la séance.
+- **Tout peut s'annuler** pendant 8 secondes : pose d'un modèle, déplacement, suppression.
+- **Durée calculée** quand elle n'est pas saisie : d'après le programme de musculation, ou d'après les étapes si toutes sont en
+  temps. La dernière répétition d'une série n'a pas de récupération.
+- **Lieux** : une séance liée à un lieu affiche une alerte si l'on est ailleurs ce jour-là. Sans lieu, elle se fait n'importe où.
+- **Sports** : une couleur chacun, choisie pour rester distincte en cas de daltonisme, et toujours avec le nom ou l'initiale.
+- Prévu et réalisé restent deux choses séparées : la colonne `statut` attend l'import des activités.
+
+## 8. Installation et hors ligne
 
 ```mermaid
 sequenceDiagram
@@ -185,7 +221,7 @@ sequenceDiagram
 - Une mise à jour recharge la page. Elle attend donc que l'utilisateur soit à l'accueil.
 - La réserve n'existe que dans la version construite (`npm run build`), pas avec `npm run dev`.
 
-## 8. Données et synchronisation
+## 9. Données et synchronisation
 
 L'app lit et écrit toujours sur l'appareil. La base suit, en arrière-plan : aucun écran n'attend le réseau, sauf la première
 connexion.
@@ -207,20 +243,23 @@ sequenceDiagram
 - **Le plus récent l'emporte**, réglage par réglage. Un téléphone resté hors ligne n'écrase pas ce qui a été fait depuis sur
   l'ordinateur. La règle est appliquée sur l'appareil (`fusion.js`) et dans la base (`garder_le_plus_recent`).
 - **Une modification sort de l'attente quand la base l'a reçue**, pas avant. Refaite pendant l'envoi, elle y reste.
-- **Aucun redessin pendant un exercice** : les nouveautés servent à l'écran suivant.
+- **Aucun redessin pendant un exercice ou une saisie** : les nouveautés attendent l'écran suivant ou la fermeture de la fenêtre.
 - **Première connexion** : si la base est vide, les programmes de départ y sont copiés d'un seul bloc. Les réglages de l'app
   d'avant la base sont repris, mais cèdent devant ceux que la base aurait déjà.
 
-### Le journal, à part
+### Les tables ligne à ligne
 
-Le journal grossit avec les années : environ 6 000 séries par an à quatre séances par semaine. Il suit les mêmes règles, avec
-trois différences :
+Le journal, les séances prévues, les jours, les blocs, les courses et les modèles grossissent avec les années : environ 6 000
+séries par an pour le journal seul. `collection.js` leur applique les mêmes règles, ligne par ligne, avec trois différences :
 
 | Point | Choix | Raison |
 | --- | --- | --- |
 | Sur l'appareil | IndexedDB, avec une copie en mémoire | Le stockage simple est limité à quelques mégaoctets |
 | À la lecture | Seulement ce que la base a reçu depuis la dernière fois, par pages | Relire des années à chaque ouverture serait lent |
 | À la suppression | La ligne est marquée, pas effacée | Un appareil resté hors ligne doit apprendre qu'elle a disparu |
+
+Ajouter une table demande une migration et une entrée dans `socle/donnees.js` : l'envoi, la lecture, l'effacement à la
+déconnexion et l'export suivent. Une table en panne n'empêche pas les autres de se synchroniser.
 
 ### Connexion
 
@@ -245,12 +284,13 @@ stateDiagram-v2
 - Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
 - « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
 
-## 9. Contrôles
+## 10. Contrôles
 
 | Contrôle | Commande ou page | Ce qu'il garantit |
 | --- | --- | --- |
 | Synchronisation | `npm test` | Le plus récent l'emporte, rien ne sort de l'attente trop tôt |
 | Progression | `npm test` | Charge proposée, meilleure séance et résumés justes sur des données d'exemple |
+| Planification | `npm test` | Dates, volumes, durées, modèles et déplacements justes sur des données d'exemple |
 | Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
 | Postures | `npm run verifier` | Dos neutre, angles possibles, genoux dans l'axe des pieds, appuis immobiles |
@@ -267,7 +307,7 @@ et la version précédente reste en place.
 Un programme modifié dans la base échappe à `npm run verifier`. La base refuse donc elle-même les valeurs impossibles (séries à
 zéro, répétitions et durée à la fois), et l'app écarte un exercice absent de `exercises.json`.
 
-## 10. Ajouter ou modifier un exercice
+## 11. Ajouter ou modifier un exercice
 
 1. **Changer des séries ou un repos** : tables `prescriptions` et `programmes`, dans Supabase → Table Editor.
    **Changer un texte d'exercice** : `exercices` dans `exercises.json`.
@@ -276,9 +316,10 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 4. **Contrôler** : `node outils/verifier.js nom-de-l-animation`, puis la planche sous les trois vues.
 5. **Relier** : une entrée dans `exercices`, puis, une fois l'app publiée, une ligne dans `prescriptions`.
 
-## 11. Limites connues
+## 12. Limites connues
 
 - Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
+- Le contenu d'une séance se saisit à la main : l'app ne lit pas le plan d'un site d'entraînement.
 - Une charge se note comme l'utilisateur la compte, par haltère ou au total : l'important est de garder la même habitude.
 - Pour départager deux modifications, l'app se fie à l'horloge des appareils.
 - Une séance menée en même temps sur deux appareils garde l'avancée du dernier qui a validé une série.

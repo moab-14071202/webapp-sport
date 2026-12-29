@@ -1,11 +1,12 @@
 # Muscu 3D
 
-Exercices de musculation animés par quatre personnages 3D : Nolan, Maya, Malo et Inés.
+App d'entraînement personnelle : calendrier des séances, courses et blocs, journal de musculation, et exercices animés par quatre
+personnages 3D : Nolan, Maya, Malo et Inés.
 
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm test           # synchronisation, configuration et calculs de progression
+npm test           # synchronisation, configuration, dates, planification et progression
 npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
@@ -17,6 +18,7 @@ L'app demande une base Supabase : voir « Base de données ».
 | --- | --- |
 | Textes et animations des exercices | `public/exercises.json` |
 | Tes programmes (séries, répétitions, repos) | Tables `programmes` et `prescriptions`, dans Supabase → Table Editor |
+| Séances prévues, modèles de semaine, courses, blocs | Dans l'app, onglets Calendrier et Objectifs |
 | Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 
 - [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.

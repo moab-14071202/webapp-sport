@@ -13,7 +13,7 @@ export function afficherProgramme(racine, { donnees, programme, chargement, ouvr
   racine.innerHTML = `
     <main class="page programme">
       <header>
-        <a class="retour" href="#">${ICONES.precedent}Programmes</a>
+        <a class="retour" href="#muscu">${ICONES.precedent}Programmes</a>
         <h1 tabindex="-1">${echapper(programme.nom)}</h1>
         <p class="resume">${resume()}</p>
         ${programme.effort ? `<p>${typo(echapper(`Effort ${programme.effort}`))}</p>` : ''}
