@@ -1,4 +1,5 @@
 import { deconnecter } from './connexion.js';
+import { lireJournal } from './journal.js';
 import { lireReglages } from './reglages.js';
 import { lireReserve } from './reserve.js';
 import { resteAEnvoyer, surSynchro, synchroniser } from './synchro.js';
@@ -15,7 +16,8 @@ export const panneauCompte = () => `
 /** Télécharge toutes les données du compte dans un fichier JSON. */
 function exporter() {
   const { compte, programmes } = lireReserve();
-  const contenu = JSON.stringify({ exporteLe: new Date().toISOString(), compte: compte?.email, programmes, reglages: lireReglages() }, null, 2);
+  const journal = lireJournal().map(({ debut, date, attente, supprime, ...serie }) => ({ seance: new Date(debut).toISOString(), ...serie }));
+  const contenu = JSON.stringify({ exporteLe: new Date().toISOString(), compte: compte?.email, programmes, reglages: lireReglages(), journal }, null, 2);
   const lien = document.createElement('a');
   lien.href = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }));
   lien.download = `muscu-3d-${new Date().toLocaleDateString('sv')}.json`; // le suédois écrit AAAA-MM-JJ

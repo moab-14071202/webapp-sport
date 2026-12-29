@@ -6,7 +6,7 @@ Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de
 ## 1. But et contraintes
 
 Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
-accompagner la séance : séries, maintiens, repos.
+accompagner la séance (séries, maintiens, repos) et garder les charges dans un journal pour suivre la progression.
 
 | Contrainte | Réponse |
 | --- | --- |
@@ -44,14 +44,14 @@ flowchart LR
 | Dossier | Rôle |
 | --- | --- |
 | `src/main.js` | Démarrage : connexion, premier chargement, ouverture du module |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, synchronisation, réglages, hors ligne, style |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, journal, synchronisation, réglages, hors ligne, style |
 | `src/modules/musculation/` | Le module de musculation ; les suivants auront chacun leur dossier |
 | `… /index.js` | Lit l'adresse, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
 | `… /scene/` | Lumière, caméra, boucle de rendu, vignettes |
 | `… /mannequin/` | Personnage, poses, lecture des animations, miroir gauche/droite |
 | `… /accessoires/` | Machines et matériel, assemblés à partir de formes simples |
-| `… /services/` | Minuteur, maintiens, son, écran allumé, séance, choix des programmes |
+| `… /services/` | Minuteur, maintiens, son, écran allumé, séance, choix des programmes, calculs de progression |
 | `supabase/migrations/` | Tables et règles d'accès de la base, à exécuter dans l'ordre |
 | `tests/` | Tests automatiques |
 | `outils/` | Contrôles et fabrication ; rien de ce dossier n'est publié |
@@ -138,6 +138,31 @@ stateDiagram-v2
 - L'écran reste allumé pendant la séance, si le navigateur le permet.
 - L'adresse contient l'écran ouvert (`#seance-a/3`) : le bouton retour et le rechargement fonctionnent.
 
+### Journal
+
+```mermaid
+flowchart LR
+  A[Dernière séance<br>du même exercice] --> B[Charge proposée]
+  P[Programme] --> C[Répétitions proposées]
+  B --> S[Série terminée]
+  C --> S
+  E[Effort ressenti,<br>facultatif] --> S
+  S --> J[(Journal)]
+  J --> H[Séances]
+  J --> G[Progression<br>par exercice]
+  J --> A
+```
+
+- **Rien à saisir quand rien ne change** : la charge proposée est celle de la dernière fois, série par série. Si la charge du
+  jour s'en écarte, la série suivante reprend celle qui vient d'être faite. Il ne reste qu'à appuyer sur « Série terminée ».
+- **La dernière fois** se cherche d'abord dans le même programme : 3 × 12 et 4 × 8 ne se font pas à la même charge.
+- **Corriger** : appuyer sur le numéro d'une série déjà faite. La correction est enregistrée aussitôt.
+- **Maintiens** : notés tout seuls, une fois la série tenue de chaque côté.
+- **Progression** : la charge la plus lourde de chaque séance. Sans charge, le total de la séance en secondes, en mètres ou en
+  répétitions. La courbe place les séances à leur date : une pause se voit.
+- **Supprimer une séance** la retire de tous les appareils.
+- Sur téléphone, la vitesse de lecture est masquée pendant la saisie, pour que le bouton reste visible sans défiler.
+
 ## 7. Installation et hors ligne
 
 ```mermaid
@@ -186,6 +211,17 @@ sequenceDiagram
 - **Première connexion** : si la base est vide, les programmes de départ y sont copiés d'un seul bloc. Les réglages de l'app
   d'avant la base sont repris, mais cèdent devant ceux que la base aurait déjà.
 
+### Le journal, à part
+
+Le journal grossit avec les années : environ 6 000 séries par an à quatre séances par semaine. Il suit les mêmes règles, avec
+trois différences :
+
+| Point | Choix | Raison |
+| --- | --- | --- |
+| Sur l'appareil | IndexedDB, avec une copie en mémoire | Le stockage simple est limité à quelques mégaoctets |
+| À la lecture | Seulement ce que la base a reçu depuis la dernière fois, par pages | Relire des années à chaque ouverture serait lent |
+| À la suppression | La ligne est marquée, pas effacée | Un appareil resté hors ligne doit apprendre qu'elle a disparu |
+
 ### Connexion
 
 ```mermaid
@@ -198,7 +234,7 @@ stateDiagram-v2
 ```
 
 - Une session fermée par la base ne coupe jamais une séance : la connexion est redemandée à l'accueil, sans perte.
-- Se déconnecter envoie ce qui attend, puis efface l'appareil. S'il reste des modifications, l'app demande confirmation.
+- Se déconnecter envoie ce qui attend, efface l'appareil, puis ferme la session. S'il reste des modifications, l'app demande confirmation.
 - Se connecter avec un autre compte efface d'abord les données du précédent.
 
 ### Protection
@@ -214,6 +250,7 @@ stateDiagram-v2
 | Contrôle | Commande ou page | Ce qu'il garantit |
 | --- | --- | --- |
 | Synchronisation | `npm test` | Le plus récent l'emporte, rien ne sort de l'attente trop tôt |
+| Progression | `npm test` | Charge proposée, meilleure séance et résumés justes sur des données d'exemple |
 | Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
 | Postures | `npm run verifier` | Dos neutre, angles possibles, genoux dans l'axe des pieds, appuis immobiles |
@@ -242,6 +279,7 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 ## 11. Limites connues
 
 - Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
+- Une charge se note comme l'utilisateur la compte, par haltère ou au total : l'important est de garder la même habitude.
 - Pour départager deux modifications, l'app se fie à l'horloge des appareils.
 - Une séance menée en même temps sur deux appareils garde l'avancée du dernier qui a validé une série.
 - Les conseils sont généraux et ne remplacent pas un avis médical ou l'œil d'un coach.

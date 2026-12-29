@@ -5,7 +5,7 @@ Exercices de musculation animés par quatre personnages 3D : Nolan, Maya, Malo e
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm test           # règles de synchronisation et de configuration
+npm test           # synchronisation, configuration et calculs de progression
 npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
@@ -27,7 +27,7 @@ L'app demande une base Supabase : voir « Base de données ».
 À faire une fois, avant la première publication de cette version :
 
 1. Créer un projet sur [supabase.com](https://supabase.com), dans une région européenne.
-2. **SQL Editor** : coller et exécuter `supabase/migrations/20261229000000_socle.sql`.
+2. **SQL Editor** : coller et exécuter chaque fichier de `supabase/migrations/`, un par un, dans l'ordre des noms.
 3. **Authentication → Sign In / Providers** : désactiver « Allow new users to sign up ».
 4. **Authentication → Users → Add user** : créer ton compte, adresse et mot de passe, en cochant « Auto Confirm User ».
 5. **Project Settings → API Keys** : copier l'adresse du projet et la clé **publishable** (`sb_publishable_…`).
@@ -35,6 +35,8 @@ L'app demande une base Supabase : voir « Base de données ».
 6. Sur l'ordinateur : copier `.env.example` en `.env.local` et y mettre ces deux valeurs.
 7. Sur GitHub : Settings → Secrets and variables → Actions → **Variables**, créer `VITE_SUPABASE_URL` et
    `VITE_SUPABASE_CLE_PUBLIQUE`.
+
+Quand une nouvelle version ajoute un fichier dans `supabase/migrations/`, l'exécuter **avant** de publier cette version.
 
 À la première connexion, l'app copie les quatre programmes dans la base et y envoie les réglages déjà présents sur l'appareil.
 Mot de passe oublié : le changer dans Authentication → Users.

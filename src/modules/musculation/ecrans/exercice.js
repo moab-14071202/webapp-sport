@@ -7,9 +7,12 @@ import { dureeRelache, planifier } from '../services/maintiens.js';
 import { lancerMinuteur } from '../services/minuteur.js';
 import { enregistrerReglage } from '../../../socle/reglages.js';
 import { echapper } from '../../../socle/texte.js';
+import { resumer } from '../services/progression.js';
 import { choix, choixRepos, dose, enregistrerRepos, ICONES, lireRepos, marquer, nombre, typo } from './commun.js';
+import { brancherSaisie, formulaireSaisie } from './saisie.js';
 
 const VITESSES = [0.5, 1, 1.5];
+const jourCourt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
 
 /** Durée affichée sous une phase : celle de l'exercice pour les maintiens, que la démonstration abrège. */
 function dureePhase(phase, prescription, derniere) {
@@ -19,9 +22,10 @@ function dureePhase(phase, prescription, derniere) {
 
 /**
  * Écran d'un exercice. `voisin(±1)` ouvre l'exercice précédent ou suivant.
- * `seance` (mode séance) retient les séries faites et enchaîne sur l'exercice suivant.
+ * `seance` (mode séance) retient les séries faites, les note dans le journal et enchaîne sur l'exercice suivant.
+ * `suivi` : l'exercice a déjà un historique à montrer.
  */
-export function afficherExercice(racine, { programme, prescription, exercice, animation, personnage, index, seance, voisin }) {
+export function afficherExercice(racine, { programme, prescription, exercice, animation, personnage, index, seance, suivi, voisin }) {
   let repos = lireRepos(programme);
   let faites = seance?.faites ?? 0;
   let arreterRepos = null;
@@ -74,11 +78,14 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
           <div class="pastilles" role="img"></div>
           <p class="etat" role="status"></p>
           <p class="chrono" role="timer" hidden></p>
+          ${seance && !tenu ? formulaireSaisie(!prescription.distance) : ''}
           <button type="button" class="principal"></button>
           ${prescription.parCote ? `<div class="reglage"><span>Côté</span>${choix('cote', 'Côté', ['G', 'D'].map((c) => [c, nomCote(c)]), cote)}</div>` : ''}
           ${tenu && !seance ? '' : choixRepos(repos)}
+          ${seance?.derniere ? `<p class="derniere">Dernière fois, le ${jourCourt.format(seance.derniere.debut)}\u00a0: ${resumer(seance.derniere.series)}</p>` : ''}
           ${seance ? `<p class="apres">Ensuite\u00a0: ${seance.apres ?? 'fin de la séance'}</p>` : ''}
         </div>
+        ${suivi ? `<a class="progression" href="#journal/${prescription.exercice}">Voir ma progression${ICONES.suivant}</a>` : ''}
         <div class="conseil">
           <h2>Point clé</h2>
           <p>${typo(echapper(prescription.pointCle))}</p>
@@ -108,6 +115,31 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
       });
     },
   });
+
+  // Mode séance : la série à noter, ou `corrigee` quand on revient sur une série déjà faite.
+  let corrigee = null;
+  let affichee = null;
+  const saisie = seance && !tenu && brancherSaisie(racine, () => { if (corrigee) seance.consigner(corrigee, saisie.lire()); });
+
+  function majSaisie() {
+    if (!saisie) return;
+    const serie = corrigee ?? faites + 1;
+    saisie.montrer(serie <= prescription.series);
+    if (serie !== affichee && serie <= prescription.series) saisie.remplir(seance.relire(serie) ?? seance.proposer(serie));
+    affichee = serie;
+  }
+
+  function corriger(serie) {
+    corrigee = serie === corrigee ? null : serie;
+    majSeries();
+  }
+
+  /** Un maintien noté par série, une fois tous ses côtés tenus. */
+  function noterMaintien() {
+    const { numero } = plan[faites - 1];
+    const tenus = plan.slice(0, faites).filter((m) => m.numero === numero).length;
+    if (tenus === (prescription.parCote ? 2 : 1)) seance?.consigner(numero, { duree: prescription.duree });
+  }
 
   function basculerLecture(enLecture = !vue.lecteur.enLecture) {
     if (etape && !enLecture) interrompre();
@@ -175,6 +207,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
         signaler();
         faites += 1;
         seance?.noter(faites, plan[0].cote);
+        noterMaintien();
         if (faites < plan.length) return lancerEtape('avant');
         arreterMaintiens();
         if (seance) return seance.avancer();
@@ -211,8 +244,13 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     const total = prescription.series;
     const pastilles = $('.pastilles');
     pastilles.setAttribute('aria-label', `${n} ${mot}${n > 1 ? 's' : ''} sur ${total}`);
-    pastilles.innerHTML = Array.from({ length: total }, (_, i) =>
-      `<span class="${i < n ? 'faite' : i === n ? 'encours' : ''}">${i + 1}</span>`).join('');
+    pastilles.innerHTML = Array.from({ length: total }, (_, i) => {
+      const classe = i < n ? 'faite' : i === n ? 'encours' : '';
+      return saisie && i < n
+        ? `<button type="button" class="${classe}" data-serie="${i + 1}" aria-pressed="${corrigee === i + 1}" aria-label="Corriger la série ${i + 1}">${i + 1}</button>`
+        : `<span class="${classe}">${i + 1}</span>`;
+    }).join('');
+    if (saisie) pastilles.setAttribute('role', 'group');
   }
 
   const finExercice = seance ? (seance.apres ? 'Exercice suivant' : 'Voir le bilan') : 'Recommencer';
@@ -237,9 +275,13 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     if (tenu && !arreterRepos) return majMaintiens();
     const total = prescription.series;
     majPastilles(faites, tenu ? 'maintien' : 'série');
+    majSaisie();
     chrono.hidden = !arreterRepos;
     fiche.classList.toggle('repos', Boolean(arreterRepos));
-    if (arreterRepos) {
+    if (corrigee) {
+      $('.etat').textContent = `Correction de la série ${corrigee}`;
+      boutonPrincipal.textContent = 'Fin de la correction';
+    } else if (arreterRepos) {
       $('.etat').textContent = faites ? `Repos avant la série ${faites + 1}` : 'Repos avant cet exercice';
       boutonPrincipal.textContent = 'Passer le repos';
     } else if (faites >= total) {
@@ -275,6 +317,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
 
   function surAppuiPrincipal() {
     preparerSon();
+    if (corrigee) return corriger(null);
     if (arreterRepos) return finirRepos();
     if (seance && faites >= (tenu ? plan.length : prescription.series)) return seance.avancer();
     if (tenu) return etape ? interrompre() : demarrerMaintiens();
@@ -283,6 +326,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     } else {
       faites += 1;
       seance?.noter(faites);
+      seance?.consigner(faites, saisie.lire());
       if (faites < prescription.series) return demarrerRepos();
       if (seance) return seance.avancer();
     }
@@ -294,9 +338,11 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     if (!bouton) return;
     // Après un clic à la souris, Espace doit rester le raccourci de pause.
     if (evenement.detail > 0) bouton.blur();
-    const { vue: nomVue, vitesse, repos: duree, cote: nouveauCote, pas } = bouton.dataset;
+    const { vue: nomVue, vitesse, repos: duree, cote: nouveauCote, pas, serie } = bouton.dataset;
     if (pas) {
       voisin(Number(pas));
+    } else if (serie) {
+      corriger(Number(serie));
     } else if (nouveauCote) {
       if (etape) interrompre();
       choisirCote(nouveauCote);
@@ -324,7 +370,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   }
 
   function surTouche(evenement) {
-    if (evenement.metaKey || evenement.ctrlKey || evenement.altKey || evenement.target.tagName === 'SELECT') return;
+    if (evenement.metaKey || evenement.ctrlKey || evenement.altKey || evenement.target.matches('select, input')) return;
     if (evenement.code === 'Space' && !evenement.target.closest?.('button, a')) {
       evenement.preventDefault();
       if (!evenement.repeat) basculerLecture();

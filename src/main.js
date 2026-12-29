@@ -3,6 +3,7 @@ import { ouvrirMusculation } from './modules/musculation/index.js';
 import { baseConfiguree, sessionGardee, surSessionFermee } from './socle/connexion.js';
 import { afficherConnexion } from './socle/ecran-connexion.js';
 import { preparerHorsLigne, signalerAccueil } from './socle/horsligne.js';
+import { ouvrirJournal } from './socle/journal.js';
 import { lireReserve } from './socle/reserve.js';
 import { lancerSynchro, surSynchro, synchroniser } from './socle/synchro.js';
 
@@ -34,6 +35,7 @@ async function demarrer() {
     racine.innerHTML = '<p class="panne">La base de données n’est pas configurée. Voir la partie « Base de données » de README.md.</p>';
     return;
   }
+  await ouvrirJournal();
   if (!sessionGardee()) {
     signalerAccueil(true); // une nouvelle version peut s'appliquer ici aussi
     preparerHorsLigne();

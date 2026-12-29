@@ -1,12 +1,15 @@
 import { signalerAccueil } from '../../socle/horsligne.js';
+import { lireJournal, lireSerie, noterSerie } from '../../socle/journal.js';
 import { lireReglages } from '../../socle/reglages.js';
 import { lireReserve } from '../../socle/reserve.js';
 import { afficherAccueil } from './ecrans/accueil.js';
 import { afficherExercice } from './ecrans/exercice.js';
 import { afficherFin } from './ecrans/fin.js';
+import { afficherJournal, afficherProgression } from './ecrans/journal.js';
 import { afficherProgramme } from './ecrans/programme.js';
 import { chargerPersonnage, PERSONNAGES } from './mannequin/personnage.js';
 import { programmesUtilisables } from './services/programmes.js';
+import { chargeProposee, derniereFois } from './services/progression.js';
 import { enregistrerSeance, estFini, lireSeance } from './services/seance.js';
 
 /** Personnage choisi lors de la dernière visite, Maya la première fois. */
@@ -24,7 +27,7 @@ export async function ouvrirMusculation(racine) {
   let donnees = null;
   let nettoyer = null;
   let demande = 0;
-  let modifiable = false; // vrai sur l'accueil et sur un programme, qu'on peut redessiner sans gêner
+  let modifiable = false; // vrai hors d'un exercice : écrans qu'on peut redessiner sans gêner
   let enActualisation = false;
   let auPassage = null; // à faire au prochain accueil
 
@@ -44,7 +47,7 @@ export async function ouvrirMusculation(racine) {
     document.title = titre ? `${titre} · Muscu 3D` : 'Muscu 3D';
     if (location.hash.slice(1) !== adresse) history.replaceState(null, '', `#${adresse}`);
     nettoyer = afficher(personnage);
-    modifiable = !adresse.includes('/');
+    modifiable = !adresse.includes('/') || adresse.startsWith('journal/');
     if (!adresse) auPassage?.();
     signalerAccueil(!adresse);
     if (enActualisation) return;
@@ -73,6 +76,7 @@ export async function ouvrirMusculation(racine) {
       personnage,
       index,
       seance,
+      suivi: !seance && lireJournal().some((s) => s.exercice === prescription.exercice),
       voisin: seance ? (pas) => seance.aller(index + pas) : (pas) => ouvrirExercice(programme, index + pas),
     }), personnageActuel());
   }
@@ -97,6 +101,10 @@ export async function ouvrirMusculation(racine) {
       return i < 0 ? n : i;
     };
     const apres = programme.exercices[suivant()];
+    const { exercice, repetitions, distance = null } = programme.exercices[index];
+    const { debut } = etat;
+    const repere = (serie) => ({ debut, position: index + 1, serie });
+    const derniere = derniereFois(lireJournal(), { exercice, programme: programme.id, debut });
     return ouvrirExercice(programme, index, {
       repos,
       faites: etat.faites[index],
@@ -107,15 +115,30 @@ export async function ouvrirMusculation(racine) {
         const e = lireSeance(programme) ?? etat;
         enregistrerSeance(programme, { ...e, faites: e.faites.map((f, k) => (k === index ? faites : f)), cotes: { ...e.cotes, [index]: cote } });
       },
+      derniere,
+      /** Série déjà notée, ou undefined. */
+      relire: (serie) => lireSerie(repere(serie)),
+      /** Valeurs à proposer pour une série : la charge de la dernière fois, les répétitions prévues. */
+      proposer(serie) {
+        const duJour = lireJournal().filter((s) => s.debut === debut && s.position === index + 1);
+        return { charge: chargeProposee(serie, duJour, derniere), repetitions, effort: null };
+      },
+      /** Note une série dans le journal. */
+      consigner: (serie, valeurs) => noterSerie({ ...repere(serie), programme: programme.id, exercice, distance, ...valeurs }),
       aller,
       /** Exercice suivant à faire, précédé d'un repos, ou bilan. */
       avancer: () => aller(suivant(), true),
     });
   }
 
-  /** Adresses : # (accueil), #seance-a (programme), #seance-a/3 (exercice), #seance-a/seance (mode séance). */
+  const ouvrirJournal = (exercice) => (exercice
+    ? montrer(donnees.exercices[exercice]?.nom ?? 'Progression', `journal/${encodeURIComponent(exercice)}`, () => afficherProgression(racine, { donnees, exercice }))
+    : montrer('Journal', 'journal', () => afficherJournal(racine, { donnees })));
+
+  /** Adresses : # (accueil), #seance-a (programme), #seance-a/3 (exercice), #seance-a/seance (mode séance), #journal, #journal/presse. */
   function ouvrirAdresse() {
     const [id, partie] = location.hash.slice(1).split('/');
+    if (id === 'journal') return ouvrirJournal(partie && decodeURIComponent(partie));
     const programme = donnees.programmes.find((p) => p.id === id);
     if (!programme) return accueil();
     if (partie === 'seance') return ouvrirSeance(programme);

@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { viderJournal } from './journal.js';
 import { ecrireReserve, lireReserve, viderReserve } from './reserve.js';
 
 const URL_BASE = import.meta.env.VITE_SUPABASE_URL;
@@ -30,15 +31,20 @@ export async function connecter(email, motDePasse) {
     return `Connexion refusée : ${error.message}`;
   }
   const { compte } = lireReserve();
-  if (compte && compte.id !== data.user.id) viderReserve(); // les données d'un compte ne passent pas à un autre
+  if (compte?.id !== data.user.id) { // les données d'un compte ne passent pas à un autre
+    if (compte) viderReserve(); // sans compte, ce sont les réglages d'avant la base, à reprendre
+    await viderJournal();
+  }
   ecrireReserve({ compte: { id: data.user.id, email: data.user.email } });
   return null;
 }
 
 /** Ferme la session et efface les données de l'appareil. */
 export async function deconnecter() {
-  await base.auth.signOut({ scope: 'local' });
+  // Les données d'abord : fermer la session peut recharger la page aussitôt.
   viderReserve();
+  await viderJournal();
+  await base.auth.signOut({ scope: 'local' });
 }
 
 /** Session fermée par la base ou dans un autre onglet. */

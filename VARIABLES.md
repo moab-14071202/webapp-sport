@@ -175,12 +175,13 @@ articulation.
 
 ## 2. Base de données
 
-Tables créées par `supabase/migrations/20261229000000_socle.sql`.
+Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, puis `…_journal_muscu.sql`.
 
 ```mermaid
 erDiagram
   COMPTE ||--o{ programmes : "user_id"
   COMPTE ||--o{ reglages : "user_id"
+  COMPTE ||--o{ journal_muscu : "user_id"
   programmes ||--o{ prescriptions : "user_id, programme"
   programmes {
     uuid user_id PK
@@ -211,6 +212,22 @@ erDiagram
     jsonb valeur
     timestamptz modifie_le
   }
+  journal_muscu {
+    uuid user_id PK
+    timestamptz debut PK
+    smallint position PK
+    smallint serie PK
+    text programme
+    text exercice
+    smallint repetitions
+    numeric charge
+    smallint effort
+    smallint duree
+    smallint distance
+    boolean supprime
+    timestamptz modifie_le
+    timestamptz recu_le
+  }
 ```
 
 | Colonne | Sens, quand elle diffère de la partie 1 |
@@ -221,10 +238,30 @@ erDiagram
 | `valeur` | Valeur du réglage ; `null` : effacé |
 | `modifie_le` | Heure de la modification, donnée par l'appareil |
 
+### Journal de musculation
+
+Une ligne par série réalisée. `programme` et `exercice` sont des identifiants gardés tels quels : l'historique survit à un
+programme modifié ou supprimé.
+
+| Colonne | Sens |
+| --- | --- |
+| `debut` | Début de la séance, qui l'identifie |
+| `position` | Rang de l'exercice dans le programme ce jour-là |
+| `serie` | Numéro de la série, à partir de 1 |
+| `repetitions` | Répétitions faites, par côté s'il y a lieu ; `null` pour un maintien ou un trajet |
+| `charge` | Kilogrammes, à 0,01 près ; `null` : sans charge |
+| `effort` | Effort ressenti, de 1 à 10 ; `null` : non noté |
+| `duree`, `distance` | Secondes tenues par maintien ; mètres par trajet |
+| `supprime` | `true` : séance supprimée, invisible dans l'app |
+| `recu_le` | Heure de réception, donnée par la base ; sert à ne lire que les nouveautés |
+
+### Fonctions
+
 | Fonction | Rôle |
 | --- | --- |
 | `installer_programmes(depart)` | Copie les programmes de départ si le compte n'en a aucun |
-| `garder_le_plus_recent()` | Ignore la mise à jour d'un réglage plus ancienne que celle en place |
+| `garder_le_plus_recent()` | Ignore la mise à jour d'un réglage ou d'une série plus ancienne que celle en place |
+| `dater_reception()` | Remplit `recu_le` à chaque écriture |
 
 ### Configuration
 
@@ -263,6 +300,13 @@ Dans le stockage local du navigateur :
 | `attente` | `true` tant que la base ne l'a pas reçu |
 | `programmes` | Programmes au format de la partie 1 ; `null` avant le premier chargement |
 
+Le journal est dans la base IndexedDB `webapp-sport` du navigateur :
+
+| Rangement | Clé | Contenu |
+| --- | --- | --- |
+| `lignes` | `debut/position/serie` | Colonnes de `journal_muscu`, avec `debut` et `date` en millisecondes, et `attente` |
+| `etat` | `recuJusque` | `recu_le` de la dernière ligne reçue |
+
 ### Réglages
 
 | Clé | Valeur |
@@ -280,7 +324,8 @@ Dans le stockage local du navigateur :
 
 ### Fichier exporté
 
-`muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules).
+`muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules),
+`journal` (une entrée par série ; `seance` : début de la séance).
 
 ## 3. Adresses
 
@@ -290,6 +335,10 @@ Dans le stockage local du navigateur :
 | `#seance-a` | Programme |
 | `#seance-a/3` | Troisième exercice |
 | `#seance-a/seance` | Mode séance ; renvoie au programme si aucune séance n'est en cours |
+| `#journal` | Journal des séances |
+| `#journal/presse` | Progression d'un exercice |
+
+`journal` est donc réservé : un programme ne peut pas porter cet identifiant.
 
 ## 4. Constantes
 
@@ -305,6 +354,12 @@ Chemins depuis `src/modules/musculation/`, ou depuis `src/` pour `socle/`.
 | `CLE`, `ANCIENNE` | `socle/reserve.js` | `webapp-sport.donnees`, `webapp-sport.reglages` | Clés du stockage |
 | `SESSION` | `socle/connexion.js` | `webapp-sport.session` | Clé de la session |
 | `DELAI` | `socle/synchro.js` | 1500 ms | Attente après une modification, avant l'envoi |
+| `PAGE` | `socle/synchro.js` | 500 lignes | Taille d'un échange du journal |
+| `RECOUVREMENT` | `socle/synchro.js` | 60 s | Relu à chaque fois, au cas où deux appareils ont écrit ensemble |
+| `PAS`, `CHARGE_MAX` | `ecrans/saisie.js` | 2,5 et 999 kg | Pas des boutons, charge la plus haute |
+| `PAGE` | `ecrans/journal.js` | 20 séances | Séances montrées à la fois |
+| `HAUTEUR`, `MARGE` | `ecrans/graphique.js` | 240 pixels ; 28, 64, 30, 44 | Taille de la courbe et place des étiquettes |
+| `MESURES` | `services/progression.js` | `charge`, `duree`, `distance`, `repetitions` | Ce que suit la courbe, dans cet ordre de préférence |
 | `VUES` | `scene/scene.js` | 0/14, 90/6, 48/22 | Azimut et élévation de face, de profil et de 3/4 |
 | `COTE` | `scene/vignettes.js` | 288 pixels | Taille des vignettes |
 | `PERSONNAGES` | `mannequin/personnage.js` | 4 noms | Identifiant du fichier et nom affiché |
@@ -360,7 +415,8 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Maintien | `cote`, `numero`, `change`, `avant` | `planifier` |
 | Réserve | `compte`, `reglages`, `programmes` | `lireReserve` |
 | Module | `actualiser()` : redessine hors exercice ; `auRepos(f)` : exécute `f` à l'accueil | `ouvrirMusculation` |
-| `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `aller`, `avancer` | `index.js` |
+| `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `derniere`, `relire`, `proposer`, `consigner`, `aller`, `avancer` | `index.js` |
+| Progression | `nom`, `unite`, `points` (`debut`, `valeur`), `meilleur` | `progression` |
 
 ## 6. Personnages (`.glb`)
 

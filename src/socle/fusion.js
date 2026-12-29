@@ -58,3 +58,19 @@ export const lireProgrammes = (lignes) => [...lignes].sort((a, b) => a.ordre - b
 }));
 
 const sansVide = (objet) => Object.fromEntries(Object.entries(objet).filter(([, v]) => v != null));
+
+// Journal : une ligne par série, repérée par le début de la séance, le rang de l'exercice et la série.
+
+export const cleSerie = ({ debut, position, serie }) => `${debut}/${position}/${serie}`;
+
+export const versBase = ({ debut, date, attente, ...ligne }) =>
+  ({ ...ligne, debut: new Date(debut).toISOString(), modifie_le: new Date(date).toISOString() });
+
+export const depuisBase = ({ user_id, recu_le, debut, modifie_le, ...ligne }) =>
+  ({ ...ligne, debut: Date.parse(debut), date: Date.parse(modifie_le) });
+
+/** Lignes reçues plus récentes que celles de l'appareil (`journal` : Map par clé). */
+export const lignesNouvelles = (journal, recues) => recues.filter((l) => {
+  const locale = journal.get(cleSerie(l));
+  return !locale || l.date > locale.date;
+});

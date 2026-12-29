@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { confirmer, lignesEnAttente, lireProgrammes, modifier, recevoir, reprendreAnciens } from '../src/socle/fusion.js';
+import { cleSerie, confirmer, depuisBase, lignesEnAttente, lignesNouvelles, lireProgrammes, modifier, recevoir, reprendreAnciens, versBase } from '../src/socle/fusion.js';
 
 const ligne = (cle, valeur, date) => ({ cle, valeur, modifie_le: new Date(date).toISOString() });
 
@@ -55,4 +55,17 @@ test('les programmes de la base reprennent l’ordre et la forme attendus', () =
     ] },
     { id: 'b', nom: 'B', repos: 60, exercices: [] },
   ]);
+});
+
+test('une série fait l’aller-retour avec la base sans changer', () => {
+  const locale = { debut: 1767000000123, position: 2, serie: 3, programme: 'seance-a', exercice: 'presse', charge: 42.5, supprime: false, date: 1767000100456 };
+  const ligne = versBase({ ...locale, attente: true });
+  assert.equal('attente' in ligne, false);
+  assert.deepEqual(depuisBase({ ...ligne, user_id: 'x', recu_le: 'y' }), locale);
+});
+
+test('le journal ne prend que les lignes plus récentes', () => {
+  const l = (s, date) => ({ debut: 1, position: 1, serie: s, date });
+  const journal = new Map([l(1, 10), l(2, 10)].map((x) => [cleSerie(x), x]));
+  assert.deepEqual(lignesNouvelles(journal, [l(1, 5), l(2, 20), l(3, 1)]).map((x) => x.serie), [2, 3]);
 });

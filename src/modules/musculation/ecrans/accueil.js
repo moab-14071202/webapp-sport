@@ -3,7 +3,7 @@ import { brancherCompte, panneauCompte } from '../../../socle/compte.js';
 import { reserveComplete } from '../../../socle/horsligne.js';
 import { echapper } from '../../../socle/texte.js';
 import { lireSeance } from '../services/seance.js';
-import { dureeEstimee, typo } from './commun.js';
+import { dureeEstimee, ICONES, typo } from './commun.js';
 
 /** Accueil : les programmes. */
 export function afficherAccueil(racine, { donnees, chargement }) {
@@ -29,6 +29,7 @@ export function afficherAccueil(racine, { donnees, chargement }) {
         </a></li>`;
       }).join('')}
       </ul>
+      <a class="vers-journal" href="#journal"><span class="texte"><b>Journal</b><span>Tes séances et ta progression</span></span>${ICONES.suivant}</a>
       <p class="reserve" hidden>Tout est enregistré sur cet appareil\u00a0: l’app marche sans réseau.</p>
       ${panneauCompte()}
     </main>`;
