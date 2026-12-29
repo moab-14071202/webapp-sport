@@ -4,8 +4,9 @@ import { lireNombre } from './champs.js';
 import { jourLong } from './dates.js';
 import { montrerAvis, ouvrirDialogue } from './dialogue.js';
 import { activites, ravitaillements, seancesPrevues } from './donnees.js';
-import { objectifGlucides, situer } from './glucides.js';
-import { ICONES } from './icones.js';
+import { rangee } from './dessin.js';
+import { ecrireObjectif, objectifGlucides, situer } from './glucides.js';
+import { icone, ICONES } from './icones.js';
 import { editerProduit, mesProduits } from './produit.js';
 import { ecrireDuree, nomSport } from './sports.js';
 import { echapper } from './texte.js';
@@ -58,28 +59,19 @@ export function ecrireGlucides({ note, total, parHeure: heure, place }) {
   ].filter(Boolean).join(', ');
 }
 
-const etiquette = (seance) => {
-  const g = seance && lireGlucides(seance);
-  return g?.note ? `${g.total}\u00a0g de glucides` : 'Ajouter les glucides';
-};
-
-/** Bouton d'une carte ; vide si la séance n'existe plus. */
-export function boutonGlucides(cle) {
+/**
+ * Ligne qui ouvre la saisie des glucides d'une séance faite ; vide si la séance n'existe plus.
+ * `titre` : pour la nommer hors de sa page.
+ */
+export function rangeeGlucides(cle, titre = 'Glucides pendant la séance') {
   const seance = decrireSeance(cle);
-  return seance ? `<button type="button" class="ouvrir" data-glucides="${echapper(cle)}">${etiquette(seance)}${ICONES.suivant}</button>` : '';
-}
-
-/** Le même, dans une fenêtre déjà ouverte : à brancher avec `brancherGlucides`. */
-export const ligneGlucides = (cle) => `
-  <button type="button" class="vers-activite" data-glucides="${echapper(cle)}"><span class="texte"><b>Pendant la séance</b><span>${etiquette(decrireSeance(cle))}</span></span>${ICONES.suivant}</button>`;
-
-export function brancherGlucides(formulaire) {
-  for (const bouton of formulaire.querySelectorAll('[data-glucides]')) {
-    bouton.addEventListener('click', async () => {
-      await editerGlucides(bouton.dataset.glucides);
-      bouton.querySelector('.texte span').textContent = etiquette(decrireSeance(bouton.dataset.glucides));
-    });
-  }
+  if (!seance) return '';
+  const g = lireGlucides(seance);
+  return rangee({
+    tete: icone('glucides'), titre, attributs: `data-glucides="${echapper(cle)}"`,
+    detail: g.note ? ecrireGlucides(g) : g.objectif ? `Objectif\u00a0: ${ecrireObjectif(g.objectif)}` : 'Rien de noté',
+    droite: g.note ? ICONES.suivant : ICONES.plus,
+  });
 }
 
 /** Ce qu'une touche peut ajouter : aliments déjà pris à l'effort avec leur dernière quantité, puis produits. */
@@ -111,7 +103,7 @@ export async function editerGlucides(cle) {
       <div class="touches" role="group" aria-label="Ajouter un produit"></div>
       <fieldset class="reponses"><legend>Ton ventre (facultatif)</legend>${Object.entries(VENTRES).map(([v, nom]) => `
         <label><input type="radio" name="ventre" value="${v}"${note?.ventre === v ? ' checked' : ''}><span>${nom}</span></label>`).join('')}</fieldset>`,
-    pied: `${note ? '<button class="secondaire danger" value="supprimer" formnovalidate>Effacer</button>' : ''}<button class="principal" value="enregistrer">Enregistrer</button>`,
+    pied: `${note ? '<button class="lien danger" value="supprimer" formnovalidate>Effacer</button>' : ''}<button class="principal" value="enregistrer">Enregistrer</button>`,
     brancher(f) {
       const champ = f.elements.grammes;
       let proposees = [];

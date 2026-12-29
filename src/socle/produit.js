@@ -28,7 +28,7 @@ export async function editerProduit(produit, nom = '') {
         <label>${titre}<input name="${cle}" inputmode="decimal" autocomplete="off"${cle === 'glucides' ? ' required' : ' placeholder="Facultatif"'} value="${p[cle] === null || p[cle] === undefined ? '' : nombre(Number(p[cle]))}"></label>`).join('')}
       </div>
       <p class="aide">Recopie l’étiquette. Tu ne le feras qu’une fois.${produit ? ' Les repas déjà notés ne changent pas.' : ''}</p>`,
-    pied: `${produit ? '<button class="secondaire danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${produit ? 'Enregistrer' : 'Ajouter'}</button>`,
+    pied: `${produit ? '<button class="lien danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${produit ? 'Enregistrer' : 'Ajouter'}</button>`,
     brancher(f) {
       const verifier = () => {
         for (const [cle, , limite] of VALEURS) {

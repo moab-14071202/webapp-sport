@@ -21,9 +21,10 @@ L'app demande une base Supabase : voir « Base de données ».
 | Séances prévues, modèles de semaine, courses, blocs | Dans l'app, onglets Calendrier et Objectifs |
 | Séance liée à une activité, effort, note, statut | Dans l'app, en ouvrant l'activité ou la séance |
 | Tests de forme : FTP, CSS, 10 km | Dans l'app, onglet Analyse |
-| Douleur, poids | Dans l'app, à l'accueil |
-| Repas, produits, repères de glucides | Dans l'app, page Nutrition ouverte depuis l'accueil |
-| Glucides d'une séance | Dans l'app, bouton de chaque séance faite |
+| Douleur, poids | Dans l'app, à l'accueil et dans Santé |
+| Couleurs, clair ou sombre | Dans l'app, « Compte et réglages » ; les teintes sont dans `src/socle/style/couleurs.css` |
+| Repas, produits, repères de glucides | Dans l'app, page Nutrition |
+| Glucides d'une séance | Dans l'app, page de chaque séance faite |
 | Table des aliments | `python3 outils/aliments.py`, avec le fichier Excel de l'Anses |
 | Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 
@@ -88,7 +89,7 @@ Quand la clé expire, l'accueil de l'app le dit : en créer une autre et remplac
 2. **Authentication → OAuth Server** : activer le serveur et « Dynamic client registration », Authorization Path `/oauth/consent`.
 3. **Authentication → Sign In / Providers → Email** : activer la demande du mot de passe actuel pour en changer.
 
-Puis, dans l'app : accueil, « Mes assistants », copier l'adresse, et la coller dans l'IA comme connecteur personnalisé. Sans
+Puis, dans l'app : « Compte et réglages », « Mes assistants », copier l'adresse, et la coller dans l'IA comme connecteur personnalisé. Sans
 l'intégration GitHub, publier la fonction : `npx supabase functions deploy assistant --project-ref <référence du projet>`.
 
 Pour accepter une autre IA, ajouter l'adresse de son site dans `src/modules/assistants/services/adresses.js`.
@@ -119,6 +120,12 @@ Avec le serveur local lancé :
 
 - `/outils/planche.html?animation=pont-fessier&personnage=maya` : captures sous plusieurs angles ;
 - `/outils/portrait.html` : personnages debout et visages.
+
+## Polices et icônes
+
+Les titres sont en Archivo et les textes en Figtree, deux polices libres (licence SIL OFL, `src/socle/polices/LICENCES.txt`)
+servies par l'app elle-même : aucune demande ne part vers un autre site. Les icônes viennent de Tabler Icons (licence MIT,
+`src/socle/icones-licence.txt`).
 
 ## Personnages
 

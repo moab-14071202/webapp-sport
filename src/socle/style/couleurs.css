@@ -1,0 +1,58 @@
+/* Toutes les teintes de l'app. `light-dark(claire, sombre)` choisit selon le mode, voir socle/apparence.js. */
+:root {
+  color-scheme: light dark;
+  /* Sports : la couleur est toujours accompagnée d'une icône ou d'un nom. */
+  --muscu: light-dark(#4b5a55, #8b9a95); --repos: light-dark(#9aa5a0, #5f6d68); --autre: light-dark(#7d8883, #7b8883);
+  /* États : ils ne servent qu'à prévenir. */
+  --prudence: light-dark(#a85a00, #f0ab55); --arret: light-dark(#b92c2c, #f58d84);
+  /* Décor des personnages, le même dans toutes les ambiances */
+  --scene-haut: light-dark(#e9ecea, #1d2624); --scene-bas: light-dark(#d3dad7, #2c3835);
+}
+:root[data-mode='clair'] { color-scheme: light; }
+:root[data-mode='sombre'] { color-scheme: dark; }
+
+/*
+ * Ambiances. fond, carte, creux : les surfaces ; encre, doux : les textes ; trait : les filets.
+ * marque : le bandeau, avec ses textes (sur-marque, doux-marque) et ses voiles ; bouton, lien : ce qui s'actionne ;
+ * present : aujourd'hui et ce qui est en cours.
+ */
+:root,
+[data-ambiance='machine'] {
+  --fond: light-dark(#f8f7f3, #0e1312); --carte: light-dark(#ffffff, #171e1c); --creux: light-dark(#eeede6, #1e2725); --encre: light-dark(#14201c, #eef2ef); --doux: light-dark(#59655f, #a0aea8); --trait: light-dark(#e2e1d9, #29332f);
+  --marque: light-dark(#0d4a3d, #113f35); --sur-marque: #f2faf6; --doux-marque: #a9cdc2; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#0b5f4d, #7fd3bd); --bouton: light-dark(#0d4a3d, #8fdcc7); --sur-bouton: light-dark(#ffffff, #0a201a);
+  --present: #ff9467; --sur-present: #2b1206; --present-texte: light-dark(#b0451a, #ffab86);
+}
+[data-ambiance='encre'] {
+  --fond: light-dark(#f7f7f5, #0c0d0e); --carte: light-dark(#ffffff, #17191a); --creux: light-dark(#ebebe8, #222526); --encre: light-dark(#151617, #f2f2f0); --doux: light-dark(#5d6163, #a4a8aa); --trait: light-dark(#dfdfdc, #2c3031);
+  --marque: light-dark(#17191b, #1c1f21); --sur-marque: #ffffff; --doux-marque: #b6babc; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#151617, #f2f2f0); --bouton: light-dark(#17191b, #f2f2f0); --sur-bouton: light-dark(#ffffff, #121314);
+  --present: #ff6840; --sur-present: #260b03; --present-texte: light-dark(#b33a12, #ff9a7a);
+}
+[data-ambiance='nuit'] {
+  --fond: light-dark(#f6f8fb, #0a101d); --carte: light-dark(#ffffff, #141c2d); --creux: light-dark(#e8edf4, #1c263a); --encre: light-dark(#121a2b, #eaf0fa); --doux: light-dark(#556074, #9dabc2); --trait: light-dark(#dde3ec, #273349);
+  --marque: light-dark(#152c59, #162d59); --sur-marque: #f3f7ff; --doux-marque: #b1c6ea; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#1d4fa3, #9dc0ff); --bouton: light-dark(#152c59, #b5cfff); --sur-bouton: light-dark(#ffffff, #0d1c38);
+  --present: #6fdcb8; --sur-present: #06291d; --present-texte: light-dark(#0c7355, #7fe3c2);
+}
+[data-ambiance='prune'] {
+  --fond: light-dark(#fbf8f6, #130e13); --carte: light-dark(#ffffff, #1f1820); --creux: light-dark(#f2ebe9, #2a212b); --encre: light-dark(#231623, #f6eef2); --doux: light-dark(#6a5a66, #b5a4b0); --trait: light-dark(#e8dfdd, #382c38);
+  --marque: light-dark(#4b1f45, #45203f); --sur-marque: #fff6f8; --doux-marque: #dfbacd; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#7a2f6d, #e9abd3); --bouton: light-dark(#4b1f45, #f0c3dd); --sur-bouton: light-dark(#ffffff, #2e122a);
+  --present: #f7bf5e; --sur-present: #2c1b02; --present-texte: light-dark(#8a5407, #f9cb7c);
+}
+[data-ambiance='ciel'] {
+  --fond: light-dark(#fbfcfd, #0d1216); --carte: light-dark(#ffffff, #171e24); --creux: light-dark(#ecf1f5, #202a32); --encre: light-dark(#10202d, #ecf2f6); --doux: light-dark(#526371, #9db0be); --trait: light-dark(#dee6ec, #2a353e);
+  --marque: light-dark(#cde4f5, #1a3b54); --sur-marque: light-dark(#10283a, #eef6fc); --doux-marque: light-dark(#3a586d, #a9c8de); --voile: light-dark(rgb(16 50 80 / 0.12), rgb(255 255 255 / 0.15)); --lien: light-dark(#0b5fa5, #8cc6f2); --bouton: light-dark(#0b5a9c, #9fd2f7); --sur-bouton: light-dark(#ffffff, #0a2235);
+  --present: #ffcf4a; --sur-present: #2b2000; --present-texte: light-dark(#7d5800, #ffd76e);
+}
+
+/* Couleurs des sports : deux jeux distincts pour les principaux daltonismes */
+:root,
+[data-couleurs-sports='rose'] { --natation: light-dark(#1f7fd1, #3f8fe0); --velo: light-dark(#c98500, #c48c00); --course: light-dark(#d6407a, #d95585); }
+[data-couleurs-sports='vert'] { --natation: light-dark(#1f7fd1, #3f8fe0); --velo: light-dark(#d9661b, #d9702e); --course: light-dark(#0f8f72, #1f9c7f); }
+
+/* --s : couleur du sport de l'élément */
+[data-sport='natation'] { --s: var(--natation); }
+[data-sport='velo'] { --s: var(--velo); }
+[data-sport='course'] { --s: var(--course); }
+[data-sport='muscu'] { --s: var(--muscu); }
+[data-sport='repos'] { --s: var(--repos); }
+[data-sport='autre'] { --s: var(--autre); }
+[data-sport='tous'] { --s: var(--lien); }

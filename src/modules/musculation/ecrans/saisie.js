@@ -1,7 +1,8 @@
-import { nombre } from './commun.js';
+import { choixEffort, icone, nombre } from './commun.js';
 
 const PAS = 2.5; // kg
 const CHARGE_MAX = 999;
+const REPETITIONS_MAX = 999;
 
 /** Nombre écrit à la française, ou null. */
 export function lireNombre(texte, max, decimales) {
@@ -10,47 +11,61 @@ export function lireNombre(texte, max, decimales) {
   return Math.min(max, Number(n.toFixed(decimales)));
 }
 
+const compteur = (id, nom, mode, pas) => `
+  <div class="compteur"><button type="button" data-ajout="${-pas}" data-champ="${id}" aria-label="${nom}\u00a0: ${nombre(pas)} de moins">${icone('moins')}</button>
+    <label><input id="saisie-${id}" class="chiffre" inputmode="${mode}" autocomplete="off" placeholder="0" /><span>${nom}</span></label>
+    <button type="button" data-ajout="${pas}" data-champ="${id}" aria-label="${nom}\u00a0: ${nombre(pas)} de plus">${icone('plus')}</button></div>`;
+
 export const formulaireSaisie = (avecRepetitions) => `
-  <div class="saisie${avecRepetitions ? '' : ' sans-repetitions'}" role="group" aria-label="Série à noter">
-    <div><label for="saisie-charge">Charge (kg)</label>
-      <span class="pas">
-        <button type="button" data-ajout="-1" aria-label="Moins ${nombre(PAS)} kg">−</button>
-        <input id="saisie-charge" inputmode="decimal" autocomplete="off" placeholder="0" />
-        <button type="button" data-ajout="1" aria-label="Plus ${nombre(PAS)} kg">+</button>
-      </span></div>
-    ${avecRepetitions ? '<div><label for="saisie-repetitions">Répét.</label><input id="saisie-repetitions" inputmode="numeric" autocomplete="off" /></div>' : ''}
-    <div><label for="saisie-effort">Effort</label>
-      <select id="saisie-effort"><option value="">?</option>${Array.from({ length: 10 }, (_, i) => `<option>${i + 1}</option>`).join('')}</select></div>
+  <div class="saisie${avecRepetitions ? '' : ' seule'}" role="group" aria-label="Série à noter">
+    ${compteur('charge', 'kg', 'decimal', PAS)}${avecRepetitions ? compteur('repetitions', 'répétitions', 'numeric', 1) : ''}
+    <div class="correction" hidden></div>
   </div>`;
 
-/** Champs d'une série : charge, répétitions, effort. `surChangement` est appelé après chaque modification. */
+/** Champs d'une série : charge, répétitions, et son effort pendant une correction. `surChangement` est appelé après chaque modification. */
 export function brancherSaisie(racine, surChangement) {
   const bloc = racine.querySelector('.saisie');
   const charge = bloc.querySelector('#saisie-charge');
   const repetitions = bloc.querySelector('#saisie-repetitions');
-  const effort = bloc.querySelector('#saisie-effort');
+  const correction = bloc.querySelector('.correction');
+  let effort = null;
   const ecrire = (champ, n) => { if (champ) champ.value = n === null || n === undefined ? '' : nombre(n); };
   const lire = () => ({
     charge: lireNombre(charge.value, CHARGE_MAX, 2) || null, // 0 kg : sans charge
-    repetitions: repetitions ? lireNombre(repetitions.value, 999, 0) : null,
-    effort: Number(effort.value) || null,
+    repetitions: repetitions ? lireNombre(repetitions.value, REPETITIONS_MAX, 0) : null,
+    effort,
   });
+  const montrerEffort = () => { correction.innerHTML = `<p>Effort, sur 10</p>${choixEffort(effort)}`; };
   const remplir = (serie) => {
     ecrire(charge, serie.charge);
     ecrire(repetitions, serie.repetitions);
-    effort.value = serie.effort ?? '';
+    effort = serie.effort ?? null;
+    montrerEffort();
   };
   bloc.addEventListener('change', () => {
     remplir(lire()); // montre ce qui a été compris
     surChangement();
   });
   bloc.addEventListener('click', ({ target }) => {
-    const sens = Number(target.closest('[data-ajout]')?.dataset.ajout);
-    if (!sens) return;
-    const actuelle = lire().charge ?? 0;
-    ecrire(charge, Math.min(CHARGE_MAX, Math.max(0, actuelle + sens * PAS)) || null);
+    const { ajout, champ } = target.closest('[data-ajout]')?.dataset ?? {};
+    if (!ajout) return;
+    const [zone, maxi] = champ === 'charge' ? [charge, CHARGE_MAX] : [repetitions, REPETITIONS_MAX];
+    ecrire(zone, Math.min(maxi, Math.max(0, (lire()[champ] ?? 0) + Number(ajout))) || null);
     surChangement();
   });
   bloc.addEventListener('focusin', ({ target }) => { if (target.tagName === 'INPUT') target.select(); });
-  return { lire, remplir, montrer: (oui) => { bloc.hidden = !oui; } };
+  return {
+    lire,
+    remplir,
+    /** `avecEffort` : on corrige une série, son effort se corrige aussi. */
+    montrer(oui, avecEffort) {
+      bloc.hidden = !oui;
+      correction.hidden = !avecEffort;
+    },
+    choisirEffort(n) {
+      effort = n;
+      montrerEffort();
+      surChangement();
+    },
+  };
 }

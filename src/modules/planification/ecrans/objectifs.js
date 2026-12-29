@@ -1,9 +1,11 @@
-import { ajouterJours, aujourdhui, dateLongue, ecart } from '../../../socle/dates.js';
+import { ajouterJours, aujourdhui, dateLongue, ecart, jourCourtMois } from '../../../socle/dates.js';
+import { rangee, retourTelephone } from '../../../socle/dessin.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { blocs, courses } from '../../../socle/donnees.js';
 import { champChrono, lireChrono } from '../../../socle/champs.js';
+import { ICONES } from '../../../socle/icones.js';
 import { echapper } from '../../../socle/texte.js';
-import { blocDuJour, ecrireChrono, rebours } from '../services/planning.js';
+import { blocDuJour, ecrireChrono } from '../services/planning.js';
 import { quandModifie } from '../../../socle/suivi.js';
 
 const attribut = (valeur) => echapper(valeur ?? '');
@@ -28,7 +30,7 @@ async function editerCourse(course) {
       ${champChrono('objectif', 'Objectif', c.objectif)}
       <div class="apres-course"${passee ? '' : ' hidden'}>${champChrono('resultat', 'Résultat', c.resultat)}</div>
       <label>Note<textarea name="note" rows="2">${attribut(c.note)}</textarea></label>`,
-    pied: `${course ? '<button class="secondaire danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${course ? 'Enregistrer' : 'Ajouter'}</button>`,
+    pied: `${course ? '<button class="lien danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${course ? 'Enregistrer' : 'Ajouter'}</button>`,
     brancher: (f) => f.elements.jour.addEventListener('change', ({ target }) => {
       f.querySelector('.apres-course').hidden = !target.value || target.value > aujourdhui();
     }),
@@ -63,7 +65,7 @@ async function editerBloc(bloc) {
       </div>
       <p class="aide" role="status"></p>
       <label>Objectif du bloc<textarea name="objectif" rows="2">${attribut(b.objectif)}</textarea></label>`,
-    pied: `${bloc ? '<button class="secondaire danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${bloc ? 'Enregistrer' : 'Ajouter'}</button>`,
+    pied: `${bloc ? '<button class="lien danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${bloc ? 'Enregistrer' : 'Ajouter'}</button>`,
     brancher(f) {
       const { debut: d, fin } = f.elements;
       const verifier = () => {
@@ -90,12 +92,13 @@ const dureeBloc = (jours) => [Math.floor(jours / 7) && pluriel(Math.floor(jours 
 export function afficherObjectifs(racine) {
   const ligneCourse = (c, ce) => {
     const passee = c.jour < ce;
-    const infos = [c.format, c.lieu].filter(Boolean).map(echapper).join(', ');
-    const chronos = [c.objectif && `Objectif ${ecrireChrono(c.objectif)}`, c.resultat && `<b>Résultat ${ecrireChrono(c.resultat)}</b>`].filter(Boolean).join(' · ');
-    return `
-      <li><button type="button" data-course="${c.id}"><span class="texte"><b>${echapper(c.nom)}</b>
-        <span>${dateLongue(c.jour)}${infos ? `, ${infos}` : ''}</span>${chronos ? `<span>${chronos}</span>` : ''}</span>
-        <strong>${passee && !c.resultat ? 'Noter le résultat' : passee ? '' : rebours(ce, c.jour)}</strong></button></li>`;
+    const n = ecart(ce, c.jour);
+    return rangee({
+      titre: echapper(c.nom), attributs: `data-course="${c.id}"`,
+      detail: [dateLongue(c.jour), c.format && echapper(c.format), c.lieu && echapper(c.lieu), !passee && c.objectif && `Objectif ${ecrireChrono(c.objectif)}`].filter(Boolean).join(' · '),
+      droite: !passee ? `<span class="droite"><span class="chiffre">${n || 'Jour J'}</span>${n ? `<span>jour${n > 1 ? 's' : ''}</span>` : ''}</span>`
+        : c.resultat ? `<span class="droite"><span class="chiffre">${ecrireChrono(c.resultat)}</span>${c.objectif ? `<span>visé ${ecrireChrono(c.objectif)}</span>` : ''}</span>` : '<span class="agir">Noter le résultat</span>',
+    });
   };
 
   function dessiner() {
@@ -104,25 +107,26 @@ export function afficherObjectifs(racine) {
     const passees = courses.lire().filter((c) => c.jour < ce).sort((a, b) => b.jour.localeCompare(a.jour));
     const liste = blocs.lire().sort((a, b) => a.debut.localeCompare(b.debut));
     racine.innerHTML = `
-      <main class="page objectifs">
-        <header><h1 tabindex="-1">Objectifs</h1></header>
-        <section>
-          <h2>Courses à venir</h2>
-          ${venir.length ? `<ul class="lignes">${venir.map((c) => ligneCourse(c, ce)).join('')}</ul>` : '<p>Aucune course prévue. Ajoute ta prochaine course pour voir le compte à rebours sur l’accueil.</p>'}
-          <button type="button" class="secondaire" data-nouveau="course">Ajouter une course</button>
+      <main class="page etroite objectifs">
+        ${retourTelephone('#', 'Accueil')}
+        <h1 tabindex="-1">Objectifs</h1>
+        <section class="bloc">
+          <div class="titre"><h2>Courses à venir</h2><button type="button" class="lien" data-nouveau="course">${ICONES.plus}Course</button></div>
+          ${venir.length ? `<div class="rangees">${venir.map((c) => ligneCourse(c, ce)).join('')}</div>` : '<p class="doux">Aucune course prévue. Ajoute la prochaine pour voir le compte à rebours sur l’accueil.</p>'}
         </section>
-        <section>
-          <h2>Blocs d’entraînement</h2>
-          ${liste.length ? `<ul class="lignes">${liste.map((b) => {
+        <section class="bloc">
+          <div class="titre"><h2>Blocs d’entraînement</h2><button type="button" class="lien" data-nouveau="bloc">${ICONES.plus}Bloc</button></div>
+          ${liste.length ? `<div class="rangees blocs">${liste.map((b) => {
             const actuel = blocDuJour([b], ce);
-            return `
-            <li><button type="button" data-bloc="${b.id}"${b.fin < ce ? ' class="passe"' : ''}><span class="texte"><b>${echapper(b.nom)}</b>
-              <span>${dateLongue(b.debut)} au ${dateLongue(b.fin)}, ${dureeBloc(ecart(b.debut, b.fin) + 1)}</span>${b.objectif ? `<span>${echapper(b.objectif)}</span>` : ''}</span>
-              <strong>${actuel ? `Semaine ${actuel.semaine} sur ${actuel.sur}` : ''}</strong></button></li>`;
-          }).join('')}</ul>` : '<p>Découpe ta préparation en blocs, de P1 à P4 par exemple. Le bloc en cours s’affiche dans le calendrier.</p>'}
-          <button type="button" class="secondaire" data-nouveau="bloc">Ajouter un bloc</button>
+            const etat = b.fin < ce ? 'fait' : actuel ? 'ici' : 'reste';
+            return rangee({
+              tete: `<span class="jalon ${etat}"></span>`, titre: echapper(b.nom), attributs: `data-bloc="${b.id}"`,
+              detail: [`${jourCourtMois(b.debut)} au ${jourCourtMois(b.fin)}`, dureeBloc(ecart(b.debut, b.fin) + 1), b.objectif && echapper(b.objectif)].filter(Boolean).join(' · '),
+              droite: actuel ? `<span class="agir present">Semaine ${actuel.semaine} sur ${actuel.sur}</span>` : etat === 'fait' ? ICONES.faite : ICONES.suivant,
+            });
+          }).join('')}</div>` : '<p class="doux">Découpe ta préparation en blocs, de P1 à P4 par exemple. Le bloc en cours s’affiche dans le calendrier.</p>'}
         </section>
-        ${passees.length ? `<section><h2>Courses passées</h2><ul class="lignes">${passees.map((c) => ligneCourse(c, ce)).join('')}</ul></section>` : ''}
+        ${passees.length ? `<section class="bloc"><div class="titre"><h2>Courses passées</h2></div><div class="rangees">${passees.map((c) => ligneCourse(c, ce)).join('')}</div></section>` : ''}
       </main>`;
   }
 

@@ -1,11 +1,10 @@
-// Graphiques d'une période : cadre, lecture d'un point, barres, lignes, points et bandes.
+// Graphiques d'une période : cadre, lecture d'un point, lignes, surfaces, points et bandes.
 import { ecart, jourCourtMois, moisCourt } from './dates.js';
 import { brancherLecture, graduer } from './graphique.js';
 import { nombre } from './texte.js';
 
 const HAUTEUR = 220; // px
-const MARGE = { haut: 10, droite: 8, bas: 26, gauche: 48 };
-const BARRE = 24; // px, largeur la plus grande
+const MARGE = { haut: 10, droite: 50, bas: 26, gauche: 8 }; // les graduations sont à droite, du côté des valeurs récentes
 const ESPACE_MOIS = 44; // px entre deux noms de mois
 
 /** Noms des mois sous l'axe ; pour une période courte, ses deux bouts. */
@@ -25,8 +24,8 @@ function reperes([debut, fin], x) {
 /**
  * Graphique d'une période. Les valeurs du point visé s'écrivent au-dessus : rien ne passe sous le doigt.
  * `periode` : [premier jour, dernier jour] de l'axe ; `points` : [{ jour, … }] ; `valeurs` : ce que l'échelle doit contenir ;
- * `aZero` : l'échelle part de zéro ; `unite` : valeur d'une unité ronde, 60 pour des minutes ; `ecrire` : texte d'une graduation ; `lecture(point)` : contenu au-dessus ;
- * `motif({ x, y, bande })` : dessin des données ; `hauteurDe(point)` : place du repère, absente pour des barres.
+ * `aZero` : l'échelle part de zéro ; `unite` : valeur d'une unité ronde, 60 pour des minutes ; `ecrire` : texte d'une graduation ; `lecture(point, vise)` : contenu au-dessus, `vise` étant faux tant qu'aucun point n'est touché ;
+ * `motif({ x, y })` : dessin des données ; `hauteurDe(point)` : place du repère.
  * Renvoie une fonction d'arrêt.
  */
 export function tracer(boite, { nom, periode, points, valeurs, aZero = false, unite = 1, ecrire = nombre, lecture, motif, hauteurDe }) {
@@ -38,24 +37,21 @@ export function tracer(boite, { nom, periode, points, valeurs, aZero = false, un
   svg.setAttribute('aria-label', `${nom}. Flèches gauche et droite pour lire chaque valeur.`);
   let place = [];
   let choisi = null;
-  let bande = 0;
 
   function dessiner() {
     const largeur = boite.clientWidth;
     if (!largeur) return;
     const etendue = largeur - MARGE.gauche - MARGE.droite;
-    bande = hauteurDe ? 0 : etendue / points.length;
-    const x = (jour) => MARGE.gauche + bande / 2 + (ecart(periode[0], jour) / (ecart(...periode) || 1)) * (etendue - bande);
+    const x = (jour) => MARGE.gauche + (ecart(periode[0], jour) / (ecart(...periode) || 1)) * etendue;
     const y = (v) => HAUTEUR - MARGE.bas - ((v - bas) / (haut - bas)) * (HAUTEUR - MARGE.haut - MARGE.bas);
-    place = points.map((p) => [x(p.jour), hauteurDe && y(hauteurDe(p))]);
+    place = points.map((p) => [x(p.jour), y(hauteurDe(p))]);
     svg.setAttribute('viewBox', `0 0 ${largeur} ${HAUTEUR}`);
     svg.innerHTML = `
-      <rect class="vise-bande" y="${MARGE.haut}" width="${bande}" height="${HAUTEUR - MARGE.haut - MARGE.bas}" visibility="hidden"/>
       ${lignes.map((v) => `<line class="grille" x1="${MARGE.gauche}" x2="${largeur - MARGE.droite}" y1="${y(v)}" y2="${y(v)}"/>
-        <text x="${MARGE.gauche - 8}" y="${y(v) + 4}" text-anchor="end">${ecrire(v)}</text>`).join('')}
+        <text x="${largeur}" y="${y(v) + 4}" text-anchor="end">${ecrire(v)}</text>`).join('')}
       ${reperes(periode, x).map(([jour, texte, ancre]) => `<text x="${x(jour)}" y="${HAUTEUR - 6}" text-anchor="${ancre}">${texte}</text>`).join('')}
       <line class="reticule" y1="${MARGE.haut}" y2="${HAUTEUR - MARGE.bas}" visibility="hidden"/>
-      ${motif({ x, y, bande })}
+      ${motif({ x, y })}
       <circle class="vise" r="6" visibility="hidden"/>`;
     viser(choisi);
   }
@@ -63,15 +59,14 @@ export function tracer(boite, { nom, periode, points, valeurs, aZero = false, un
   function viser(i) {
     choisi = i;
     const [cx, cy] = place[i ?? 0];
-    releve.innerHTML = lecture(points[i ?? points.length - 1]);
+    releve.innerHTML = lecture(points[i ?? points.length - 1], i !== null);
     const montrer = (classe, visible, attributs) => {
       const e = svg.querySelector(classe);
       e.setAttribute('visibility', visible ? 'visible' : 'hidden');
       for (const [cle, valeur] of Object.entries(attributs)) e.setAttribute(cle, valeur);
     };
-    montrer('.vise-bande', i !== null && bande, { x: cx - bande / 2 });
-    montrer('.reticule', i !== null && !bande, { x1: cx, x2: cx });
-    montrer('.vise', i !== null && !bande, { cx, cy: cy ?? 0 });
+    montrer('.reticule', i !== null, { x1: cx, x2: cx });
+    montrer('.vise', i !== null, { cx, cy });
   }
 
   brancherLecture(svg, () => place.map(([cx]) => cx), () => choisi, viser);
@@ -80,23 +75,6 @@ export function tracer(boite, { nom, periode, points, valeurs, aZero = false, un
   taille.observe(boite);
   return () => taille.disconnect();
 }
-
-/** Barres empilées : `parts(point)` donne [[couleur, valeur]…], du bas vers le haut. */
-export const barres = (points, parts) => ({ x, y, bande }) => {
-  const largeur = Math.min(BARRE, Math.max(2, bande - 2));
-  return points.map((p) => {
-    const gauche = x(p.jour) - largeur / 2;
-    const visibles = parts(p).filter(([, valeur]) => valeur);
-    let cumul = 0;
-    return visibles.map(([couleur, valeur], i) => {
-      const pied = y(cumul) - (i ? 2 : 0); // un vide de 2 px sépare deux sports
-      cumul += valeur;
-      const haut = Math.min(y(cumul), pied - 1);
-      const r = i === visibles.length - 1 ? Math.min(4, largeur / 2, pied - haut) : 0;
-      return `<path fill="${couleur}" d="M${gauche} ${pied}V${haut + r}q0 ${-r} ${r} ${-r}h${largeur - 2 * r}q${r} 0 ${r} ${r}V${pied}z"/>`;
-    }).join('');
-  }).join('');
-};
 
 /** Ligne qui s'interrompt là où la valeur manque, et entre deux points séparés d'au moins `rupture` jours. */
 export const ligne = (points, valeurDe, classe = '', rupture = Infinity) => ({ x, y }) => {
@@ -113,6 +91,12 @@ export const ligne = (points, valeurDe, classe = '', rupture = Infinity) => ({ x
   }
   return `<path class="trait ${classe}" d="${trace}"/>`;
 };
+
+/** Surface entre la ligne et l'axe ; l'échelle doit partir de zéro. */
+export const aire = (points, valeurDe) => ({ x, y }) => `<path class="aire" d="M${points.map((p) => `${x(p.jour).toFixed(1)} ${y(valeurDe(p)).toFixed(1)}`).join('L')}L${x(points.at(-1).jour)} ${y(0)}L${x(points[0].jour)} ${y(0)}z"/>`;
+
+/** Repère plein sur la dernière valeur. */
+export const dernier = (points, valeurDe) => ronds(points.slice(-1), valeurDe);
 
 export const ronds = (points, valeurDe, classe = '') => ({ x, y }) => points
   .map((p) => `<circle class="${classe}" cx="${x(p.jour)}" cy="${y(valeurDe(p))}" r="4.5"/>`).join('');

@@ -1,6 +1,11 @@
-import './socle/style.css';
+import './socle/style/couleurs.css';
+import './socle/style/base.css';
+import './socle/style/ecrans.css';
+import './socle/style/fenetres.css';
+import './socle/style/muscu.css';
 import { ouvrirApp } from './app.js';
 import { demandeEnAttente, demanderAccord } from './modules/assistants/ecrans/accord.js';
+import { lancerApparence } from './socle/apparence.js';
 import { baseConfiguree, sessionGardee, surSessionFermee } from './socle/connexion.js';
 import { COLLECTIONS } from './socle/donnees.js';
 import { afficherConnexion } from './socle/ecran-connexion.js';
@@ -10,6 +15,7 @@ import { lireReserve } from './socle/reserve.js';
 import { lancerSynchro, surSynchro, synchroniser } from './socle/synchro.js';
 
 const TITRE = 'Muscu 3D';
+lancerApparence();
 const racine = document.querySelector('#app');
 
 const attendre = () => { racine.innerHTML = '<p class="attente" role="status">Chargement…</p>'; };

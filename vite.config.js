@@ -15,13 +15,13 @@ export default defineConfig(({ command, mode }) => {
           id: './',
           name: 'Muscu 3D',
           short_name: 'Muscu 3D',
-          description: 'Exercices de musculation animés en 3D.',
+          description: 'Entraînement de triathlon et musculation animée en 3D.',
           lang: 'fr',
           start_url: './',
           scope: './',
           display: 'standalone',
-          background_color: '#fbfcfb',
-          theme_color: '#e6ebe9',
+          background_color: '#f8f7f3',
+          theme_color: '#f8f7f3',
           icons: [
             { src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' },
@@ -31,7 +31,7 @@ export default defineConfig(({ command, mode }) => {
         workbox: {
           navigateFallbackDenylist: [/\/oauth\//], // page d'accord des assistants : une adresse à part, à lire sur le réseau
           clientsClaim: true, // dès la première visite, les fichiers viennent de la réserve
-          globPatterns: ['**/*.{html,js,css,json,glb,svg,png}'],
+          globPatterns: ['**/*.{html,js,css,json,glb,svg,png,woff2}'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // un personnage pèse environ 2 Mo
         },
       }),

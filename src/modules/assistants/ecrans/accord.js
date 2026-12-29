@@ -28,7 +28,7 @@ export async function demanderAccord(racine, { titre, demande }) {
 
   const adresse = data && lireAdresse(data.redirect_uri);
   const nom = data && echapper(data.client.name || 'Un assistant');
-  const continuer = '<button type="button" class="secondaire" data-accord="app">Ouvrir l’app</button>';
+  const continuer = '<button type="button" class="second" data-accord="app">Ouvrir l’app</button>';
   racine.innerHTML = `
     <main class="page connexion accord">
       ${error ? `
@@ -42,13 +42,13 @@ export async function demanderAccord(racine, { titre, demande }) {
         <h1 tabindex="-1">Autoriser ${nom}\u00a0?</h1>
         <p>Demande envoyée par <b>${echapper(adresse.nom)}</b>.</p>
         <h2>Il pourra</h2>
-        <ul><li>lire tes séances, tes statistiques, ta santé, ta musculation et ta nutrition</li><li>ajouter, modifier ou supprimer des séances prévues</li></ul>
+        <ul class="puces"><li>lire tes séances, tes statistiques, ta santé, ta musculation et ta nutrition</li><li>ajouter, modifier ou supprimer des séances prévues</li></ul>
         <h2>Il ne pourra pas</h2>
-        <ul><li>toucher à tes activités faites, ni à tes saisies</li><li>voir ton mot de passe</li></ul>
-        <p>N’accepte que si tu viens de lancer cette demande toi-même. Tu pourras couper l’accès à tout moment, en bas de l’accueil.</p>
+        <ul class="puces"><li>toucher à tes activités faites, ni à tes saisies</li><li>voir ton mot de passe</li></ul>
+        <p>N’accepte que si tu viens de lancer cette demande toi-même. Tu pourras couper l’accès à tout moment, dans Compte et réglages.</p>
         <p class="refus" role="alert"></p>
         <button type="button" class="principal" data-accord="accepter">Autoriser</button>
-        <button type="button" class="secondaire" data-accord="refuser">Refuser</button>`}
+        <button type="button" class="second" data-accord="refuser">Refuser</button>`}
     </main>`;
   racine.querySelector('h1').focus({ preventScroll: true });
 

@@ -1,9 +1,10 @@
 import { ajouterJours, aujourdhui, jourCourt, jourLong, majuscule } from '../../../socle/dates.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { activites, journal, seancesPrevues, suivis } from '../../../socle/donnees.js';
-import { ICONES } from '../../../socle/icones.js';
+import { rangee, zones, ZONES_FC, ZONES_PUISSANCE } from '../../../socle/dessin.js';
+import { icone, ICONES } from '../../../socle/icones.js';
 import { echapper } from '../../../socle/texte.js';
-import { brancherGlucides, cleSeance, decrireSeance, ligneGlucides } from '../../../socle/ravitaillement.js';
+import { cleSeance, decrireSeance, rangeeGlucides } from '../../../socle/ravitaillement.js';
 import { ecrireAllure, ecrireDistance, ecrireTemps, ENTRAINEMENT, nomSport, SPORTS } from '../../../socle/sports.js';
 import { trier } from '../services/planning.js';
 import { rapprocher, resumeActivite } from '../services/rapprochement.js';
@@ -35,7 +36,7 @@ export function seancesFaites({ seances } = lireRealise()) {
   ].map(decrireSeance).sort((a, b) => b.jour.localeCompare(a.jour));
 }
 
-/** « ✓ Faite · 52 min · 10,4 km », pour la carte d'une séance ; vide si elle reste à faire. */
+/** « ✓ Faite · 52 min · 10,4 km » ; vide si la séance reste à faire. `avecNom` : sinon l'icône seule. */
 export function ligneStatut(lien, avecNom = true) {
   const statut = STATUTS[lien?.statut];
   if (!statut) return '';
@@ -44,14 +45,10 @@ export function ligneStatut(lien, avecNom = true) {
     ? { ...lien.activites[0], duree: lien.activites.reduce((t, a) => t + a.duree, 0), distance: lien.activites.reduce((t, a) => t + (a.distance ?? 0), 0) }
     : lien.activites[0];
   if (!avecNom) return `<em class="statut ${icone}" title="${nom}">${ICONES[icone]}<span class="cache">${nom}</span></em>`;
-  return `<span class="statut ${icone}">${ICONES[icone]}<strong>${nom}</strong>${total ? ` ${resumeActivite(total)}` : ''}</span>`;
+  return `<span class="statut ${icone}">${ICONES[icone]}<span>${total && statut === STATUTS.faite ? `<span class="cache">${nom}, </span>${resumeActivite(total)}` : [nom, total && resumeActivite(total)].filter(Boolean).join(' · ')}</span></span>`;
 }
 
-/** Carte d'une activité qui n'était pas prévue. */
-export const carteActivite = (a) => `
-  <button type="button" class="carte hors-plan" data-activite="${echapper(a.id)}" style="--sport: var(--${a.sport})">
-    <span class="sport">Non prévue</span><b>${echapper(a.nom ?? nomSport(a.sport))}</b><span>${resumeActivite(a)}</span></button>`;
-
+/** Mesures d'une activité : [[nom, valeur écrite]]. */
 const mesures = (a) => [
   ['Durée', ecrireTemps(a.duree)],
   ['Distance', a.distance && a.sport !== 'muscu' && ecrireDistance(a.distance, a.sport)],
@@ -64,21 +61,54 @@ const mesures = (a) => [
   ['Calories', a.calories && `${a.calories}\u00a0kcal`],
 ].filter(([, valeur]) => valeur);
 
-function tableauTours({ sport, tours }) {
+const COLONNES = (sport) => [
+  ['Temps', (t) => ecrireTemps(t.duree)],
+  ['Distance', (t) => (t.distance ? ecrireDistance(t.distance, sport) : '')],
+  [sport === 'velo' ? 'Vitesse' : 'Allure', (t) => ecrireAllure({ sport, ...t })],
+  ['FC', (t) => t.fc ?? ''],
+  ['Watts', (t) => t.puissance ?? ''],
+];
+
+/** Tours : une barre par tour, d'autant plus longue qu'il est rapide (ou puissant à vélo), puis tous les chiffres. */
+function partieTours({ sport, tours }) {
   if (!tours || tours.length < 2) return '';
-  const colonnes = [
-    ['Temps', (t) => ecrireTemps(t.duree)],
-    ['Distance', (t) => (t.distance ? ecrireDistance(t.distance, sport) : '')],
-    [sport === 'velo' ? 'Vitesse' : 'Allure', (t) => ecrireAllure({ sport, ...t })],
-    ['FC', (t) => t.fc ?? ''],
-    ['Watts', (t) => t.puissance ?? ''],
-  ].filter(([, lire]) => tours.some((t) => lire(t) !== ''));
-  return `<details><summary>${tours.length} tours</summary><div class="defile"><table>
-    <thead><tr><th scope="col">Tour</th>${colonnes.map(([nom]) => `<th scope="col">${nom}</th>`).join('')}</tr></thead>
-    <tbody>${tours.map((t, i) => `<tr${TOURS[t.type] ? ' class="calme"' : ''}><th scope="row">${i + 1}${TOURS[t.type] ? `<span>${TOURS[t.type]}</span>` : ''}</th>${colonnes.map(([, lire]) => `<td>${lire(t)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>`;
+  const enWatts = sport === 'velo' && tours.every((t) => t.puissance);
+  const force = (t) => (enWatts ? t.puissance : t.distance && t.duree ? t.distance / t.duree : null);
+  const forces = tours.map(force);
+  const lisibles = forces.every(Boolean);
+  const [mini, maxi] = [Math.min(...forces), Math.max(...forces)];
+  const longueur = (v) => Math.round(maxi === mini ? 100 : 40 + (v - mini) / (maxi - mini) * 60);
+  const colonnes = COLONNES(sport).filter(([, lire]) => tours.some((t) => lire(t) !== ''));
+  return `
+    <section class="bloc"><div class="titre"><h2>${tours.length} tours</h2>${lisibles ? `<span class="doux">${enWatts ? 'watts' : sport === 'velo' ? 'vitesse' : 'allure'}${tours.some((t) => t.fc) ? ' et bpm' : ''}</span>` : ''}</div>
+      ${lisibles ? `<ol class="tours">${tours.map((t, i) => `<li${TOURS[t.type] ? ' class="calme"' : ''}><span class="doux">${i + 1}</span><span class="rail"><i style="--l:${longueur(forces[i])}%"></i></span><b>${
+    enWatts ? t.puissance : ecrireAllure({ sport, ...t }).replace(/\/.*|\u00a0km.*/, '')}</b><span>${t.fc ?? ''}</span></li>`).join('')}</ol>` : ''}
+      <details><summary>Voir les chiffres</summary><div class="defile"><table>
+        <thead><tr><th scope="col">Tour</th>${colonnes.map(([nom]) => `<th scope="col">${nom}</th>`).join('')}</tr></thead>
+        <tbody>${tours.map((t, i) => `<tr${TOURS[t.type] ? ' class="calme"' : ''}><th scope="row">${i + 1}${TOURS[t.type] ? `<span>${TOURS[t.type]}</span>` : ''}</th>${colonnes.map(([, lire]) => `<td>${lire(t)}</td>`).join('')}</tr>`).join('')}</tbody></table></div></details>
+    </section>`;
 }
 
-/** Fenêtre d'une activité : mesures, tours, séance liée, effort et note. `nommer(seance)` donne le nom d'une séance. */
+const partieZones = (titre, temps, noms) => (temps?.some(Boolean) ? `<section class="bloc"><div class="titre"><h2>${titre}</h2></div>${zones(temps, noms)}</section>` : '');
+
+/** Tout ce que la montre a mesuré : { mesures, tours, zones } prêts à placer dans une page. */
+export const detailActivite = (a) => ({
+  mesures: `<dl class="mesures">${mesures(a).map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>`,
+  tours: partieTours(a),
+  zones: partieZones('Zones cardiaques', a.zones_fc, ZONES_FC) + partieZones('Zones de puissance', a.zones_puissance, ZONES_PUISSANCE),
+});
+
+/** Lignes d'une activité : ses glucides, son effort et sa note, qui se complètent d'une touche. */
+export function lignesActivite(a) {
+  const suivi = suivis.trouver({ activite: a.id });
+  const effort = suivi?.effort ?? a.effort;
+  return rangeeGlucides(a.id) + rangee({
+    tete: icone('charge'), titre: 'Effort et note', attributs: `data-activite="${echapper(a.id)}"`,
+    detail: [effort ? `Effort ${effort} sur 10` : 'Effort à noter', suivi?.note && echapper(suivi.note)].filter(Boolean).join(' · '),
+  });
+}
+
+/** Fenêtre d'une activité : effort, note et séance liée. `nommer(seance)` donne le nom d'une séance. */
 export async function editerActivite(id, nommer) {
   const a = activites.trouver({ id });
   if (!a) return;
@@ -97,16 +127,12 @@ export async function editerActivite(id, nommer) {
     titre: echapper(a.nom ?? nomSport(a.sport)),
     corps: `
       <p class="quand">${nomSport(a.sport)}, ${jourLong(a.jour)} à ${new Date(a.debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>
-      <dl class="mesures">${mesures(a).map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
-      <div class="lies">${ligneGlucides(id)}</div>
-      ${tableauTours(a)}
-      <label>Séance prévue<select name="seance">${option('', automatique)}${option('aucune', 'Aucune : séance en plus')}${proches.map((s) => option(s.id, nomComplet(s))).join('')}</select></label>
       <label>Effort ressenti<select name="effort"><option value="">Non noté</option>${Array.from({ length: 10 }, (_, i) =>
         `<option value="${i + 1}"${effort === i + 1 ? ' selected' : ''}>${i + 1} sur 10</option>`).join('')}</select></label>
       <label>Note<textarea name="note" rows="2" placeholder="Sensations, météo, douleur…">${echapper(suivi.note ?? '')}</textarea></label>
+      <label>Séance prévue<select name="seance">${option('', automatique)}${option('aucune', 'Aucune : séance en plus')}${proches.map((s) => option(s.id, nomComplet(s))).join('')}</select></label>
       <p class="aide">Données ${a.source === 'garmin' ? 'Garmin' : 'saisies à la main'}</p>`,
     pied: '<button class="principal" value="enregistrer">Enregistrer</button>',
-    brancher: brancherGlucides,
   });
   if (!reponse) return;
   const { seance, note } = reponse.champs;

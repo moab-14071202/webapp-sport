@@ -2,23 +2,40 @@ import { echapper, nombre } from '../../../socle/texte.js';
 import { aujourdhui } from '../../../socle/dates.js';
 import { jours, seancesPrevues } from '../../../socle/donnees.js';
 import { ecrireObjectif, objectifGlucides } from '../../../socle/glucides.js';
-import { ICONES } from '../../../socle/icones.js';
+import { silhouette } from '../../../socle/dessin.js';
+import { icone, ICONES } from '../../../socle/icones.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
-import { resumeActivite } from '../services/rapprochement.js';
-import { brancherGlucides, cleSeance, ligneGlucides } from '../../../socle/ravitaillement.js';
+import { coeurDe } from '../../../socle/silhouette.js';
 import { ecrireDuree, SPORTS } from '../../../socle/sports.js';
-import { dureeContenu, ecrireEtape, lieuImpossible, rangSuivant } from '../services/planning.js';
+import { dureeContenu, lieuImpossible, rangSuivant } from '../services/planning.js';
 import { ligneStatut } from './realise.js';
 
 const SUIVI = { prevue: 'Automatique, d’après Garmin et le journal', faite: 'Faite', partielle: 'Partielle', manquee: 'Manquée' };
 const PAS = 15; // min
 const DUREE_MAX = 1440; // min
+const FRACTIONNES = ['Tempo', 'Seuil', 'PMA', 'VMA', 'Vitesse', 'Force', 'Allure course']; // la partie répétée dit l'essentiel
 const attribut = (valeur) => echapper(valeur ?? '');
 const option = (valeur, nom, choisie) => `<option value="${attribut(valeur)}"${valeur === choisie ? ' selected' : ''}>${echapper(nom)}</option>`;
 
 export const nomSeance = (seance, programmes) => (seance.sport === 'muscu'
   ? programmes.find((p) => p.id === seance.programme)?.nom ?? 'Musculation'
   : seance.type ?? SPORTS[seance.sport].nom);
+
+/** Nom d'une séance avec ce qui la résume : « Seuil, 5 × 4 min ». */
+export function titreSeance(seance, programmes) {
+  const nom = nomSeance(seance, programmes);
+  const coeur = FRACTIONNES.includes(seance.type) && coeurDe(seance);
+  return coeur ? `${nom}, ${coeur.repetitions}\u00a0×\u00a0${nombre(coeur.valeur)}\u00a0${coeur.unite}` : nom;
+}
+
+/** Silhouette d'une séance, avec les exercices de son programme en musculation. */
+export const dessinSeance = (seance, programmes, { petit = false, classe = '' } = {}) => silhouette(
+  seance, { petit, exercices: programmes.find((p) => p.id === seance.programme)?.exercices }, classe,
+);
+
+/** « 53 min · 4:15/km » : ce qui était prévu, ou ce qui a été fait. */
+export const resumeSeance = (seance, lien) => ligneStatut(lien)
+  || [seance.duree && ecrireDuree(seance.duree), seance.cible && echapper(seance.cible)].filter(Boolean).join(' · ');
 
 export const avertirLieu = (seance) => {
   const jour = jours.trouver({ jour: seance.jour });
@@ -28,25 +45,6 @@ export const avertirLieu = (seance) => {
 /** Lieux déjà utilisés, proposés à la saisie. */
 export const listeLieux = () => `<datalist id="lieux">${[...new Set([...jours.lire(), ...seancesPrevues.lire()].map((l) => l.lieu).filter(Boolean))]
   .sort((a, b) => a.localeCompare(b, 'fr')).map((l) => `<option value="${attribut(l)}">`).join('')}</datalist>`;
-
-/** Carte d'une séance. `complete` : avec son contenu, pour l'accueil ; `lien` : son statut et ses activités. */
-export function carteSeance(seance, programmes, { complete = false, lien } = {}) {
-  const nom = nomSeance(seance, programmes);
-  const sport = SPORTS[seance.sport].nom;
-  const alerte = !lien?.activites.length && avertirLieu(seance);
-  const glucides = complete && !lien?.activites.length && objectifGlucides(seance);
-  const lignes = [
-    nom !== sport && seance.sport !== 'repos' && `<span class="sport">${sport}</span>`,
-    `<b>${echapper(nom)}</b>`,
-    ligneStatut(lien),
-    (seance.duree || seance.cible) && `<span>${[seance.duree && `${lien?.statut && lien.statut !== 'prevue' ? 'Prévu ' : ''}${ecrireDuree(seance.duree)}`, seance.cible && echapper(seance.cible)].filter(Boolean).join(' · ')}</span>`,
-    alerte ? `<span class="alerte">${echapper(alerte)}</span>` : seance.lieu && `<span>${echapper(seance.lieu)}</span>`,
-    complete && seance.contenu.length && `<ol>${seance.contenu.map((e) => `<li>${echapper(ecrireEtape(e))}</li>`).join('')}</ol>`,
-    glucides && `<span>Glucides\u00a0: ${ecrireObjectif(glucides)}</span>`,
-    complete && seance.note && `<span>${echapper(seance.note)}</span>`,
-  ];
-  return lignes.filter(Boolean).join('');
-}
 
 const champEtape = (nom, etiquette, valeur, options = '') => `<input name="${nom}" aria-label="${etiquette}" value="${attribut(valeur)}" autocomplete="off" ${options}>`;
 const unites = (nom, etiquette, liste, choisie) => `<select name="${nom}" aria-label="${etiquette}">${liste.map((u) => option(u, u, choisie)).join('')}</select>`;
@@ -84,19 +82,17 @@ const lireContenu = (formulaire) => [...formulaire.querySelectorAll('.etape')].m
 
 /**
  * Fenêtre d'une séance prévue : nouvelle (`{ jour }`) ou existante. Renvoie l'identifiant si quelque chose a changé.
- * `programmes` : [{ id, nom, duree }] ; `lien` : statut et activités ; `voir(id)` ouvre une activité.
+ * `programmes` : [{ id, nom, duree }].
  */
-export async function editerSeance(seance, programmes, { lien, voir } = {}) {
+export async function editerSeance(seance, programmes) {
   const nouvelle = !seance.id;
   const s = nouvelle ? { sport: 'course', contenu: [], ...seance } : seance;
-  const faite = lien && s.sport !== 'repos' && (lien.activites.length || ['faite', 'partielle'].includes(lien.statut));
   const lieuDuJour = jours.trouver({ jour: s.jour })?.lieu;
   const reponse = await ouvrirDialogue({
-    titre: nouvelle ? 'Nouvelle séance' : 'Séance prévue',
+    titre: nouvelle ? 'Nouvelle séance' : 'Modifier la séance',
     corps: `
-      ${faite ? `<div class="lies">${lien.activites.map((a) => `<button class="vers-activite" value="activite:${attribut(a.id)}" formnovalidate><span class="texte"><b>Réalisé</b><span>${resumeActivite(a)}</span></span>${ICONES.suivant}</button>${ligneGlucides(a.id)}`).join('') || ligneGlucides(cleSeance(s.id))}</div>` : ''}
       <fieldset class="sports"><legend>Sport</legend>${Object.entries(SPORTS).map(([id, { nom }]) => `
-        <label style="--sport: var(--${id})"><input type="radio" name="sport" value="${id}"${id === s.sport ? ' checked' : ''}><span>${nom}</span></label>`).join('')}
+        <label data-sport="${id}"><input type="radio" name="sport" value="${id}"${id === s.sport ? ' checked' : ''}><span>${icone(id, 22)}${nom}</span></label>`).join('')}
       </fieldset>
       <div class="duo">
         <label class="pour-type">Type<select name="type"></select></label>
@@ -115,14 +111,13 @@ export async function editerSeance(seance, programmes, { lien, voir } = {}) {
         <p class="aide pour-glucides" role="status"></p>
         <details${s.contenu.length ? ' open' : ''}><summary>Contenu détaillé</summary>
           <ol class="etapes">${s.contenu.map(ligneEtape).join('')}</ol>
-          <button type="button" class="secondaire" data-etape>Ajouter une étape</button>
+          <button type="button" class="lien" data-etape>${ICONES.plus}Ajouter une étape</button>
         </details>
       </div>
       <label>Lieu<input name="lieu" list="lieux" autocomplete="off" value="${attribut(s.lieu)}" placeholder="${attribut(lieuDuJour ? `N’importe où (tu es à ${lieuDuJour})` : 'N’importe où')}"></label>${listeLieux()}
       <label>Note<textarea name="note" rows="2">${attribut(s.note)}</textarea></label>
       ${!nouvelle && s.sport !== 'repos' && s.jour <= aujourdhui() ? `<label>Suivi<select name="statut">${Object.entries(SUIVI).map(([id, nom]) => option(id, nom, s.statut)).join('')}</select></label>` : ''}`,
-    pied: `${nouvelle ? '' : '<button class="secondaire danger" value="supprimer" formnovalidate>Supprimer</button>'}
-      ${!nouvelle && s.sport === 'muscu' && programmes.some((p) => p.id === s.programme) ? '<button class="secondaire" value="ouvrir" formnovalidate>Ouvrir le programme</button>' : ''}
+    pied: `${nouvelle ? '' : '<button class="lien danger" value="supprimer" formnovalidate>Supprimer</button>'}
       <button class="principal" value="enregistrer">${nouvelle ? 'Ajouter' : 'Enregistrer'}</button>`,
     brancher(formulaire) {
       const { sport, type, programme, duree } = formulaire.elements;
@@ -149,7 +144,6 @@ export async function editerSeance(seance, programmes, { lien, voir } = {}) {
         formulaire.querySelector('.pour-muscu').hidden = sport.value !== 'muscu';
         formulaire.querySelector('.hors-repos').hidden = sport.value === 'repos';
       };
-      brancherGlucides(formulaire);
       majSport();
       majAide();
       formulaire.addEventListener('change', ({ target }) => {
@@ -182,14 +176,6 @@ export async function editerSeance(seance, programmes, { lien, voir } = {}) {
   });
   if (!reponse) return null;
   const { action, champs } = reponse;
-  if (action === 'ouvrir') {
-    location.hash = s.programme;
-    return null;
-  }
-  if (action.startsWith('activite:')) {
-    await voir(action.slice(9));
-    return null;
-  }
   if (action === 'supprimer') {
     montrerAvis('Séance supprimée.', seancesPrevues.supprimer([seance]));
     return seance.id;

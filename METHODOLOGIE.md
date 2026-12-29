@@ -1,7 +1,7 @@
 # Méthodologie
 
 Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de chaque constante est dans
-[VARIABLES.md](VARIABLES.md).
+[VARIABLES.md](VARIABLES.md). L'interface est décrite dans la [partie 17](#17-interface).
 
 ## 1. But et contraintes
 
@@ -18,7 +18,7 @@ accompagner la séance (séries, maintiens, repos) et garder les charges dans un
 | Mêmes données sur ordinateur et téléphone | Copie sur chaque appareil, synchronisée avec la base |
 | Utilisable à la salle, réseau faible ou absent | Application installable, fichiers et données en réserve sur l'appareil |
 | Exercices modifiables à la main | Textes et animations dans un seul fichier, `public/exercises.json` |
-| Ordinateur et téléphone | Souris, clavier et doigt ; quatre mises en page |
+| Ordinateur et téléphone | Souris, clavier et doigt ; barre d'onglets sur téléphone, menu sur ordinateur |
 | Postures crédibles | Squelette articulé, appuis tenus, contrôle automatique et contrôle visuel |
 
 ## 2. Vue d'ensemble
@@ -69,8 +69,9 @@ flowchart LR
 | Dossier | Rôle |
 | --- | --- |
 | `src/main.js` | Démarrage : connexion, premier chargement, ouverture de l'app |
-| `src/app.js`, `src/accueil.js` | Assemble les modules ; écran du jour |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, calcul de la charge, glucides des séances, produits, courbes, hors ligne, style |
+| `src/app.js`, `src/accueil.js`, `src/reglages.js` | Assemble les modules ; écran du jour ; « Compte et réglages » |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, calcul de la charge, glucides des séances, produits, courbes, hors ligne |
+| `src/socle/style/`, `apparence.js`, `dessin.js`, `silhouette.js`, `icones.js` | Interface : teintes et feuilles de style, ambiance choisie, éléments communs, dessin des séances, icônes |
 | `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses, activités et suivi |
 | `src/modules/analyse/` | Charge, volume, zones, efficacité et tests de forme |
 | `src/modules/sante/` | Feu du jour, douleurs et poids, page Santé |
@@ -184,7 +185,7 @@ flowchart LR
   P[Programme] --> C[Répétitions proposées]
   B --> S[Série terminée]
   C --> S
-  E[Effort ressenti,<br>facultatif] --> S
+  E[Effort ressenti,<br>facultatif, pendant le repos] --> J
   S --> J[(Journal)]
   J --> H[Séances]
   J --> G[Progression<br>par exercice]
@@ -194,12 +195,15 @@ flowchart LR
 - **Rien à saisir quand rien ne change** : la charge proposée est celle de la dernière fois, série par série. Si la charge du
   jour s'en écarte, la série suivante reprend celle qui vient d'être faite. Il ne reste qu'à appuyer sur « Série terminée ».
 - **La dernière fois** se cherche d'abord dans le même programme : 3 × 12 et 4 × 8 ne se font pas à la même charge.
-- **Corriger** : appuyer sur le numéro d'une série déjà faite. La correction est enregistrée aussitôt.
+- **L'effort se note pendant le repos**, pas avant : la série vient d'être faite, et le bouton principal reste seul à l'écran
+  pendant l'effort. Une seconde touche sur le même chiffre l'efface.
+- **Prolonger le repos** : « + 30 s », autant de fois que nécessaire.
+- **Corriger** : appuyer sur le trait d'une série déjà faite. La correction est enregistrée aussitôt.
 - **Maintiens** : notés tout seuls, une fois la série tenue de chaque côté.
 - **Progression** : la charge la plus lourde de chaque séance. Sans charge, le total de la séance en secondes, en mètres ou en
   répétitions. La courbe place les séances à leur date : une pause se voit.
 - **Supprimer une séance** la retire de tous les appareils.
-- Sur téléphone, la vitesse de lecture est masquée pendant la saisie, pour que le bouton reste visible sans défiler.
+- Sur téléphone, les consignes, le repos et la vitesse s'ouvrent avec « Conseils » : le bouton principal reste visible sans défiler.
 
 ## 7. Planification
 
@@ -313,13 +317,22 @@ activité corrigée chez Garmin corrige donc aussi l'analyse.
 
 | Partie | Calcul |
 | --- | --- |
-| Volume | Durées et distances, additionnées du lundi au dimanche. La semaine en cours n'entre pas dans la moyenne |
+| Suivi | Temps, distance ou charge, additionnés du lundi au dimanche, puis comparés à la même durée juste avant |
 | Zones | Secondes passées dans chaque zone, additionnées. Les zones sont celles réglées dans Garmin Connect |
 | Charge | Somme des 7 derniers jours, comparée à une semaine moyenne des 28 derniers |
 | Efficacité, course | Mètres par minute ÷ fréquence cardiaque : mètres parcourus par battement |
 | Efficacité, vélo | Puissance normalisée, sinon moyenne ÷ fréquence cardiaque |
 | CSS | (temps du 400 m − temps du 200 m) ÷ 2, aux 100 m |
 | FTP | 95 % de la puissance tenue 20 minutes |
+
+### Suivre dans le temps
+
+Une seule mesure à la fois, un seul sport à la fois : la courbe répond à une question, pas à dix.
+
+- **Comparer à soi-même** : la ligne pointillée grise est la période d'avant, semaine pour semaine. Les deux totaux comptent le
+  même nombre de jours, pour qu'un mardi ne soit pas comparé à un dimanche.
+- **La semaine en cours est en pointillé** : elle n'est pas finie, elle ne doit pas ressembler à une chute.
+- **Pas de distance tous sports confondus** : des kilomètres de vélo et de natation ne s'ajoutent pas.
 
 ### Lire la charge
 
@@ -349,7 +362,7 @@ la moyenne des 28 jours précédents ; l'évolution affichée compare le premier
 ### Graphiques
 
 - **Les valeurs s'écrivent au-dessus du graphique**, qui sert aussi de légende : rien n'est caché par le doigt.
-- **Souris, doigt et flèches du clavier** lisent chaque point ; « Voir les chiffres » donne la charge et le volume en tableau.
+- **Souris, doigt et flèches du clavier** lisent chaque point ; « Voir les chiffres » donne les mêmes données en tableau.
 - **Un sport garde sa couleur** partout dans l'app, quel que soit le filtre.
 - **Une seule échelle par graphique** : deux grandeurs différentes font deux graphiques.
 
@@ -447,9 +460,9 @@ flowchart TD
 - **Les repères** viennent de revues sur l'endurance : [30 à 60 g par heure pour les efforts longs, jusqu'à 90 g au-delà de
   2 h 30](https://pubmed.ncbi.nlm.nih.gov/21660838/), [selon la durée de l'effort](https://pubmed.ncbi.nlm.nih.gov/24791914/), et
   [un mélange de glucose et de fructose pour les apports élevés](https://pubmed.ncbi.nlm.nih.gov/23846824/). Ils se règlent dans l'app.
-- **Avant** : la carte et la fenêtre d'une séance prévue disent combien emporter.
-- **Après** : toute séance faite a son bouton « Ajouter les glucides », quels que soient le sport et la durée, à l'accueil, dans le
-  calendrier et dans la page Nutrition. La même fenêtre s'ouvre partout, avec une seule question : combien de grammes ?
+- **Avant** : la page d'une séance prévue dit combien emporter.
+- **Après** : toute séance faite a sa ligne de glucides, quels que soient le sport et la durée, sur sa page et dans la page
+  Nutrition. La même fenêtre s'ouvre partout, avec une seule question : combien de grammes ?
 - **Les produits sont des raccourcis** : une touche par gel ou barre pris, qui ajoute ses grammes. Taper un nombre remplace le détail.
 - **L'objectif** est recalculé avec la durée réelle. La réaction du ventre, facultative, aide à monter petit à petit avant la course.
 - **0 est une réponse** : il compte 0 g par heure, alors qu'une séance sans saisie ne compte pas.
@@ -636,7 +649,7 @@ stateDiagram-v2
 - La fonction d'import refuse une demande sans session. Avec une session, elle importe les activités du propriétaire de la clé :
   les inscriptions doivent rester fermées.
 - Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
-- « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
+- « Exporter mes données », dans « Compte et réglages », télécharge tout dans un fichier JSON.
 
 ## 14. Contrôles
 
@@ -646,6 +659,7 @@ stateDiagram-v2
 | Progression | `npm test` | Charge proposée, meilleure séance et résumés justes sur des données d'exemple |
 | Planification | `npm test` | Dates, volumes, durées, modèles et déplacements justes sur des données d'exemple |
 | Import Garmin | `npm test` | Sports, unités, efforts et tours bien lus, santé reprise sans trou, pannes reconnues, rien d'effacé à tort |
+| Interface | `npm test` | Silhouettes, semaines de préparation et choix d'apparence justes sur des données d'exemple |
 | Rapprochement | `npm test` | Liens, statuts et volumes réalisés justes sur des données d'exemple |
 | Analyse | `npm test` | Volume, zones, charge, efficacité et tests justes sur des données d'exemple |
 | Nutrition | `npm test` | Objectif selon durée et sport, totaux, valeurs inconnues, table plausible, recherche |
@@ -702,3 +716,88 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 - Les machines sont des silhouettes : réglages et encombrement varient d'une salle à l'autre.
 - Sur iPhone, un site ne peut pas faire vibrer l'appareil, et le son peut être coupé par le mode silencieux.
 - Les durées de séance sont des estimations, sans échauffement ni attente des machines.
+- La silhouette d'une séance se déduit de ses mots (« seuil », « Z2 », « facile ») : une consigne inhabituelle prend la hauteur du type.
+- L'ambiance choisie ne suit pas le compte : elle se règle sur chaque appareil.
+
+## 17. Interface
+
+Une app claire et chaleureuse, d'abord pensée pour l'iPhone. Une page répond à une question ; ce qui sert à agir passe avant ce
+qui sert à lire.
+
+| Écran | Question à laquelle il répond en premier |
+| --- | --- |
+| Accueil | Comment je vais, quelle est ma prochaine séance, où j'en suis dans la semaine et la préparation |
+| Calendrier | Que faire quel jour, et qu'est-ce qui est fait |
+| Séance | Que faire exactement, étape par étape |
+| Exercice | Quel mouvement, quelle charge, combien de repos |
+| Analyse | Est-ce que je progresse par rapport à avant |
+| Santé | Pourquoi l'app me conseille cela aujourd'hui |
+
+### Circuler
+
+```mermaid
+flowchart TB
+  subgraph O[Onglets]
+    A[Accueil] --- C[Calendrier] --- M[Muscu] --- N[Analyse]
+  end
+  A --> SA[Santé]
+  A --> NU[Nutrition]
+  A --> OB[Objectifs]
+  A --> RE[Compte et réglages]
+  RE --> AS[Mes assistants]
+  A --> S[Page d'une séance]
+  C --> S
+  C --> AC[Page d'une activité]
+  S --> P[Programme] --> E[Exercice]
+  M --> P
+```
+
+- **Quatre onglets sur téléphone**, toutes les pages dans un menu à gauche à partir de 52 rem de large. Un téléphone couché garde
+  la présentation du téléphone, sauf l'exercice, qui passe sur deux colonnes.
+- **Une séance est une page**, pas une fenêtre : elle a son adresse, et « Retour » ramène à la même semaine, à la même hauteur.
+  Les fenêtres servent à saisir.
+
+### Reconnaître une séance d'un coup d'œil
+
+```mermaid
+flowchart LR
+  T[Type<br>Seuil, Endurance…] --> I[Intensité de chaque étape<br>1 à 5]
+  K[Mots de la consigne<br>« Z2 », « seuil », « facile »] --> I
+  D[Durée, ou distance<br>convertie en temps] --> L[Largeur]
+  I --> H[Hauteur]
+  L --> S[Silhouette]
+  H --> S
+  P[Programme de muscu<br>séries par exercice] --> S
+```
+
+La même silhouette sert à l'accueil, dans le calendrier et sur la page de la séance. La consigne l'emporte sur le type. Une première
+et une dernière étape sans consigne sont prises pour l'échauffement et le retour au calme. Les répétitions très courtes se
+dessinent en un seul bloc dans la petite version.
+
+### Couleurs
+
+```mermaid
+flowchart LR
+  R[Compte et réglages] --> A[apparence.js] --> H[attributs de la page<br>data-ambiance, data-mode,<br>data-couleurs-sports]
+  L[(appareil)] <--> A
+  H --> C[couleurs.css<br>teinte claire et sombre] --> E[tous les écrans]
+  L --> I[index.html<br>avant le premier affichage] --> H
+```
+
+- **Cinq ambiances**, chacune en clair et en sombre, et deux jeux de couleurs de sports. Le choix reste sur l'appareil : on peut
+  vouloir du sombre sur le téléphone et du clair sur l'ordinateur.
+- **Une couleur, un sens** : la marque pour le bandeau, un accent pour aujourd'hui et ce qui est en cours, une couleur par sport,
+  et deux couleurs d'état réservées aux avertissements.
+- **Jamais la couleur seule** : un sport a toujours son icône ou son nom, un état toujours un mot.
+- **Contrastes vérifiés par calcul** pour les dix combinaisons, et couleurs de sports vérifiées pour les daltonismes courants.
+- **Le décor des personnages reste neutre** dans toutes les ambiances : la scène 3D n'a pas changé.
+- **Pas d'éclair au démarrage** : `index.html` pose l'ambiance avant que l'app soit chargée.
+
+### Règles communes
+
+- Des listes séparées par un filet plutôt que des cartes : les seules surfaces détourées sont celles que l'on manipule.
+- Deux polices, servies par l'app : Archivo pour les titres et les chiffres, Figtree pour le texte.
+- Zones à toucher d'environ 44 pixels ; le bouton principal est en bas de l'écran, sous le pouce.
+- Un seul bouton principal par écran.
+- Les animations s'arrêtent si l'appareil demande moins de mouvement.
+

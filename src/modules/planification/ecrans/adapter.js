@@ -1,14 +1,13 @@
 import { ajouterJours, jourLong } from '../../../socle/dates.js';
+import { rangee } from '../../../socle/dessin.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { seancesPrevues } from '../../../socle/donnees.js';
-import { ICONES } from '../../../socle/icones.js';
 import { ecrireDuree } from '../../../socle/sports.js';
 import { echapper } from '../../../socle/texte.js';
 import { alleger, enRepos, jourLibre, rangSuivant } from '../services/planning.js';
 import { nomSeance } from './seance.js';
 
-const proposition = (valeur, titre, detail) => `
-  <button class="vers-activite" value="${valeur}"><span class="texte"><b>${titre}</b><span>${detail}</span></span>${ICONES.suivant}</button>`;
+const proposition = (valeur, titre, detail) => rangee({ titre, detail, attributs: `value="${valeur}"` }).replace('type="button"', 'type="submit"');
 
 /** Propose d'alléger, de décaler ou de remplacer une séance par du repos. Rien ne change sans un choix. `couleur` : feu du jour. */
 export async function adapterSeance(seance, programmes, couleur) {
@@ -29,8 +28,8 @@ export async function adapterSeance(seance, programmes, couleur) {
   const reponse = await ouvrirDialogue({
     titre: 'Adapter la séance',
     corps: `<p class="quand">${echapper([nom, seance.duree && ecrireDuree(seance.duree), seance.cible].filter(Boolean).join(', '))}</p>
-      <div class="lies">${ordre.map((c) => choix[c]).join('')}</div>`,
-    pied: '<button class="secondaire" value="">Ne rien changer</button>',
+      <div class="rangees">${ordre.map((c) => choix[c]).join('')}</div>`,
+    pied: '<button class="lien" value="">Ne rien changer</button>',
   });
   const [action, jour] = reponse?.action.split(':') ?? [];
   if (action === 'alleger') montrerAvis('Séance allégée.', seancesPrevues.noter([legere]));

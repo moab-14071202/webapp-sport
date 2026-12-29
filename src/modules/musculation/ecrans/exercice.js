@@ -5,13 +5,15 @@ import { biper, preparerSon } from '../services/bip.js';
 import { garderAllume } from '../services/ecran.js';
 import { dureeRelache, planifier } from '../services/maintiens.js';
 import { lancerMinuteur } from '../services/minuteur.js';
+import { majuscule } from '../../../socle/dates.js';
 import { enregistrerReglage } from '../../../socle/reglages.js';
 import { echapper } from '../../../socle/texte.js';
 import { resumer } from '../services/progression.js';
-import { choix, choixRepos, dose, enregistrerRepos, ICONES, lireRepos, marquer, nombre, typo } from './commun.js';
+import { choix, choixEffort, choixRepos, dose, enregistrerRepos, icone, ICONES, lireRepos, marquer, nombre, typo } from './commun.js';
 import { brancherSaisie, formulaireSaisie } from './saisie.js';
 
 const VITESSES = [0.5, 1, 1.5];
+const PROLONGATION = 30; // s ajoutées au repos
 const jourCourt = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' });
 
 /** Durée affichée sous une phase : celle de l'exercice pour les maintiens, que la démonstration abrège. */
@@ -29,6 +31,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   let repos = lireRepos(programme);
   let faites = seance?.faites ?? 0;
   let arreterRepos = null;
+  let restant = 0; // s de repos
   let ferme = false;
   // Exercice tenu : le minuteur enchaîne les maintiens et mène le mouvement.
   const tenu = Boolean(prescription.duree);
@@ -41,64 +44,56 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
 
   const dernier = index === programme.exercices.length - 1;
   racine.innerHTML = `
-    <main class="exercice${seance ? ' en-seance' : ''}">
+    <main class="salle${seance ? ' en-seance' : ''}">
+      <div class="haut">
+        <a class="rondbt" href="#${programme.id}" aria-label="${seance ? 'Quitter la séance' : `Retour à ${echapper(programme.nom)}`}">${icone(seance ? 'fermer' : 'precedent')}</a>
+        ${seance ? `<span class="avance" aria-hidden="true">${seance.finis.map((fini, i) => `<i class="${fini ? 'faite' : i === index ? 'ici' : ''}"></i>`).join('')}</span>` : `<span class="nom">${echapper(programme.nom)}</span>`}
+        <nav aria-label="Exercices du programme">
+          <button type="button" class="rondbt" data-pas="-1" aria-label="Exercice précédent"${index === 0 ? ' disabled' : ''}>${icone('precedent')}</button>
+          <span class="chiffre" aria-label="Exercice ${index + 1} sur ${programme.exercices.length}">${index + 1}/${programme.exercices.length}</span>
+          <button type="button" class="rondbt" data-pas="1" aria-label="${dernier && seance ? 'Bilan de la séance' : 'Exercice suivant'}"${dernier && !seance ? ' disabled' : ''}>${icone('suivant')}</button>
+        </nav>
+      </div>
       <section class="scene" aria-label="Démonstration animée">
         <div class="toile"></div>
-        <div class="vues">${choix('vue', 'Vue', Object.entries(vuesDe(animation)).map(([id, v]) => [id, v.nom]), animation.cadrage.vue)}</div>
-        <label class="personnages">
-          <span class="invisible">Personnage</span>
-          <select>${Object.entries(PERSONNAGES).map(([id, nom]) => `<option value="${id}"${id === personnage.id ? ' selected' : ''}>${nom}</option>`).join('')}</select>
-        </label>
-        <div class="lecture">
+        <div class="outils">
+          <div class="commandes"><button type="button" class="jouer" data-lecture></button>
+            ${choix('vue', 'Vue', Object.entries(vuesDe(animation)).map(([id, v]) => [id, v.nom]), animation.cadrage.vue)}</div>
           <ol class="tempo">${animation.phases.map((p, i) => `
-            <li style="flex-grow:${p.duree}"><span class="jauge"><i></i></span><b>${p.nom}</b><small>${nombre(dureePhase(p, prescription, i === animation.phases.length - 1))} s</small></li>`).join('')}
+            <li style="flex-grow:${p.duree}"><span class="jauge"><i></i></span><b>${p.nom}</b> <small>${nombre(dureePhase(p, prescription, i === animation.phases.length - 1))}\u00a0s</small></li>`).join('')}
           </ol>
-          <div class="commandes">
-            <button type="button" class="rond" data-lecture></button>
-            ${choix('vitesse', 'Vitesse', VITESSES.map((v) => [v, `${nombre(v)}×`]), 1)}
-          </div>
         </div>
       </section>
-      <section class="fiche">
-        <header>
-          <div class="fil">
-            <a class="retour" href="#${programme.id}">${ICONES.precedent}${seance ? 'Quitter' : echapper(programme.nom)}</a>
-            <nav aria-label="Exercices du programme">
-              <button type="button" data-pas="-1" aria-label="Exercice précédent"${index === 0 ? ' disabled' : ''}>${ICONES.precedent}</button>
-              <span>${index + 1} sur ${programme.exercices.length}</span>
-              <button type="button" data-pas="1" aria-label="${dernier && seance ? 'Bilan de la séance' : 'Exercice suivant'}"${dernier && !seance ? ' disabled' : ''}>${ICONES.suivant}</button>
-            </nav>
-          </div>
-          ${seance ? `<div class="avancee" aria-hidden="true">${seance.finis.map((fini, i) => `<i class="${i === index ? 'ici' : fini ? 'faite' : ''}"></i>`).join('')}</div>` : ''}
-          <h1 tabindex="-1">${exercice.nom}</h1>
-          <p class="dose">${dose(prescription)}</p>
-          ${programme.effort ? `<p class="effort">${typo(echapper(`Effort ${programme.effort}`))}</p>` : ''}
-        </header>
-        <div class="series${tenu ? ' tenu' : ''}">
-          <div class="pastilles" role="img"></div>
-          <p class="etat" role="status"></p>
-          <p class="chrono" role="timer" hidden></p>
-          ${seance && !tenu ? formulaireSaisie(!prescription.distance) : ''}
-          <button type="button" class="principal"></button>
-          ${prescription.parCote ? `<div class="reglage"><span>Côté</span>${choix('cote', 'Côté', ['G', 'D'].map((c) => [c, nomCote(c)]), cote)}</div>` : ''}
+      <section class="panneau${tenu ? ' tenu' : ''}">
+        <div class="tete-panneau"><h1 tabindex="-1">${exercice.nom}</h1>
+          <p class="dose">${dose(prescription)}</p></div>
+        <div class="series-l"><p class="etat" role="status"></p><div class="points" role="img"></div></div>
+        <p class="chrono chiffre" role="timer" hidden></p>
+        <div class="rail" hidden><i></i></div>
+        ${seance ? '<p class="suite" hidden></p><div class="ressenti" hidden></div>' : ''}
+        ${seance && !tenu ? formulaireSaisie(!prescription.distance) : ''}
+        ${prescription.parCote && tenu ? `<div class="reglage"><span>Côté</span>${choix('cote', 'Côté', ['G', 'D'].map((c) => [c, nomCote(c)]), cote)}</div>` : ''}
+        <div class="aide-panneau">${seance?.derniere ? `<p class="derniere">Le ${jourCourt.format(seance.derniere.debut)}\u00a0: ${resumer(seance.derniere.series)}</p>` : '<p class="derniere"></p>'}
+          <button type="button" class="lien" popovertarget="consignes">Conseils</button></div>
+        <div class="gestes"><button type="button" class="second" data-prolonger hidden>+ ${PROLONGATION}\u00a0s</button><button type="button" class="principal"></button></div>
+        <div class="consignes" id="consignes" popover>
+          <button type="button" class="rondbt fermer" popovertarget="consignes" popovertargetaction="hide" aria-label="Fermer">${icone('fermer')}</button>
+          <h2>Point clé</h2><p>${typo(echapper(prescription.pointCle))}</p>
+          <h2>À éviter</h2><ul class="puces">${exercice.erreurs.map((e) => `<li>${typo(e)}</li>`).join('')}</ul>
+          ${programme.effort ? `<h2>Effort</h2><p>${majuscule(typo(echapper(programme.effort)))}</p>` : ''}
+          ${suivi ? `<p><a class="lien" href="#journal/${prescription.exercice}">Voir ma progression${ICONES.suivant}</a></p>` : ''}
+          <h2>Réglages</h2>
+          ${prescription.parCote && !tenu ? `<div class="reglage"><span>Côté montré</span>${choix('cote', 'Côté montré', ['G', 'D'].map((c) => [c, nomCote(c)]), cote)}</div>` : ''}
           ${tenu && !seance ? '' : choixRepos(repos)}
-          ${seance?.derniere ? `<p class="derniere">Dernière fois, le ${jourCourt.format(seance.derniere.debut)}\u00a0: ${resumer(seance.derniere.series)}</p>` : ''}
-          ${seance ? `<p class="apres">Ensuite\u00a0: ${seance.apres ?? 'fin de la séance'}</p>` : ''}
-        </div>
-        ${suivi ? `<a class="progression" href="#journal/${prescription.exercice}">Voir ma progression${ICONES.suivant}</a>` : ''}
-        <div class="conseil">
-          <h2>Point clé</h2>
-          <p>${typo(echapper(prescription.pointCle))}</p>
-        </div>
-        <div class="erreurs">
-          <h2>Erreurs fréquentes</h2>
-          <ul>${exercice.erreurs.map((e) => `<li>${typo(e)}</li>`).join('')}</ul>
+          <div class="reglage"><span>Vitesse</span>${choix('vitesse', 'Vitesse', VITESSES.map((v) => [v, `${nombre(v)}×`]), 1)}</div>
+          <label class="reglage personnages"><span>Personnage</span>
+            <select>${Object.entries(PERSONNAGES).map(([id, nom]) => `<option value="${id}"${id === personnage.id ? ' selected' : ''}>${nom}</option>`).join('')}</select></label>
         </div>
       </section>
     </main>`;
 
   const $ = (s) => racine.querySelector(s);
-  const fiche = $('.fiche');
+  const panneau = $('.panneau');
   const boutonLecture = $('[data-lecture]');
   const boutonPrincipal = $('.principal');
   const chrono = $('.chrono');
@@ -124,7 +119,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   function majSaisie() {
     if (!saisie) return;
     const serie = corrigee ?? faites + 1;
-    saisie.montrer(serie <= prescription.series);
+    saisie.montrer(serie <= prescription.series && (Boolean(corrigee) || !arreterRepos), Boolean(corrigee));
     if (serie !== affichee && serie <= prescription.series) saisie.remplir(seance.relire(serie) ?? seance.proposer(serie));
     affichee = serie;
   }
@@ -144,7 +139,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   function basculerLecture(enLecture = !vue.lecteur.enLecture) {
     if (etape && !enLecture) interrompre();
     vue.lecteur.enLecture = enLecture;
-    boutonLecture.innerHTML = enLecture ? ICONES.pause : ICONES.lecture;
+    boutonLecture.innerHTML = icone(enLecture ? 'pause' : 'lecture');
     boutonLecture.setAttribute('aria-label', enLecture ? 'Pause' : 'Lecture');
   }
 
@@ -176,8 +171,8 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
   }
 
   function signaler() {
-    fiche.classList.add('signal');
-    setTimeout(() => fiche.classList.remove('signal'), 1200);
+    panneau.classList.add('signal');
+    setTimeout(() => panneau.classList.remove('signal'), 1200);
   }
 
   /** Ce qui précède un maintien (préparation, relâche ou changement de côté), puis le maintien. */
@@ -240,15 +235,37 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     lancerEtape('avant');
   }
 
+  /** Pendant un repos : ce qui vient ensuite, et l'effort de la série qui vient d'être faite. */
+  function majPause() {
+    const enRepos = Boolean(arreterRepos) && !corrigee;
+    $('[data-prolonger]').hidden = !enRepos;
+    $('.rail').hidden = !enRepos;
+    if (!seance) return;
+    const suite = $('.suite');
+    suite.hidden = !enRepos;
+    if (enRepos) suite.textContent = `Ensuite\u00a0: ${ecrireSuite()}`;
+    const effort = enRepos && seance.effortRecent();
+    const ressenti = $('.ressenti');
+    ressenti.hidden = !effort;
+    if (effort) ressenti.innerHTML = `<p>Effort de la série, sur 10</p>${choixEffort(effort.valeur)}`;
+  }
+
+  /** Ce qui vient après le repos : « série 2, 42,5 kg × 12 », ou l'exercice s'il commence. */
+  function ecrireSuite() {
+    const { charge, repetitions } = tenu ? {} : seance.relire(faites + 1) ?? seance.proposer(faites + 1);
+    const valeurs = [charge && `${nombre(charge)}\u00a0kg`, repetitions && `${repetitions}${charge ? '' : ' rép.'}`].filter(Boolean).join(' × ');
+    return `${faites ? `série ${faites + 1}` : exercice.nom}${valeurs ? `, ${valeurs}` : ''}`;
+  }
+
   function majPastilles(n, mot) {
     const total = prescription.series;
-    const pastilles = $('.pastilles');
+    const pastilles = $('.points');
     pastilles.setAttribute('aria-label', `${n} ${mot}${n > 1 ? 's' : ''} sur ${total}`);
     pastilles.innerHTML = Array.from({ length: total }, (_, i) => {
-      const classe = i < n ? 'faite' : i === n ? 'encours' : '';
+      const classe = i < n ? 'faite' : i === n ? 'ici' : '';
       return saisie && i < n
-        ? `<button type="button" class="${classe}" data-serie="${i + 1}" aria-pressed="${corrigee === i + 1}" aria-label="Corriger la série ${i + 1}">${i + 1}</button>`
-        : `<span class="${classe}">${i + 1}</span>`;
+        ? `<button type="button" class="${classe}" data-serie="${i + 1}" aria-pressed="${corrigee === i + 1}" aria-label="Corriger la série ${i + 1}"></button>`
+        : `<i class="${classe}"></i>`;
     }).join('');
     if (saisie) pastilles.setAttribute('role', 'group');
   }
@@ -261,7 +278,8 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     const total = prescription.series;
     majPastilles(fini ? total : maintien.numero - 1, 'maintien');
     chrono.hidden = !etape;
-    fiche.classList.toggle('repos', Boolean(etape));
+    majPause();
+    panneau.classList.toggle('pause', Boolean(etape));
     const lieu = maintien.cote ? ` · ${nomCote(maintien.cote)}` : '';
     $('.etat').textContent = fini ? 'Exercice terminé'
       : etape === 'maintien' ? `Tiens la position${lieu}`
@@ -276,13 +294,14 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     const total = prescription.series;
     majPastilles(faites, tenu ? 'maintien' : 'série');
     majSaisie();
-    chrono.hidden = !arreterRepos;
-    fiche.classList.toggle('repos', Boolean(arreterRepos));
+    chrono.hidden = !arreterRepos || Boolean(corrigee);
+    majPause();
+    panneau.classList.toggle('pause', Boolean(arreterRepos) && !corrigee);
     if (corrigee) {
       $('.etat').textContent = `Correction de la série ${corrigee}`;
       boutonPrincipal.textContent = 'Fin de la correction';
     } else if (arreterRepos) {
-      $('.etat').textContent = faites ? `Repos avant la série ${faites + 1}` : 'Repos avant cet exercice';
+      $('.etat').textContent = seance ? 'Repos' : `Repos avant la série ${faites + 1}`;
       boutonPrincipal.textContent = 'Passer le repos';
     } else if (faites >= total) {
       $('.etat').textContent = 'Exercice terminé';
@@ -300,10 +319,12 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     if (tenu) demarrerMaintiens(); // en séance, le maintien suit le repos
   }
 
-  function demarrerRepos() {
+  function demarrerRepos(duree = repos) {
     arreterRepos?.();
-    arreterRepos = lancerMinuteur(repos, {
+    arreterRepos = lancerMinuteur(duree, {
       surSeconde: (s) => {
+        restant = s;
+        $('.rail i').style.width = `${Math.min(100, s / repos * 100)}%`;
         chrono.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
       },
       surFin: () => {
@@ -326,7 +347,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     } else {
       faites += 1;
       seance?.noter(faites);
-      seance?.consigner(faites, saisie.lire());
+      seance?.consigner(faites, { ...saisie.lire(), effort: null });
       if (faites < prescription.series) return demarrerRepos();
       if (seance) return seance.avancer();
     }
@@ -338,8 +359,17 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
     if (!bouton) return;
     // Après un clic à la souris, Espace doit rester le raccourci de pause.
     if (evenement.detail > 0) bouton.blur();
-    const { vue: nomVue, vitesse, repos: duree, cote: nouveauCote, pas, serie } = bouton.dataset;
-    if (pas) {
+    const { vue: nomVue, vitesse, repos: duree, cote: nouveauCote, pas, serie, effort, prolonger } = bouton.dataset;
+    if (effort) {
+      const n = bouton.getAttribute('aria-pressed') === 'true' ? null : Number(effort); // une seconde touche l'efface
+      if (corrigee) saisie.choisirEffort(n);
+      else {
+        seance.effortRecent()?.noter(n);
+        majPause();
+      }
+    } else if (prolonger !== undefined) {
+      demarrerRepos(restant + PROLONGATION);
+    } else if (pas) {
       voisin(Number(pas));
     } else if (serie) {
       corriger(Number(serie));

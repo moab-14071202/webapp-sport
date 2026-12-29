@@ -1,3 +1,4 @@
+import { rangee, retour } from '../../../socle/dessin.js';
 import { echapper } from '../../../socle/texte.js';
 import { remplirVignettes } from '../scene/vignettes.js';
 import { preparerSon } from '../services/bip.js';
@@ -9,37 +10,36 @@ export function afficherProgramme(racine, { donnees, programme, chargement, ouvr
   const { exercices, animations } = donnees;
   const enCours = lireSeance(programme);
   const n = programme.exercices.length;
-  const resume = () => `${n} exercices, environ ${dureeEstimee(programme, donnees)}\u00a0min`;
+  const chiffres = [['Exercices', n], ['Séries', programme.exercices.reduce((t, e) => t + e.series, 0)], ['Durée', '<span class="duree"></span>'], ['Effort', programme.effort && typo(echapper(programme.effort)).replace(/ ?sur 10$/, '')]].filter(([, valeur]) => valeur);
+  const ecrireDuree = () => { racine.querySelector('.duree').textContent = `${dureeEstimee(programme, donnees)}\u00a0min`; };
   racine.innerHTML = `
     <main class="page programme">
-      <header>
-        <a class="retour" href="#muscu">${ICONES.precedent}Programmes</a>
+      <div class="barre-retour">${retour('#muscu', 'Retour')}</div>
+      <div class="duo"><div>
         <h1 tabindex="-1">${echapper(programme.nom)}</h1>
-        <p class="resume">${resume()}</p>
-        ${programme.effort ? `<p>${typo(echapper(`Effort ${programme.effort}`))}</p>` : ''}
+        <dl class="mesures">${chiffres.map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
+        <ol class="rangees">${programme.exercices.map((p, i) => `<li>${rangee({
+          tete: `<canvas class="vignette" data-animation="${exercices[p.exercice].animation}" aria-hidden="true"></canvas>`, titre: exercices[p.exercice].nom, detail: doseCourte(p), href: `#${programme.id}/${i + 1}`,
+          droite: enCours && estFini(enCours, programme, i) ? `<span class="statut faite">${ICONES.faite}Fait</span>` : ICONES.suivant,
+        })}</li>`).join('')}</ol>
+      </div><div class="depart">
         ${choixRepos(lireRepos(programme))}
-        <div class="depart">
+        <div class="gestes tenir">
           ${enCours ? `
           <button type="button" class="principal" data-depart="reprendre">Reprendre à l’exercice ${Math.min(enCours.index + 1, n)}</button>
-          <button type="button" class="secondaire" data-depart="nouvelle">Recommencer du début</button>`
+          <button type="button" class="lien" data-depart="nouvelle">Recommencer du début</button>`
           : '<button type="button" class="principal" data-depart="nouvelle">Démarrer la séance</button>'}
         </div>
-      </header>
-      <ol class="liste">${programme.exercices.map((p, i) => `
-        <li><a href="#${programme.id}/${i + 1}">
-          <canvas data-animation="${exercices[p.exercice].animation}" aria-hidden="true"></canvas>
-          <span class="texte"><b>${exercices[p.exercice].nom}</b><span class="dose">${doseCourte(p)}</span>${enCours && estFini(enCours, programme, i) ? '<strong>Fait</strong>' : ''}</span>
-          ${ICONES.suivant}
-        </a></li>`).join('')}
-      </ol>
+      </div></div>
     </main>`;
+  ecrireDuree();
 
   function surClic(evenement) {
     const { repos, depart } = evenement.target.closest('button')?.dataset ?? {};
     if (repos) {
       enregistrerRepos(programme, Number(repos));
       marquer(racine, 'repos', repos);
-      racine.querySelector('.resume').textContent = resume();
+      ecrireDuree();
     } else if (depart) {
       preparerSon(); // le navigateur n'autorise le son qu'après un appui
       if (depart === 'nouvelle') commencerSeance(programme);

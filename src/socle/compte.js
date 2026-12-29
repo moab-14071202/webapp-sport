@@ -1,23 +1,25 @@
 import { deconnecter } from './connexion.js';
 import { aujourdhui } from './dates.js';
+import { rangee } from './dessin.js';
 import { COLLECTIONS } from './donnees.js';
 import { etatGarmin, importerGarmin, panneGarmin, surGarmin } from './garmin.js';
+import { icone } from './icones.js';
 import { lireJournal } from './journal.js';
 import { lireReglages } from './reglages.js';
 import { lireReserve } from './reserve.js';
 import { resteAEnvoyer, surSynchro, synchroniser } from './synchro.js';
 import { echapper } from './texte.js';
 
-/** Bas de l'accueil : état de la synchronisation, export et déconnexion. */
+/** État de la synchronisation, import Garmin, export et déconnexion. */
 export const panneauCompte = () => `
-  <footer class="compte">
-    <p><span class="synchro" role="status"></span><br>${echapper(lireReserve().compte?.email ?? '')}</p>
-    <p><span class="garmin" role="status"></span></p>
-    <button type="button" class="secondaire" data-compte="garmin">Importer de Garmin</button>
-    <a class="secondaire" href="#assistants">Mes assistants</a>
-    <button type="button" class="secondaire" data-compte="exporter">Exporter mes données</button>
-    <button type="button" class="secondaire" data-compte="quitter">Se déconnecter</button>
-  </footer>`;
+  <section class="bloc compte"><div class="titre"><h2>Mes données</h2></div>
+    <div class="rangees">
+      <div class="rangee">${icone('synchro')}<span class="dit"><b>${echapper(lireReserve().compte?.email ?? 'Compte')}</b><span class="synchro" role="status"></span></span></div>
+      ${rangee({ tete: icone('importer'), titre: 'Importer de Garmin', detail: '\u00a0', attributs: 'data-compte="garmin"' }).replace('<span>\u00a0', '<span class="garmin" role="status">')}
+      ${rangee({ tete: icone('exporter'), titre: 'Exporter mes données', detail: 'Un fichier avec tout ce que l’app connaît', attributs: 'data-compte="exporter"' })}
+      ${rangee({ tete: icone('quitter'), titre: 'Se déconnecter', attributs: 'data-compte="quitter"' })}
+    </div>
+  </section>`;
 
 /** Télécharge toutes les données du compte dans un fichier JSON. */
 function exporter() {
@@ -41,7 +43,7 @@ async function quitter(bouton) {
     return;
   }
   await deconnecter();
-  location.hash = '';
+  history.replaceState(null, '', location.pathname); // à la reconnexion, on revient à l'accueil
   location.reload();
 }
 
@@ -50,7 +52,7 @@ function ecrireGarmin(panneau) {
   const quand = date && new Date(date).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
   panneau.querySelector('.garmin').textContent = enCours ? 'Import Garmin en cours…'
     : panneGarmin(arret) || (reste ? `Import Garmin\u00a0: encore ${reste} activité${reste > 1 ? 's' : ''} à détailler`
-      : jours ? `Import Garmin\u00a0: encore ${jours} jours de santé à reprendre` : quand ? `Garmin importé ${quand}` : '');
+      : jours ? `Import Garmin\u00a0: encore ${jours} jours de santé à reprendre` : quand ? `Dernier import ${quand}` : 'Activités et santé');
   panneau.querySelector('[data-compte="garmin"]').disabled = enCours;
 }
 

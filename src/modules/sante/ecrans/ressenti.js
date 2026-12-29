@@ -37,7 +37,7 @@ export async function editerRessenti(jour = aujourdhui(), suggestion = null) {
       </div>
       <label>Poids du jour (kg), facultatif<input name="poids" inputmode="decimal" autocomplete="off" value="${r.poids ? nombre(Number(r.poids)) : ''}"></label>
       <label>Note<textarea name="note" rows="2" placeholder="Fatigue, maladie, stress…">${echapper(r.note ?? '')}</textarea></label>`,
-    pied: `${connu ? '<button class="secondaire danger" value="supprimer" formnovalidate>Effacer</button>' : ''}<button class="principal" value="enregistrer">Enregistrer</button>`,
+    pied: `${connu ? '<button class="lien danger" value="supprimer" formnovalidate>Effacer</button>' : ''}<button class="principal" value="enregistrer">Enregistrer</button>`,
     brancher(f) {
       const { poids } = f.elements;
       const verifier = () => {

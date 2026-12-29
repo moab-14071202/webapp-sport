@@ -1,0 +1,148 @@
+/* Musculation. Les personnages gardent leur propre décor : --scene-haut et --scene-bas. */
+canvas[data-animation] { opacity: 0; transition: opacity 0.25s; }
+canvas.prete { opacity: 1; }
+.affiche { border-radius: 1.5rem; background: linear-gradient(var(--scene-haut), var(--scene-bas)); padding: 1.25rem; margin-top: 1.25rem; }
+.affiche h2 { font-size: 1.875rem; }
+.affiche canvas { display: block; width: 14rem; height: 14rem; margin: -0.5rem auto 0; }
+.vignette { width: 4.25rem; height: 4.25rem; margin: 0.15rem 0; border-radius: 1rem; background: linear-gradient(var(--scene-haut), var(--scene-bas)); flex: none; }
+canvas.vignette { opacity: 1; }
+.programme ol { margin-top: 1.25rem; }
+.dit span b { font-weight: 650; }
+.programme .mesures { display: flex; justify-content: space-between; gap: 0.75rem; max-width: 26rem; }
+.programme .depart > .reglage { border-top: 1px solid var(--trait); padding: 0.75rem 0 0; }
+.rangee > .statut { white-space: nowrap; font-size: 0.9375rem; }
+.rangee > .statut.manquee { color: var(--prudence); font-weight: 600; }
+
+/* Exécution : la scène, puis le panneau */
+.salle { height: 100dvh; display: grid; grid-template: auto minmax(7rem, 1fr) auto / 100%; background: var(--scene-haut) linear-gradient(var(--scene-haut), var(--scene-bas) 60%); overflow: hidden; }
+.salle > .haut { position: relative; z-index: 1; display: flex; align-items: center; gap: 0.6rem; padding: calc(0.25rem + env(safe-area-inset-top)) 0.4rem 0 0.4rem; }
+.salle > .haut nav { display: flex; align-items: center; margin-left: auto; }
+.salle > .haut nav .chiffre { font-size: 0.9375rem; color: var(--doux); }
+.salle > .haut .rondbt:disabled { opacity: 0.25; cursor: default; }
+.salle > .haut .nom { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.avance { flex: 1; display: flex; gap: 4px; }
+.avance i { flex: 1; height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--encre) 15%, transparent); }
+.avance .faite { background: var(--lien); }
+.avance .ici { background: var(--present); }
+.scene { position: relative; min-height: 0; user-select: none; -webkit-user-select: none; }
+.toile { position: absolute; inset: 0; cursor: grab; --marge-bas: 108; } /* px pris par les commandes : le personnage se place au-dessus */
+.toile:active { cursor: grabbing; }
+.toile canvas { display: block; touch-action: none; }
+.scene .outils { position: absolute; inset: auto 1rem 0.7rem; display: grid; gap: 0.7rem; pointer-events: none; }
+.scene .outils button { pointer-events: auto; }
+.commandes { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.jouer { width: 2.75rem; height: 2.75rem; border-radius: 50%; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--carte) 86%, transparent); }
+.scene .segments { background: color-mix(in srgb, var(--carte) 60%, transparent); }
+.tempo { display: flex; gap: 6px; font-size: 0.8125rem; line-height: 1.2; }
+.tempo li { flex: 1 0 auto; min-width: 3.5rem; color: var(--doux); white-space: nowrap; }
+.tempo :is(b, small) { font-size: inherit; font-weight: 500; }
+.tempo small { font-variant-numeric: tabular-nums; }
+.tempo .active b { color: var(--encre); font-weight: 700; }
+.jauge { display: block; height: 4px; margin-bottom: 0.3rem; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--encre) 15%, transparent); }
+.jauge i { display: block; height: 100%; background: var(--lien); transform: scaleX(0); transform-origin: left; }
+
+.panneau { max-height: 66dvh; overflow-y: auto; background: var(--carte); border-radius: 1.75rem 1.75rem 0 0; padding: 1.1rem 1.25rem calc(0.9rem + env(safe-area-inset-bottom)); }
+.panneau h1 { font-size: 1.75rem; }
+.panneau .dose { color: var(--doux); margin-top: 0.15rem; }
+.panneau .dose b { font-weight: 650; color: var(--encre); }
+.series-l { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; }
+.series-l .etat { font-weight: 650; }
+.points { display: flex; }
+.points > * { position: relative; width: 1.9rem; height: 2.75rem; }
+.points > ::before { content: ''; position: absolute; inset: calc(50% - 0.25rem) 0.2rem; border-radius: 0.25rem; background: var(--creux); }
+.points > .faite::before { background: var(--lien); }
+.points > .ici::before { background: var(--present); }
+.points [aria-pressed='true']::before { background: var(--present); box-shadow: 0 0 0 3px var(--carte), 0 0 0 5px var(--present); }
+.saisie { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem 1rem; margin: 0.25rem 0 0.15rem; }
+.compteur { display: grid; grid-template-columns: 2.75rem 1fr 2.75rem; align-items: center; text-align: center; }
+.compteur button { height: 2.9rem; border-radius: 0.9rem; background: var(--creux); display: grid; place-items: center; }
+.compteur input { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: center; font-size: min(1.75rem, 6.4vmin); line-height: 1.1; }
+.compteur ::placeholder { color: var(--doux); }
+.compteur span { font-size: 0.875rem; color: var(--doux); }
+.saisie.seule .compteur, .correction { grid-column: 1 / -1; }
+.efforts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; margin-top: 0.4rem; }
+.efforts button { min-height: 2.75rem; border-radius: 0.7rem; background: var(--creux); text-align: center; font-weight: 650; }
+.efforts [aria-pressed='true'] { background: var(--present); color: var(--sur-present); }
+.aide-panneau { display: flex; align-items: center; justify-content: space-between; gap: 1rem; font-size: 0.9375rem; color: var(--doux); }
+.panneau .gestes { display: flex; padding: 0.35rem 0 0; }
+.panneau .gestes button { min-height: 3.75rem; font-size: 1.125rem; }
+.panneau .second { flex: 0 0 38%; }
+.panneau.signal { animation: signal 0.4s 3; }
+@keyframes signal { 50% { box-shadow: inset 0 0 0 6px var(--present); } }
+
+/* Repos, et maintiens en cours : le temps d'abord */
+.panneau.pause { background: var(--marque); color: var(--sur-marque); }
+.pause .tete-panneau { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pause :is(.etat, .suite, .ressenti p, .aide-panneau) { color: var(--doux-marque); }
+.pause .chrono { font-size: 4.5rem; line-height: 1; }
+.pause .rail { height: 6px; border-radius: 3px; background: var(--voile); margin: 1rem 0; overflow: hidden; }
+.pause .rail i { display: block; height: 100%; background: var(--present); transition: width 1s linear; }
+.pause .points > ::before { background: var(--voile); }
+.pause .points > .faite::before { background: var(--doux-marque); }
+.pause .points > .ici::before { background: var(--present); }
+.ressenti { margin: 0.9rem 0 0.3rem; font-size: 0.9375rem; }
+.pause :is(.efforts button:not([aria-pressed='true']), .segments) { background: var(--voile); }
+.pause .segments button { color: var(--doux-marque); }
+.pause .segments [aria-pressed='true'] { background: var(--sur-marque); color: var(--marque); }
+.pause .aide-panneau { display: none; }
+.pause.tenu .aide-panneau { display: flex; }
+.pause .lien { color: inherit; }
+.pause .gestes .principal { background: var(--sur-marque); color: var(--marque); }
+.pause .gestes .second { background: var(--voile); box-shadow: none; }
+
+/* Conseils et réglages : une feuille sur téléphone, à la suite du panneau sur ordinateur */
+.consignes { color: var(--encre); }
+.consignes h2 { font-size: 1.125rem; margin: 1.4rem 0 0.35rem; }
+.consignes > h2:first-of-type { margin-top: 0; }
+.consignes p, .consignes li { font-size: 1.0625rem; }
+.personnages select { appearance: none; -webkit-appearance: none; min-height: 2.75rem; padding: 0 1rem; border: 0; border-radius: 0.8rem; background: var(--creux); font-weight: 600; text-align: center; text-align-last: center; }
+.personnages[aria-busy='true'] { opacity: 0.55; }
+.consignes[popover] { inset: auto 0 0; width: 100%; max-width: none; max-height: 75dvh; margin: 0; border: 0; border-radius: 1.75rem 1.75rem 0 0; background: var(--fond); padding: 1.4rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; }
+.consignes .fermer { position: absolute; top: 0.6rem; right: 0.6rem; }
+
+/* Bilan */
+.annonce { display: grid; justify-items: center; gap: 0.5rem; padding-top: 2rem; text-align: center; }
+.annonce .rond { width: 4.5rem; height: 4.5rem; border-radius: 50%; display: grid; place-items: center; background: var(--marque); color: var(--sur-marque); margin-bottom: 0.4rem; }
+.annonce .mesures { display: flex; justify-content: center; gap: 2rem; }
+.fin > .ressenti { max-width: 26rem; margin: 1.5rem auto 0; text-align: center; }
+.fin .gestes { max-width: 26rem; margin: 0 auto 1.25rem; }
+
+/* Journal */
+.journal dl { display: grid; gap: 0 1.5rem; }
+.journal dd { margin: 0 0 0.7rem; font-variant-numeric: tabular-nums; }
+.journal dt .lien { min-height: 2.25rem; }
+
+@media (max-width: 51.99rem) and (max-height: 45rem) and (orientation: portrait) {
+  /* Petit téléphone : place au personnage */
+  .tempo { display: none; }
+  .toile { --marge-bas: 60; }
+  .panneau h1 { font-size: 1.5rem; }
+  .en-seance .dose { display: none; }
+  .panneau .gestes button { min-height: 3.25rem; }
+}
+@media (min-width: 52rem) and (min-height: 30rem), (max-height: 30rem) and (orientation: landscape) {
+  .salle { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 23.5rem; }
+  .salle > .panneau { grid-area: 1 / 2 / 3 / 3; max-height: none; border-radius: 0; }
+  .panneau { padding-right: calc(1.25rem + env(safe-area-inset-right)); }
+  .toile { inset-block-start: -3rem; }
+}
+@media (min-width: 52rem) and (min-height: 30rem) {
+  .affiche { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 1rem 2rem; padding: 1.75rem 2.5rem; }
+  .affiche ~ .duo > .bloc { border-top: 0; }
+  .affiche canvas { grid-area: 1 / 2 / 3 / 3; width: 18rem; height: 18rem; margin: -0.75rem auto; }
+  .affiche .principal { width: fit-content; padding: 0 2.25rem; align-self: start; }
+  .programme .duo { grid-template-columns: 1.6fr 1fr; }
+  .programme .depart { position: sticky; top: 2.5rem; }
+  .programme .depart > .reglage { border: 0; }
+  .journal dl { grid-template-columns: 14rem 1fr; align-items: baseline; }
+
+  .salle { grid-template-columns: minmax(0, 1fr) 27rem; }
+  .salle > .haut { padding: 1rem 1.25rem 0; }
+  .salle > .panneau { padding: 2.25rem 2rem; }
+  .scene .outils { inset: auto 1.75rem 1.5rem; grid-template-columns: auto 1fr; align-items: center; gap: 2rem; }
+  .tempo { font-size: 0.9375rem; }
+  .toile { --marge-bas: 90; }
+  .aide-panneau > .lien, .consignes .fermer { display: none; }
+  .consignes[popover] { display: block; position: static; max-height: none; background: none; padding: 1.75rem 0 0; margin-top: 1.5rem; border-radius: 0; border-top: 1px solid var(--trait); overflow: visible; }
+  .pause .consignes { display: none; }
+}

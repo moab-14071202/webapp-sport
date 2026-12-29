@@ -18,7 +18,7 @@ export async function editerReperes() {
       ${ligne('moyen', 'Séances de 1\u00a0h à 2\u00a0h\u00a030')}
       ${ligne('long', 'Séances de plus de 2\u00a0h\u00a030')}
       <p class="aide">Monte petit à petit, à l’entraînement\u00a0: le ventre s’habitue. Au-delà de 60\u00a0g par heure, prends des produits qui mélangent glucose et fructose. Ces repères viennent d’études sur l’endurance, ce n’est pas un avis médical.</p>`,
-    pied: '<button class="secondaire" value="revenir" formnovalidate>Valeurs de départ</button><button class="principal" value="enregistrer">Enregistrer</button>',
+    pied: '<button class="lien" value="revenir" formnovalidate>Valeurs de départ</button><button class="principal" value="enregistrer">Enregistrer</button>',
     brancher(f) {
       const verifier = () => {
         for (const cle of Object.keys(REPERES)) {

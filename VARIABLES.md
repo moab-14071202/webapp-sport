@@ -654,6 +654,24 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `lignes` | `debut/position/serie` pour le journal, `jour` pour `jours`, `mesures` et `ressentis`, `jour/moment` pour `repas`, `activite` pour `suivis` et `ravitaillements`, `id` ailleurs | Colonnes de la table, avec `date` (et `debut`) en millisecondes, et `attente` |
 | `etat` | `recuJusque` | `recu_le` de la dernière ligne reçue |
 
+### Apparence
+
+Clé `webapp-sport.apparence` du stockage de l'appareil, en JSON. Elle n'est jamais envoyée à la base.
+
+| Champ | Valeurs | Sens |
+| --- | --- | --- |
+| `ambiance` | `machine`, `encre`, `nuit`, `prune`, `ciel` | Couleurs de l'app ; `machine` au départ |
+| `sports` | `rose`, `vert` | Couleurs des sports ; celles conseillées par l'ambiance au départ |
+| `mode` | `auto`, `clair`, `sombre` | `auto` suit l'appareil |
+
+```mermaid
+flowchart LR
+  K["webapp-sport.apparence"] --> A["data-ambiance"] & S["data-couleurs-sports"] & M["data-mode"]
+  A --> V["--fond, --marque, --bouton…"]
+  S --> W["--natation, --velo, --course"]
+  M --> L["color-scheme : light-dark(claire, sombre)"]
+```
+
 ### Réglages
 
 | Clé | Valeur |
@@ -685,11 +703,14 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#calendrier` | Semaine en cours |
 | `#calendrier/2027-01-04` | Semaine de ce jour |
 | `#calendrier/mois/2027-01` | Mois |
-| `#analyse` | Charge, volume, zones, efficacité et tests |
-| `#sante` | Feu du jour, signaux, courbes et douleurs ; ouvert depuis l'accueil |
+| `#seance/<id>` | Séance prévue, avec ce qui a été fait |
+| `#activite/<id>` | Activité importée : chiffres, tours, zones |
+| `#analyse` | Suivi, charge, zones, efficacité et tests |
+| `#reglages` | Couleurs, compte, import Garmin, export ; mène à Santé, Nutrition, Objectifs et assistants |
+| `#sante` | Feu du jour, signaux, courbes et douleurs |
 | `#assistants` | Adresse à donner à une IA, accès en cours |
 | `?authorization_id=…` | Écran d'accord, ouvert par `oauth/consent.html` avant l'app |
-| `#nutrition` | Repas et glucides du jour ; ouvert depuis l'accueil |
+| `#nutrition` | Repas et glucides du jour |
 | `#nutrition/2027-01-04` | Même page, un autre jour |
 | `#objectifs` | Courses et blocs |
 | `#muscu` | Programmes de musculation |
@@ -699,7 +720,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#journal` | Journal des séances |
 | `#journal/presse` | Progression d'un exercice |
 
-`calendrier`, `analyse`, `sante`, `nutrition`, `assistants`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
+`calendrier`, `seance`, `activite`, `reglages`, `analyse`, `sante`, `nutrition`, `assistants`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
 
 ## 4. Constantes
 
@@ -709,6 +730,10 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | --- | --- | --- | --- |
 | `REPOS` | `ecrans/commun.js` | 60, 90 | Repos proposés |
 | `VITESSES` | `ecrans/exercice.js` | 0,5 ; 1 ; 1,5 | Vitesses de lecture |
+| `PROLONGATION` | `ecrans/exercice.js` | 30 s | Ajoutées au repos |
+| `EFFORTS` | `ecrans/commun.js` | 5 à 10 | Efforts proposés pour une série ; 5 se lit « 5 ou moins » |
+| `LONGUE` | `ecrans/fin.js` | 240 min | Au-delà, la séance a été interrompue : sa durée n'est pas affichée |
+| `HORIZON`, `SUIVIS` | `ecrans/programmes.js` | 14 jours, 6 exercices | Où chercher la prochaine séance ; progrès montrés |
 | `PREPARATION`, `RELACHE`, `CHANGEMENT` | `services/maintiens.js` | 5, 5, 10 | Avant le premier maintien, entre deux, pour changer de côté |
 | `PERIMEE` | `services/seance.js` | 24 h | Durée de vie d'une séance interrompue |
 | `SIGNAUX` | `services/bip.js` | `fin`, `debut` | Notes `[retard, hertz]` et vibrations en millisecondes |
@@ -717,9 +742,8 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `DELAI` | `socle/synchro.js` | 1500 ms | Attente après une modification, avant l'envoi |
 | `PAGE` | `socle/synchro.js` | 500 lignes | Taille d'un échange |
 | `RECOUVREMENT` | `socle/synchro.js` | 60 s | Relu à chaque fois, au cas où deux appareils ont écrit ensemble |
-| `PAS`, `CHARGE_MAX` | `ecrans/saisie.js` | 2,5 et 999 kg | Pas des boutons, charge la plus haute |
-| `PAGE` | `ecrans/journal.js` | 20 séances | Séances montrées à la fois |
-| `HAUTEUR`, `MARGE` | `ecrans/graphique.js` | 240 pixels ; 28, 64, 30, 44 | Taille de la courbe et place des étiquettes |
+| `PAS`, `CHARGE_MAX`, `REPETITIONS_MAX` | `ecrans/saisie.js` | 2,5 et 999 kg ; 999 | Pas des boutons, valeurs les plus hautes |
+| `PAGE`, `SERRES` | `ecrans/journal.js` | 20 et 24 séances | Montrées à la fois ; au-delà, la courbe n'a plus un rond par séance |
 | `MESURES` | `services/progression.js` | `charge`, `duree`, `distance`, `repetitions` | Ce que suit la courbe, dans cet ordre de préférence |
 | `PAUSE`, `SUITE` | `socle/garmin.js` | 10 min, 4 s | Entre deux imports automatiques ; entre deux morceaux d'un long import |
 | `HISTORIQUE`, `FENETRE` | `supabase/functions/importer-garmin/importer.js` | 365 et 30 jours | Historique repris ; activités relues ensuite |
@@ -737,7 +761,16 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `CONSIGNES` | `supabase/functions/assistant/assistant.js` | 1 texte | Règles données à l'IA |
 | `CONNUES`, `ORDINATEUR` | `modules/assistants/services/adresses.js` | 4 et 3 adresses | Où l'accord peut être renvoyé |
 | `COLLECTIONS` | `socle/donnees.js` | 15 tables | Tables gardées sur l'appareil et synchronisées |
-| `ONGLETS` | `socle/navigation.js` | 5 écrans | Adresse, nom et icône des onglets |
+| `ONGLETS`, `SUITE` | `socle/navigation.js` | 4 et 4 écrans | Adresse, nom et icône des onglets ; pages de second rang, dans le menu sur ordinateur |
+| `AMBIANCES`, `COULEURS_SPORTS`, `MODES` | `socle/apparence.js` | 5, 2 et 3 choix | Nom et description de chaque choix ; couleurs de sports conseillées |
+| `CLE` | `socle/apparence.js` | `webapp-sport.apparence` | Clé du stockage |
+| `PAR_TYPE`, `HABITUELLE`, `MUSCU` | `socle/silhouette.js` | 1 à 5 ; 2 ; 3 | Intensité d'un type de séance, d'un type inconnu, d'un exercice de musculation |
+| `MOTS` | `socle/silhouette.js` | Liste ordonnée | Mots d'une consigne et leur intensité ; le premier trouvé décide |
+| `RYTHMES` | `socle/silhouette.js` | 20, 2 et 5 min/km | Natation, vélo, course : largeur d'une étape en distance |
+| `COURTE` | `socle/silhouette.js` | 0,05 | Part de la séance sous laquelle les répétitions se dessinent en un bloc |
+| `HORIZON`, `HAUTE` | `accueil.js` | 14 jours, 90 min | Où chercher la prochaine séance ; hauteur minimale de l'échelle de la semaine |
+| `GRANDE` | `modules/planification/ecrans/calendrier.js` | 180 min | Barre la plus haute du mois |
+| `EXEMPLE`, `REGLES`, `SEMAINE`, `PAGES` | `reglages.js` | 1, 3, 7 et 4 entrées | Aperçu fictif des couleurs ; pages liées |
 | `SPORTS` | `socle/sports.js` | 5 sports | Nom affiché et types de séance proposés |
 | `PAS`, `DUREE_MAX` | `modules/planification/ecrans/seance.js` | 15 et 1440 min | Pas des boutons de durée, durée la plus longue |
 | `FORMATS` | `modules/planification/ecrans/objectifs.js` | 11 formats | Formats de course suggérés |
@@ -745,11 +778,12 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `AIGUE`, `CHRONIQUE` | `socle/charge.js` | 7 et 28 jours | Charge récente ; habitude, tendance et évolution |
 | `ECHELLE`, `EFFORT`, `ASSEZ` | `socle/charge.js` | 0,3 ; 4 ; 5 séances | Charge estimée : par minute et par point d'effort ; effort supposé ; séances pour régler l'échelle |
 | `DUREE_MIN`, `PART_REGULIERE` | `modules/analyse/services/calculs.js` | 1800 s, 0,7 | Sorties retenues pour l'efficacité : durée, part du temps en zones 1 à 3 |
-| `PERIODES`, `FILTRES` | `modules/analyse/ecrans/analyse.js` | 12, 26, 52 semaines ; 4 choix | Périodes et sports proposés |
-| `ZONES_FC`, `ZONES_PUISSANCE` | `modules/analyse/ecrans/analyse.js` | 5 et 7 noms | Noms des zones |
+| `PERIODES`, `FILTRES`, `MESURES` | `modules/analyse/ecrans/analyse.js` | 12, 26, 52 semaines ; 5 choix ; 3 mesures | Périodes, sports et mesures proposés (temps, distance, charge) |
+| `BAS`, `HAUT` | `modules/analyse/ecrans/analyse.js` | 0,8 et 1,3 | Bande de la charge habituelle |
+| `ZONES_FC`, `ZONES_PUISSANCE` | `socle/dessin.js` | 5 et 7 noms | Noms des zones |
 | `SITUATIONS`, `EFFICACITE` | `modules/analyse/ecrans/analyse.js` | 5 et 2 entrées | Textes de la charge ; titre et unité de l'efficacité |
 | `TYPES` | `modules/analyse/ecrans/tests.js` | 3 tests | Nom, sport et écriture de chaque test |
-| `HAUTEUR`, `MARGE`, `BARRE`, `ESPACE_MOIS` | `socle/courbes.js` | 220 ; 10, 8, 26, 48 ; 24 ; 44 pixels | Taille des graphiques, barre la plus large, place d'un nom de mois |
+| `HAUTEUR`, `MARGE`, `ESPACE_MOIS` | `socle/courbes.js` | 220 ; 10, 50, 26, 8 ; 44 pixels | Taille des graphiques, place des graduations, place d'un nom de mois |
 | `DOULEUR_FORTE`, `DOULEUR_GENANTE` | `modules/sante/services/recuperation.js` | 6 et 3 sur 10 | Feu rouge, feu orange à elle seule |
 | `NUIT_COURTE`, `HAUSSE_FC`, `RATIO_HAUT` | `modules/sante/services/recuperation.js` | 360 min, 5 battements/min, 1,3 | Seuils des signaux ; celui de la VFC vient de Garmin |
 | `HABITUDE`, `ASSEZ` | `modules/sante/services/recuperation.js` | 28 et 7 jours | Référence, et mesures nécessaires pour la connaître |
@@ -792,22 +826,33 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `cheville` | −50 à 35° | `sol` | 4 mm sous le sol |
 | `hanche` | −20 à 125° | `mousse`, `dur` | Enfoncement de 35 mm, 12 mm |
 
-### Couleurs (`src/socle/style.css`)
+### Styles (`src/socle/style/`)
 
-Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l'appareil.
+| Feuille | Contenu |
+| --- | --- |
+| `couleurs.css` | Toutes les teintes : états, sports, cinq ambiances |
+| `base.css` | Polices, boutons, listes, titres, navigation, mise en page |
+| `ecrans.css` | Accueil, calendrier, séance, analyse, santé, nutrition, objectifs, réglages |
+| `fenetres.css` | Fenêtres de saisie et champs |
+| `muscu.css` | Programmes, exercice, repos, fin de séance, journal |
+
+Chaque teinte s'écrit `light-dark(claire, sombre)`.
 
 | Variable | Usage | Variable | Usage |
 | --- | --- | --- | --- |
-| `--fond` | Fond des pages | `--accent` | Boutons, liens, progression |
-| `--encre` | Texte principal | `--sur-accent` | Texte sur l'accent |
-| `--discret` | Texte secondaire | `--alerte` | Erreurs fréquentes, séries restantes |
-| `--trait` | Séparations | `--scene-haut`, `--scene-bas` | Dégradé derrière le personnage |
-| `--creux` | Fond des encadrés | `--voile` | Fond des commandes sur la scène |
+| `--fond`, `--carte`, `--creux` | Fond des pages, surface détourée, champ ou zone en retrait | `--marque` | Bandeau de l'accueil, repos |
+| `--encre`, `--doux` | Texte principal, texte secondaire | `--sur-marque`, `--doux-marque`, `--voile` | Textes et boutons posés sur la marque |
+| `--trait` | Filets | `--bouton`, `--sur-bouton` | Bouton principal et son texte |
+| `--lien` | Liens, tracés, ce qui est fait | `--present`, `--sur-present`, `--present-texte` | Aujourd'hui et ce qui est en cours |
+| `--prudence`, `--arret` | Attention, erreur ou suppression | `--scene-haut`, `--scene-bas` | Dégradé derrière le personnage, le même partout |
 
-`--natation`, `--velo`, `--course`, `--muscu`, `--repos` et `--autre` sont les couleurs des sports ; `--sport` prend celle de la séance affichée.
-`--vert`, `--orange`, `--rouge` et `--gris` sont celles du feu ; `--feu` prend celle du jour.
+`--natation`, `--velo`, `--course`, `--muscu`, `--repos` et `--autre` sont les couleurs des sports. `--s` prend celle du
+`data-sport` le plus proche (`tous` : `--lien`). `--titre` et `--texte` sont les deux polices.
 
-`--marge-bas` (pixels, sans unité) réserve la place des commandes sous le personnage.
+`--l` et `--h` portent la largeur et la hauteur d'une barre, `--m` ses minutes et `--f` sa part faite. `--marge-bas` (pixels, sans unité) réserve la place des commandes
+sous le personnage.
+
+La présentation d'ordinateur commence à 52 rem de large et 30 rem de haut.
 
 ### Installation (`vite.config.js`)
 
@@ -815,7 +860,7 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | --- | --- | --- |
 | `base` | `./` | Chemins relatifs |
 | `registerType` | `prompt` | L'app choisit quand appliquer une mise à jour |
-| `globPatterns` | html, js, css, json, glb, svg, png | Fichiers mis en réserve |
+| `globPatterns` | html, js, css, json, glb, svg, png, woff2 | Fichiers mis en réserve |
 | `maximumFileSizeToCacheInBytes` | 4 Mo | Au-delà, un fichier serait oublié |
 | `manifest` | nom, icônes, couleurs | Fiche d'installation |
 
@@ -855,7 +900,11 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Total | `glucides`, `proteines`, `kcal`, `inconnus` (nutriments incomplets) | `totaliser` |
 | Séance faite | `cle` (activité, ou `seance:<id>`), `jour`, `sport`, `nom`, `duree` (secondes ou `null`) | `decrireSeance`, `seancesFaites` |
 | Glucides d'une séance | `note` (absente : rien de noté), `total` (g), `parHeure`, `objectif`, `place` (`sous`, `dans`, `dessus`) | `lireGlucides` |
-| Choix de l'analyse | `semaines`, `sport`, `ouverts` (tableaux dépliés) ; oublié à la fermeture | `ecrans/analyse.js` |
+| Barre d'une silhouette | `m` (minutes), `n` (intensité 1 à 5), `pas` (rang de l'étape) ; `{ pause: true }` entre deux exercices | `barresDe` |
+| Semaine de préparation | `lundi`, `minutes`, `etat` (`fait`, `ici`, `reste`), `bloc` (rang ou `null`), `debut` | `semainesPreparation` |
+| Bilan d'une période | `prevu`, `fait`, `sports` (en minutes) | `faireBilan` |
+| Effort récent | `valeur`, `noter(effort)` ; `null` sans série juste faite | `effortRecent` |
+| Choix de l'analyse | `semaines`, `sport`, `mesure`, `ouverts` (tableaux dépliés) ; oublié à la fermeture | `ecrans/analyse.js` |
 | Bloc en cours | `bloc`, `semaine`, `sur` | `blocDuJour` |
 | `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `derniere`, `relire`, `proposer`, `consigner`, `aller`, `avancer` | `index.js` |
 | Progression | `nom`, `unite`, `points` (`debut`, `valeur`), `meilleur` | `progression` |

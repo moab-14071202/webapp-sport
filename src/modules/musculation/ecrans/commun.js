@@ -1,7 +1,9 @@
 import { planifier } from '../services/maintiens.js';
+import { choix } from '../../../socle/dessin.js';
 import { enregistrerReglage, lireReglages } from '../../../socle/reglages.js';
 
-export { ICONES } from '../../../socle/icones.js';
+export { choix } from '../../../socle/dessin.js';
+export { icone, ICONES } from '../../../socle/icones.js';
 export { nombre } from '../../../socle/texte.js';
 
 export const REPOS = [60, 90];
@@ -9,13 +11,11 @@ export const REPOS = [60, 90];
 // Espace insécable avant la ponctuation double, comme le veut l'usage français.
 export const typo = (texte) => texte.replace(/ ([:;!?])/g, '\u00a0$1').replace(/(\d) (?=(à \d|cm\b|s\b|m\b))/g, '$1\u00a0').replace(/à (?=\d)/g, 'à\u00a0');
 
-export function choix(nom, legende, options, actif) {
-  return `<div class="choix" role="group" aria-label="${legende}">${options
-    .map(([valeur, texte]) => `<button type="button" data-${nom}="${valeur}" aria-pressed="${valeur === actif}">${texte}</button>`)
-    .join('')}</div>`;
-}
-
 export const choixRepos = (repos) => `<div class="reglage"><span>Repos</span>${choix('repos', 'Durée du repos', REPOS.map((s) => [s, `${s} s`]), repos)}</div>`;
+
+const EFFORTS = [5, 6, 7, 8, 9, 10];
+/** Effort d'une série, de « 5 ou moins » à 10. */
+export const choixEffort = (actuel) => `<div class="efforts" role="group" aria-label="Effort de la série, sur 10">${EFFORTS.map((v) => `<button type="button" data-effort="${v}" aria-pressed="${v === EFFORTS[0] ? Boolean(actuel) && actuel <= v : actuel === v}">${v === EFFORTS[0] ? `≤\u00a0${v}` : v}</button>`).join('')}</div>`;
 
 export function marquer(racine, nom, valeur) {
   for (const b of racine.querySelectorAll(`[data-${nom}]`)) {

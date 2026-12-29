@@ -1,7 +1,7 @@
 import { lireJournal, lireSerie, noterSerie } from '../../socle/journal.js';
 import { lireReglages } from '../../socle/reglages.js';
 import { lireReserve } from '../../socle/reserve.js';
-import { dureeEstimee } from './ecrans/commun.js';
+import { doseCourte, dureeEstimee } from './ecrans/commun.js';
 import { afficherExercice } from './ecrans/exercice.js';
 import { afficherFin } from './ecrans/fin.js';
 import { afficherJournal, afficherProgression } from './ecrans/journal.js';
@@ -25,8 +25,15 @@ export async function creerMusculation(racine, { montrer }) {
   if (!reponse.ok) throw new Error(`exercises.json : ${reponse.status}`);
   const catalogue = await reponse.json();
   let donnees = null;
+  let derniereNotee = null; // place, dans le journal, de la série qui vient d'être faite : son effort se note pendant le repos
   const relire = () => { donnees = { ...catalogue, programmes: programmesUtilisables(lireReserve().programmes, catalogue) }; };
   relire();
+
+  /** Effort de la série qui vient d'être faite : { valeur, noter(effort) }, ou null. */
+  const effortRecent = () => {
+    const serie = derniereNotee && lireSerie(derniereNotee);
+    return serie ? { valeur: serie.effort, noter: (effort) => noterSerie({ ...serie, effort }) } : null;
+  };
 
   const ouvrirProgrammes = () => montrer({
     titre: 'Musculation', adresse: 'muscu', onglet: 'muscu', afficher: () => afficherProgrammes(racine, { donnees, chargement: personnageActuel() }),
@@ -79,7 +86,7 @@ export async function creerMusculation(racine, { montrer }) {
     };
     const { index } = etat;
     if (index >= n) {
-      return montrer({ titre: 'Fin de séance', adresse: `${programme.id}/seance`, fixe: true, afficher: () => afficherFin(racine, { donnees, programme, etat, reprendre: aller }) });
+      return montrer({ titre: 'Fin de séance', adresse: `${programme.id}/seance`, fixe: true, afficher: () => afficherFin(racine, { donnees, programme, etat, effort: effortRecent(), reprendre: aller }) });
     }
     const suivant = () => {
       const e = lireSeance(programme) ?? etat;
@@ -110,7 +117,11 @@ export async function creerMusculation(racine, { montrer }) {
         return { charge: chargeProposee(serie, duJour, derniere), repetitions, effort: null };
       },
       /** Note une série dans le journal. */
-      consigner: (serie, valeurs) => noterSerie({ ...repere(serie), programme: programme.id, exercice, distance, ...valeurs }),
+      consigner(serie, valeurs) {
+        if (!lireSerie(repere(serie))) derniereNotee = valeurs.duree ? null : repere(serie); // une correction ne compte pas
+        noterSerie({ ...repere(serie), programme: programme.id, exercice, distance, ...valeurs });
+      },
+      effortRecent,
       aller,
       /** Exercice suivant à faire, précédé d'un repos, ou bilan. */
       avancer: () => aller(suivant(), true),
@@ -128,8 +139,13 @@ export async function creerMusculation(racine, { montrer }) {
     /** Reprend les programmes de la réserve, après une synchronisation. */
     relire,
     programmes: () => donnees.programmes,
-    /** Ce qu'il faut pour prévoir une séance : [{ id, nom, duree }], durée en minutes. */
-    resumes: () => donnees.programmes.map((p) => ({ id: p.id, nom: p.nom, duree: dureeEstimee(p, donnees) })),
+    /** Ce qu'il faut pour prévoir une séance et la dessiner : [{ id, nom, duree, exercices }], durée en minutes. */
+    resumes: () => donnees.programmes.map((p) => ({
+      id: p.id,
+      nom: p.nom,
+      duree: dureeEstimee(p, donnees),
+      exercices: p.exercices.map((e) => ({ nom: donnees.exercices[e.exercice].nom, dose: doseCourte(e).replace(/<\/?b>/g, ''), series: e.series, repetitions: e.repetitions })),
+    })),
     /**
      * Ouvre l'écran de l'adresse, ou renvoie undefined si elle n'est pas au module.
      * Adresses : #muscu, #seance-a (programme), #seance-a/3 (exercice), #seance-a/seance (mode séance), #journal, #journal/presse.

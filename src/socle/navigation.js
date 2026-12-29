@@ -1,8 +1,11 @@
+import { teinterBarre } from './apparence.js';
 import { signalerAccueil } from './horsligne.js';
 import { aujourdhui } from './dates.js';
-import { ICONES } from './icones.js';
+import { icone } from './icones.js';
 
-const ONGLETS = [['', 'Accueil', 'accueil'], ['calendrier', 'Calendrier', 'calendrier'], ['analyse', 'Analyse', 'analyse'], ['objectifs', 'Objectifs', 'objectifs'], ['muscu', 'Muscu', 'muscu']];
+const ONGLETS = [['', 'Accueil', 'accueil'], ['calendrier', 'Calendrier', 'calendrier'], ['muscu', 'Muscu', 'muscu'], ['analyse', 'Analyse', 'analyse']];
+/** Pages de second rang : dans le menu sur ordinateur, ouvertes depuis l'accueil sur téléphone. */
+const SUITE = [['sante', 'Santé', 'coeur'], ['nutrition', 'Nutrition', 'repas'], ['objectifs', 'Objectifs', 'objectifs'], ['reglages', 'Compte et réglages', 'reglages']];
 
 /**
  * Affiche les écrans et suit l'adresse. `ouvrir(parties)` ouvre l'écran d'une adresse, découpée à chaque barre.
@@ -17,12 +20,16 @@ export function creerNavigation(racine, { titre: titreApp, ouvrir }) {
   let appui = false; // doigt posé ou bouton de souris enfoncé
   let auPassage = null; // à faire au prochain accueil
   let jourAffiche = aujourdhui();
+  const depart = history.state?.rang ?? 0; // rang du premier écran de cette visite
+  let rang = depart;
+  const hauteurs = new Map(); // place dans la page, par rang : on la retrouve en revenant en arrière
 
   const onglets = document.createElement('nav');
   onglets.className = 'onglets';
   onglets.hidden = true;
   onglets.setAttribute('aria-label', 'Écrans');
-  onglets.innerHTML = ONGLETS.map(([adresse, nom, icone]) => `<a href="#${adresse}" data-onglet="${adresse}">${ICONES[icone]}<span>${nom}</span></a>`).join('');
+  const lienVers = (classe) => ([adresse, nom, dessin]) => `<a href="#${adresse}" data-onglet="${adresse}"${classe}>${icone(dessin)}<span>${nom}</span></a>`;
+  onglets.innerHTML = `<b class="marque"><i></i><i></i><i></i>${titreApp}</b>${ONGLETS.map(lienVers('')).join('')}${SUITE.map(lienVers(' class="suite"')).join('')}`;
   racine.before(onglets);
 
   const panne = (erreur) => {
@@ -42,20 +49,25 @@ export function creerNavigation(racine, { titre: titreApp, ouvrir }) {
     if (numero !== demande) return;
     nettoyer?.();
     document.title = titre ? `${titre} · ${titreApp}` : titreApp;
-    if (location.hash.slice(1) !== adresse) history.replaceState(null, '', `#${adresse}`);
+    const connu = history.state?.rang; // déjà visité : on y revient
+    if (!enActualisation) rang = connu ?? rang + 1;
+    if (connu === undefined || location.hash.slice(1) !== adresse) history.replaceState({ rang }, '', `#${adresse}`);
     onglets.hidden = onglet === undefined;
     document.body.classList.toggle('avec-onglets', onglet !== undefined);
-    for (const lien of onglets.children) {
+    for (const lien of onglets.querySelectorAll('a')) {
       if (lien.dataset.onglet === onglet) lien.setAttribute('aria-current', 'page');
       else lien.removeAttribute('aria-current');
+      lien.classList.toggle('parent', !lien.dataset.onglet && SUITE.some(([page]) => page === onglet)); // allumé sur téléphone
     }
     jourAffiche = aujourdhui();
     nettoyer = afficher(charge) ?? (() => {});
     modifiable = !fixe;
     if (!adresse) auPassage?.();
     signalerAccueil(!adresse);
+    teinterBarre();
     if (enActualisation) return;
-    scrollTo(0, 0);
+    if (connu === undefined) hauteurs.delete(rang);
+    scrollTo(0, hauteurs.get(rang) ?? 0);
     if (!premier) racine.querySelector('h1')?.focus({ preventScroll: true }); // annonce le nouvel écran
   }
 
@@ -71,7 +83,14 @@ export function creerNavigation(racine, { titre: titreApp, ouvrir }) {
     });
   }
 
+  window.addEventListener('scroll', () => { if (nettoyer) hauteurs.set(rang, scrollY); }, { passive: true });
+  history.scrollRestoration = 'manual';
   window.addEventListener('hashchange', () => suivreAdresse().catch(panne));
+  document.addEventListener('click', (evenement) => { // « Retour » : l'écran d'avant s'il est dans l'app
+    if (!evenement.target.closest('[data-retour]') || rang <= depart + 1) return;
+    evenement.preventDefault();
+    history.back();
+  });
   document.addEventListener('close', () => { if (enRetard) setTimeout(actualiser); }, true); // cet évènement ne remonte pas
   document.addEventListener('pointerdown', () => { appui = true; }, true);
   for (const fin of ['pointerup', 'pointercancel']) {

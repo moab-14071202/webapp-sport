@@ -9,7 +9,7 @@ export function creerNutrition(racine, { montrer, seancesFaites }) {
       if (id !== 'nutrition') return undefined;
       const jour = estJour(texte) ? texte : aujourdhui();
       return montrer({
-        titre: 'Nutrition', adresse: jour === aujourdhui() ? 'nutrition' : `nutrition/${jour}`, onglet: '', afficher: () => afficherNutrition(racine, { jour, seancesFaites }),
+        titre: 'Nutrition', adresse: jour === aujourdhui() ? 'nutrition' : `nutrition/${jour}`, onglet: 'nutrition', afficher: () => afficherNutrition(racine, { jour, seancesFaites }),
       });
     },
   };

@@ -26,7 +26,7 @@ export async function appliquer(modele, debut) {
     const reponse = await ouvrirDialogue({
       titre: 'La semaine a déjà des séances',
       corps: `<p>Elle contient ${resumeModele({ seances: presentes })}. Veux-tu garder ces séances et ajouter celles de «\u00a0${echapper(modele.nom)}\u00a0», ou les remplacer\u00a0?</p>`,
-      pied: '<button class="secondaire" value="ajouter">Ajouter</button><button class="principal" value="remplacer">Remplacer</button>',
+      pied: '<button class="lien" value="ajouter">Ajouter</button><button class="principal" value="remplacer">Remplacer</button>',
     });
     if (!reponse) return false;
     remplacer = reponse.action === 'remplacer';
@@ -48,14 +48,14 @@ export async function ouvrirModeles(debut) {
   const precedente = semainePrecedente(debut);
   const liste = lireModeles();
   const ligne = (m, valeur) => `
-    <li><span class="texte"><b>${echapper(m.nom)}</b><span>${resumeModele(m)}</span></span>
-      ${m.id ? `<button class="secondaire danger" value="supprimer:${m.id}" formnovalidate aria-label="Supprimer ${echapper(m.nom)}">Supprimer</button>` : ''}
-      <button class="secondaire" value="${valeur}" formnovalidate aria-label="Poser ${echapper(m.nom)}">Poser</button></li>`;
+    <li class="rangee"><span class="dit"><b>${echapper(m.nom)}</b><span>${resumeModele(m)}</span></span>
+      ${m.id ? `<button class="lien danger" value="supprimer:${m.id}" formnovalidate aria-label="Supprimer ${echapper(m.nom)}">Supprimer</button>` : ''}
+      <button class="lien" value="${valeur}" formnovalidate aria-label="Poser ${echapper(m.nom)}">Poser</button></li>`;
   const reponse = await ouvrirDialogue({
     titre: 'Modèles de semaine',
     corps: `
       <p class="aide">Semaine du ${periode(debut, ajouterJours(debut, 6))}</p>
-      ${precedente || liste.length ? `<ul class="modeles">${precedente ? ligne(precedente, 'precedente') : ''}${liste.map((m) => ligne(m, m.id)).join('')}</ul>` : ''}
+      ${precedente || liste.length ? `<ul class="modeles rangees">${precedente ? ligne(precedente, 'precedente') : ''}${liste.map((m) => ligne(m, m.id)).join('')}</ul>` : ''}
       ${semaine.seances.length ? `
       <label>Enregistrer cette semaine comme modèle
         <input name="nom" list="noms-modeles" autocomplete="off" required maxlength="60" placeholder="Semaine de charge, semaine allégée…"></label>

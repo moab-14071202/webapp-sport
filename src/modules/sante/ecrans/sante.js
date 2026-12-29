@@ -2,13 +2,14 @@ import { ligne, plage, ronds, tracer } from '../../../socle/courbes.js';
 import { ajouterJours, aujourdhui, dateLongue, jourCourtMois } from '../../../socle/dates.js';
 import { activites, mesures, ressentis, suivis } from '../../../socle/donnees.js';
 import { etatGarmin } from '../../../socle/garmin.js';
-import { ICONES } from '../../../socle/icones.js';
+import { choix as segments, rangee, retour } from '../../../socle/dessin.js';
+import { icone } from '../../../socle/icones.js';
 import { moyenne } from '../../../socle/nombres.js';
 import { ecrireDuree } from '../../../socle/sports.js';
 import { quandModifie } from '../../../socle/suivi.js';
 import { echapper, nombre } from '../../../socle/texte.js';
 import { lirePoids, lisser } from '../services/recuperation.js';
-import { carteFeu, clicFeu, lireFeu, SIGNAUX } from './feu.js';
+import { bandeauFeu, clicFeu, lireFeu, regleSignal, SIGNAUX } from './feu.js';
 import { ecrireZone, editerRessenti } from './ressenti.js';
 
 const PERIODES = [[28, '4 semaines'], [91, '3 mois'], [364, '1 an']];
@@ -16,7 +17,7 @@ const POINTS = 62; // au-delà, les points se touchent : la ligne suffit
 const RUPTURE = 10; // jours sans mesure à partir desquels la ligne s'interrompt
 const LISSAGE = 7; // jours
 const DOULEURS = 5; // montrées avant de déplier
-const ETATS = { bon: ['faite', 'Rien à signaler'], alerte: ['prudence', 'Signal de fatigue'], inconnu: ['inconnu', 'Pas de mesure aujourd’hui'], absent: ['inconnu', 'Pas assez de mesures pour connaître ton habitude'] };
+const ETATS = { bon: 'Rien à signaler', alerte: 'Signal de fatigue', inconnu: 'Pas de mesure aujourd’hui', absent: 'Pas assez de mesures pour connaître ton habitude' };
 const SOURCES = { sommeil: 'le sommeil', vfc: 'la VFC', fc_repos: 'la FC au repos', poids: 'le poids' };
 
 // Choix gardés tant que l'app est ouverte.
@@ -56,30 +57,33 @@ function preparerCourbes(debut, ce) {
   ];
 }
 
-/** Page Santé : feu du jour, signaux, courbes et douleurs. */
+/** Page Santé : forme du jour, signaux, courbes et douleurs. */
 export function afficherSante(racine) {
   let arrets = [];
 
   function partieSignaux({ signaux }) {
     return `
-      <section><h2>Les quatre signaux</h2>
+      <section class="bloc"><div class="titre"><h2>Les quatre signaux</h2></div>
         <ul class="signaux">${signaux.map((s) => {
-    const [icone, sens] = ETATS[s.etat];
-    return `<li class="${s.etat}"><span class="voyant">${ICONES[icone]}</span><span class="texte"><b>${SIGNAUX[s.id].nom}</b><span>${s.valeur === undefined ? sens : SIGNAUX[s.id].etat(s)}</span></span><span class="cache">${sens}</span></li>`;
+    const sens = ETATS[s.etat];
+    const { nom, valeur, detail } = SIGNAUX[s.id];
+    return `<li class="${s.etat}"><div class="tete"><b>${nom}</b>${s.valeur === undefined ? '' : `<span class="chiffre">${s.etat === 'alerte' ? icone('prudence', 18) : ''}${valeur(s)}</span>`}</div>
+      ${s.valeur === undefined ? `<p>${sens}</p>` : `${regleSignal(s)}<p>${detail(s) || sens}</p>`}<span class="cache">${sens}</span></li>`;
   }).join('')}</ul>
-        <p class="aide">Deux signaux allumés donnent un feu orange, trois un feu rouge. Une douleur suffit : orange dès 3 sur 10, rouge dès 6.
+        <p class="aide">Sur chaque règle, la zone colorée est celle sans alerte. Deux signaux allumés demandent d’y aller doucement, trois de se reposer. Une douleur suffit\u00a0: dès 3 sur 10 on ralentit, dès 6 on s’arrête.
           C’est un repère pour l’entraînement, pas un avis médical.</p>
       </section>`;
   }
 
   function partieDouleurs(debut) {
     const notees = ressentis.lire().filter((r) => r.jour >= debut && (r.douleur > 0 || r.note)).sort((a, b) => b.jour.localeCompare(a.jour));
-    const element = (r) => `<li><button type="button" data-jour="${r.jour}"><span class="texte"><b>${r.douleur > 0 ? `${ecrireZone(r)}, ${r.douleur} sur 10` : 'Note'}</b>
-      <span>${dateLongue(r.jour)}${r.note ? ` · ${echapper(r.note)}` : ''}</span></span>${ICONES.suivant}</button></li>`;
+    const element = (r) => rangee({
+      titre: r.douleur > 0 ? `${ecrireZone(r)}, ${r.douleur} sur 10` : 'Note', detail: `${dateLongue(r.jour)}${r.note ? ` · ${echapper(r.note)}` : ''}`, attributs: `data-jour="${r.jour}"`,
+    });
     return `
-      <section><h2>Douleurs et notes</h2>
-        ${notees.length ? `<ul class="lignes">${notees.slice(0, DOULEURS).map(element).join('')}</ul>` : '<p>Rien de noté sur cette période.</p>'}
-        ${notees.length > DOULEURS ? `<details data-ouvert="douleurs"${choix.ouverts.has('douleurs') ? ' open' : ''}><summary>Voir les ${notees.length - DOULEURS} plus anciennes</summary><ul class="lignes">${notees.slice(DOULEURS).map(element).join('')}</ul></details>` : ''}
+      <section class="bloc"><div class="titre"><h2>Douleurs et notes</h2></div>
+        ${notees.length ? `<div class="rangees">${notees.slice(0, DOULEURS).map(element).join('')}</div>` : '<p class="doux">Rien de noté sur cette période.</p>'}
+        ${notees.length > DOULEURS ? `<details data-ouvert="douleurs"${choix.ouverts.has('douleurs') ? ' open' : ''}><summary>Voir les ${notees.length - DOULEURS} plus anciennes</summary><div class="rangees">${notees.slice(DOULEURS).map(element).join('')}</div></details>` : ''}
       </section>`;
   }
 
@@ -119,22 +123,22 @@ export function afficherSante(racine) {
     const courbes = preparerCourbes(debut, ce);
     const { muettes = [], jours } = etatGarmin();
     racine.innerHTML = `
-      <main class="page analyse sante">
-        <header><h1 tabindex="-1">Santé</h1></header>
-        ${carteFeu(feu)}
-        ${partieSignaux(feu)}
-        <div class="filtre"><div class="choix" role="group" aria-label="Période">${PERIODES
-    .map(([n, nom]) => `<button type="button" data-jours="${n}" aria-pressed="${n === choix.jours}">${nom}</button>`).join('')}</div></div>
-        <section><div class="fiches deux">${courbes.map(({ id, titre, points, constat, aide }) => `
-          <article><h2>${titre}</h2>${points.length ? `
-            <p class="constat">${constat(points)}</p>
-            <div class="graphique" data-graphique="${id}"></div><p class="aide">${aide}</p>`
-      : `<p>${id === 'poids' ? 'Aucun poids sur cette période. Ajoute-le avec le bouton de la carte ci-dessus, ou dans Garmin.' : 'Aucune mesure sur cette période.'}</p>`}</article>`).join('')}</div>
-          ${partieChiffres(debut, ce)}
-          ${jours ? `<p class="aide">L’historique arrive petit à petit : encore ${jours}\u00a0jours à reprendre.</p>` : ''}
-          ${muettes.length ? `<p class="aide">Garmin ne donne pas ${muettes.map((m) => SOURCES[m]).join(', ')} pour ce compte.</p>` : ''}
-        </section>
-        ${partieDouleurs(debut)}
+      <main class="accueil sante">
+        ${bandeauFeu(feu, { haut: `<div class="haut"><span class="telephone">${retour('#', 'Accueil')}</span><b>Santé</b></div>` })}
+        <div class="feuille"><div class="cadre">
+          ${partieSignaux(feu)}
+          <section class="bloc"><div class="titre"><h2>Évolution</h2>${segments('jours', 'Période', PERIODES, choix.jours)}</div>
+            <div class="petits">${courbes.map(({ id, titre, points, constat, aide }) => `
+              <article><h3>${titre}</h3>${points.length ? `
+                <p class="constat">${constat(points)}</p>
+                <div class="graphique" data-graphique="${id}" data-sport="tous"></div><p class="aide">${aide}</p>`
+      : `<p class="doux">${id === 'poids' ? 'Aucun poids sur cette période. Ajoute-le avec le bouton du haut de la page, ou dans Garmin.' : 'Aucune mesure sur cette période.'}</p>`}</article>`).join('')}</div>
+            ${partieChiffres(debut, ce)}
+            ${jours ? `<p class="aide">L’historique arrive petit à petit\u00a0: encore ${jours}\u00a0jours à reprendre.</p>` : ''}
+            ${muettes.length ? `<p class="aide">Garmin ne donne pas ${muettes.map((m) => SOURCES[m]).join(', ')} pour ce compte.</p>` : ''}
+          </section>
+          ${partieDouleurs(debut)}
+        </div></div>
       </main>`;
     arrets = courbes.filter((c) => c.points.length).map((c) => tracerCourbe(c, debut, ce));
   }

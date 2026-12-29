@@ -40,5 +40,7 @@ const jourSeul = format({ day: 'numeric' });
 const jourMois = format({ day: 'numeric', month: 'long' });
 /** « 4 au 10 janvier 2027 », « 28 décembre au 3 janvier 2027 ». */
 export const periode = (debut, fin) => `${(debut.slice(0, 7) === fin.slice(0, 7) ? jourSeul : jourMois)(debut)} au ${dateLongue(fin)}`;
+/** « 4 au 10 janv. », pour un titre ou une légende. */
+export const periodeCourte = (debut, fin) => `${(debut.slice(0, 7) === fin.slice(0, 7) ? jourSeul : jourCourtMois)(debut)} au ${jourCourtMois(fin)}`;
 const moisLong = format({ month: 'long', year: 'numeric' });
 export const nomMois = (mois) => majuscule(moisLong(`${mois}-01`));

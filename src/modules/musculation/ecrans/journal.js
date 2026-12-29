@@ -1,13 +1,15 @@
+import { dernier, ligne, ronds, tracer } from '../../../socle/courbes.js';
+import { aujourdhui, dateLongue, majuscule } from '../../../socle/dates.js';
+import { rangee, retour } from '../../../socle/dessin.js';
 import { lireJournal, supprimerSeance } from '../../../socle/journal.js';
 import { echapper } from '../../../socle/texte.js';
 import { parSeance, progression, resumer, resumerEffort } from '../services/progression.js';
-import { ICONES, nombre } from './commun.js';
-import { tracer } from './graphique.js';
+import { nombre } from './commun.js';
 
 const PAGE = 20; // séances montrées à la fois
+const SERRES = 24; // au-delà de ce nombre de séances, la courbe n'a plus un rond par séance
 const jour = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const date = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-const majuscule = (texte) => texte[0].toUpperCase() + texte.slice(1);
 const ouvertes = new Set(); // séances dépliées, gardées quand l'écran se redessine
 let montrees = PAGE;
 
@@ -31,30 +33,25 @@ export function afficherJournal(racine, { donnees }) {
       .map((id) => ({ id, nom: nomExercice(donnees, id) }))
       .sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
     racine.innerHTML = `
-      <main class="page journal">
-        <header>
-          <a class="retour" href="#muscu">${ICONES.precedent}Musculation</a>
-          <h1 tabindex="-1">Journal</h1>
-          ${seances.length ? '' : '<p>Aucune séance pour l’instant. Tes séries s’enregistrent ici quand tu démarres une séance.</p>'}
-        </header>
+      <main class="page etroite journal">
+        <div class="barre-retour">${retour('#muscu')}</div>
+        <h1 tabindex="-1">Journal</h1>
         ${seances.length ? `
-        <section>
-          <h2>Séances</h2>
-          ${seances.slice(0, montrees).map(({ debut, programme, series }) => `
+        <section class="bloc"><div class="titre"><h2>Séances</h2></div>
+          <div class="rangees">${seances.slice(0, montrees).map(({ debut, programme, series }) => `
           <details data-debut="${debut}"${ouvertes.has(debut) ? ' open' : ''}>
-            <summary><span class="texte"><b>${majuscule(jour.format(debut))}</b>
-              <span>${nomProgramme(donnees, programme)}, ${series.length}\u00a0série${series.length > 1 ? 's' : ''}</span></span>${ICONES.suivant}</summary>
+            <summary class="rangee"><span class="dit"><b>${majuscule(jour.format(debut))}</b>
+              <span>${nomProgramme(donnees, programme)}, ${series.length}\u00a0série${series.length > 1 ? 's' : ''}</span></span></summary>
             <dl>${parExercice(series).map((s) => `
-              <dt><a href="#journal/${encodeURIComponent(s[0].exercice)}">${nomExercice(donnees, s[0].exercice)}</a></dt><dd>${detail(s)}</dd>`).join('')}
+              <dt><a class="lien" href="#journal/${encodeURIComponent(s[0].exercice)}">${nomExercice(donnees, s[0].exercice)}</a></dt><dd>${detail(s)}</dd>`).join('')}
             </dl>
-            <button type="button" class="secondaire" data-supprimer="${debut}">Supprimer cette séance</button>
-          </details>`).join('')}
-          ${seances.length > montrees ? '<button type="button" class="secondaire" data-suite>Voir les séances précédentes</button>' : ''}
+            <button type="button" class="lien danger" data-supprimer="${debut}">Supprimer cette séance</button>
+          </details>`).join('')}</div>
+          ${seances.length > montrees ? '<button type="button" class="lien" data-suite>Voir les séances précédentes</button>' : ''}
         </section>
-        <section>
-          <h2>Progression par exercice</h2>
-          <ul class="suivis">${suivis.map(({ id, nom }) => `<li><a href="#journal/${encodeURIComponent(id)}">${nom}${ICONES.suivant}</a></li>`).join('')}</ul>
-        </section>` : ''}
+        <section class="bloc"><div class="titre"><h2>Progression par exercice</h2></div>
+          <div class="rangees">${suivis.map(({ id, nom }) => rangee({ titre: nom, href: `#journal/${encodeURIComponent(id)}` })).join('')}</div>
+        </section>` : '<p class="phrase vide">Aucune séance pour l’instant. Tes séries s’enregistrent ici quand tu démarres une séance.</p>'}
       </main>`;
   }
 
@@ -85,25 +82,33 @@ export function afficherJournal(racine, { donnees }) {
 export function afficherProgression(racine, { donnees, exercice }) {
   const journal = lireJournal().filter((s) => s.exercice === exercice);
   const suivi = progression(journal, exercice);
+  const ecrire = (valeur) => `${nombre(valeur)}\u00a0${suivi.unite}`;
   racine.innerHTML = `
-    <main class="page journal">
-      <header>
-        <a class="retour" href="#journal">${ICONES.precedent}Journal</a>
-        <h1 tabindex="-1">${nomExercice(donnees, exercice)}</h1>
-        ${suivi ? `<p>Meilleure séance\u00a0: <b>${nombre(suivi.meilleur.valeur)}\u00a0${suivi.unite}</b>, le ${date.format(suivi.meilleur.debut)}</p>` : '<p>Cet exercice n’est pas encore dans ton journal.</p>'}
-      </header>
+    <main class="page etroite journal">
+      <div class="barre-retour">${retour('#journal')}</div>
+      <h1 tabindex="-1">${nomExercice(donnees, exercice)}</h1>
       ${suivi ? `
-      <section>
-        <h2>${suivi.nom}</h2>
-        ${suivi.points.length > 1 ? '<div class="graphique"></div>' : '<p>La courbe apparaîtra à la deuxième séance.</p>'}
+      <p class="phrase">Ta meilleure séance\u00a0: <b>${ecrire(suivi.meilleur.valeur)}</b>, le ${date.format(suivi.meilleur.debut)}.</p>
+      <section class="bloc" data-sport="tous"><div class="titre"><h2>${suivi.nom}</h2></div>
+        ${suivi.points.length > 1 ? '<div class="graphique"></div>' : '<p class="doux">La courbe apparaîtra à la deuxième séance.</p>'}
       </section>
-      <section>
-        <h2>Séances</h2>
-        <dl>${parSeance(journal).reverse().map(({ debut, programme, series }) => `
-          <dt>${majuscule(jour.format(debut))}<span>${nomProgramme(donnees, programme)}</span></dt><dd>${detail(series)}</dd>`).join('')}
-        </dl>
-      </section>` : ''}
+      <section class="bloc"><div class="titre"><h2>Séances</h2></div>
+        <ul class="rangees">${parSeance(journal).reverse().map(({ debut, programme, series }) => `
+          <li class="rangee"><span class="dit"><b>${detail(series)}</b><span>${majuscule(jour.format(debut))}, ${nomProgramme(donnees, programme)}</span></span></li>`).join('')}
+        </ul>
+      </section>` : '<p class="phrase vide">Cet exercice n’est pas encore dans ton journal.</p>'}
     </main>`;
   const boite = racine.querySelector('.graphique');
-  return boite ? tracer(boite, suivi) : () => {};
+  if (!boite) return () => {};
+  const points = suivi.points.map((p) => ({ ...p, jour: aujourdhui(new Date(p.debut)) }));
+  const valeurDe = (p) => p.valeur;
+  return tracer(boite, {
+    nom: `${suivi.nom} : de ${ecrire(points[0].valeur)} à ${ecrire(points.at(-1).valeur)} en ${points.length} séances`,
+    periode: [points[0].jour, points.at(-1).jour],
+    points,
+    valeurs: points.map(valeurDe),
+    lecture: (p) => `<span><b>${ecrire(p.valeur)}</b>${dateLongue(p.jour)}</span>`,
+    motif: (r) => ligne(points, valeurDe)(r) + (points.length > SERRES ? dernier(points, valeurDe) : ronds(points, valeurDe))(r),
+    hauteurDe: valeurDe,
+  });
 }

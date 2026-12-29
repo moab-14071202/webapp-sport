@@ -1,6 +1,7 @@
 import { champChrono, lireChrono } from '../../../socle/champs.js';
 import { ligne, ronds, tracer } from '../../../socle/courbes.js';
-import { aujourdhui, dateLongue } from '../../../socle/dates.js';
+import { aujourdhui, dateLongue, majuscule } from '../../../socle/dates.js';
+import { embleme, etincelle, rangee } from '../../../socle/dessin.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { courses, tests } from '../../../socle/donnees.js';
 import { ICONES } from '../../../socle/icones.js';
@@ -8,7 +9,7 @@ import { ecrireTemps } from '../../../socle/sports.js';
 import { echapper } from '../../../socle/texte.js';
 import { cssDepuis, ftpDepuis, resultats } from '../services/calculs.js';
 
-export const TYPES = {
+const TYPES = {
   ftp: { nom: 'FTP', sport: 'velo', aide: 'Puissance tenable une heure à vélo.', ecrire: (v) => `${Math.round(v)}\u00a0W`, ecart: (d) => `${Math.abs(Math.round(d))}\u00a0W de ${d > 0 ? 'plus' : 'moins'} que la fois d’avant` },
   css: { nom: 'CSS', sport: 'natation', aide: 'Allure tenable longtemps en natation.', ecrire: (v) => `${ecrireTemps(Math.round(v))}/100\u00a0m`, ecart: (d) => `${Math.abs(Math.round(d))}\u00a0s plus ${d > 0 ? 'lent' : 'rapide'} que la fois d’avant` },
   '10km': { nom: '10 km', sport: 'course', aide: 'Meilleure référence en course.', ecrire: (v) => ecrireTemps(Math.round(v)), unite: 60, ecart: (d) => `${ecrireTemps(Math.abs(Math.round(d)))} plus ${d > 0 ? 'lent' : 'rapide'} que la fois d’avant` },
@@ -39,7 +40,7 @@ export async function editerTest(test, type = 'ftp') {
       <fieldset data-type="10km">${champChrono('10km', 'Temps sur 10 km', de('10km'))}
         <p class="aide">Une course notée « 10 km » dans Objectifs, avec son résultat, s’ajoute toute seule.</p></fieldset>
       <label>Note<textarea name="note" rows="2" placeholder="Bassin, home trainer, météo…">${echapper(t.note ?? '')}</textarea></label>`,
-    pied: `${test ? '<button class="secondaire danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${test ? 'Enregistrer' : 'Ajouter'}</button>`,
+    pied: `${test ? '<button class="lien danger" value="supprimer" formnovalidate>Supprimer</button>' : ''}<button class="principal" value="enregistrer">${test ? 'Enregistrer' : 'Ajouter'}</button>`,
     brancher(f) {
       const e = f.elements;
       const champs = () => Object.fromEntries(new FormData(f));
@@ -75,25 +76,23 @@ export async function editerTest(test, type = 'ftp') {
   }]);
 }
 
-/** Partie « Tests » : dernier résultat de chaque type, progression et liste. `ouvert(type)` : la liste est-elle dépliée ? */
+/** Partie « Tests » : dernier résultat de chaque type, puis sa progression et sa liste. `ouvert(type)` : est-elle dépliée ? */
 export const partieTests = (ouvert) => `
-  <section><h2>Tests</h2>
-    <div class="fiches">${Object.entries(TYPES).map(([type, { nom, sport, aide, ecrire, ecart }]) => {
+  <section class="bloc tests"><div class="titre"><h2>Tests</h2><button type="button" class="lien" data-nouveau="ftp">${ICONES.plus}Test</button></div>
+    <div class="rangees">${Object.entries(TYPES).map(([type, { nom, sport, aide, ecrire, ecart }]) => {
     const liste = resultats(type, tests.lire(), courses.lire());
     const [dernier, avant] = [liste.at(-1), liste.at(-2)];
+    if (!dernier) return rangee({ tete: embleme(sport), titre: nom, detail: aide, droite: '<span class="agir">Ajouter</span>', attributs: `data-nouveau="${type}"` });
     return `
-      <article style="--sport: var(--${sport})">
-        <h3>${nom}</h3>
-        ${dernier ? `
-        <p class="chiffre">${ecrire(dernier.valeur)}</p>
-        <p>${dateLongue(dernier.jour)}${avant ? `, ${dernier.valeur === avant.valeur ? 'comme la fois d’avant' : ecart(dernier.valeur - avant.valeur)}` : ''}</p>
-        ${liste.length > 1 ? `<div class="graphique" data-test="${type}"></div>` : ''}
-        <details data-ouvert="${type}"${ouvert(type) ? ' open' : ''}><summary>${liste.length > 1 ? `Les ${liste.length} résultats` : 'Le résultat'}</summary><ul class="lignes">${[...liste].reverse().map((r) => {
-      const contenu = `<span class="texte"><b>${ecrire(r.valeur)}</b><span>${dateLongue(r.jour)}${r.note ? `, ${echapper(r.note)}` : ''}</span></span>`;
-      return `<li>${r.id ? `<button type="button" data-modifier="${r.id}">${contenu}${ICONES.suivant}</button>` : `<div>${contenu}</div>`}</li>`;
-    }).join('')}</ul></details>` : `<p>${aide}</p>`}
-        <button type="button" class="secondaire" data-nouveau="${type}">Ajouter un test</button>
-      </article>`;
+      <details data-ouvert="${type}" data-sport="${sport}"${ouvert(type) ? ' open' : ''}>
+        <summary class="rangee">${embleme(sport)}<span class="dit"><b>${nom}</b><span>${dateLongue(dernier.jour)}</span></span>${etincelle(liste.map((r) => r.valeur))}<span class="droite"><span class="chiffre">${ecrire(dernier.valeur)}</span></span></summary>
+        ${avant ? `<p class="phrase">${dernier.valeur === avant.valeur ? 'Comme la fois d’avant.' : majuscule(`${ecart(dernier.valeur - avant.valeur)}.`)}</p><div class="graphique" data-test="${type}"></div>` : `<p class="aide">${aide}</p>`}
+        <div class="rangees">${[...liste].reverse().map((r) => {
+      const [titre, detail] = [ecrire(r.valeur), `${dateLongue(r.jour)}${r.note ? `, ${echapper(r.note)}` : ''}`];
+      return r.id ? rangee({ titre, detail, attributs: `data-modifier="${r.id}"` }) : `<div class="rangee"><span class="dit"><b>${titre}</b><span>${detail}</span></span></div>`;
+    }).join('')}</div>
+        <button type="button" class="lien" data-nouveau="${type}">${ICONES.plus}Ajouter un test</button>
+      </details>`;
   }).join('')}</div>
   </section>`;
 

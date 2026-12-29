@@ -33,7 +33,7 @@ export async function editerRepas(jour, moment) {
       ...habituels().map((h) => ({ valeur: h.id, nom: h.nom, detail: resume(h.lignes), lignes: h.lignes })),
     ],
     bas: `<div class="nom-habituel"><label class="case"><input type="checkbox" name="habituel">Garder comme repas habituel</label><div hidden>${champNom()}</div></div>`,
-    pied: `${connu ? '<button class="secondaire danger" value="supprimer" formnovalidate>Effacer</button>' : ''}<button class="principal" value="enregistrer">Enregistrer</button>`,
+    pied: `${connu ? '<button class="lien danger" value="supprimer" formnovalidate>Effacer</button>' : ''}<button class="principal" value="enregistrer">Enregistrer</button>`,
     brancher(f) {
       const { habituel, nom } = f.elements;
       const basculer = () => {
@@ -64,7 +64,7 @@ export async function editerHabituel(id) {
     lignes: h.lignes,
     connus: connusPour(),
     bas: `<div class="nom-habituel">${champNom(h.nom)}</div>`,
-    pied: '<button class="secondaire danger" value="supprimer" formnovalidate>Supprimer</button><button class="principal" value="enregistrer">Enregistrer</button>',
+    pied: '<button class="lien danger" value="supprimer" formnovalidate>Supprimer</button><button class="principal" value="enregistrer">Enregistrer</button>',
   });
   if (!reponse) return;
   if (reponse.action === 'supprimer') return montrerAvis('Repas habituel supprimé.', repasHabituels.supprimer([h]));

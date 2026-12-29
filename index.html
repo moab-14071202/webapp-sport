@@ -3,13 +3,20 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Exercices de musculation animés en 3D." />
-    <meta name="theme-color" content="#e6ebe9" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1b2322" media="(prefers-color-scheme: dark)" />
+    <meta name="description" content="Entraînement de triathlon et musculation animée en 3D." />
+    <meta name="theme-color" content="#f8f7f3" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0e1312" media="(prefers-color-scheme: dark)" />
     <meta name="apple-mobile-web-app-title" content="Muscu 3D" />
     <link rel="icon" href="/icones/icone.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icones/icone-180.png" />
     <title>Muscu 3D</title>
+    <script>
+      // Couleurs choisies dans les réglages, posées avant le premier affichage. La suite est dans src/socle/apparence.js.
+      try {
+        const { ambiance, sports, mode } = JSON.parse(localStorage.getItem('webapp-sport.apparence')) ?? {};
+        if (ambiance) Object.assign(document.documentElement.dataset, { ambiance, couleursSports: sports, mode });
+      } catch {}
+    </script>
   </head>
   <body>
     <div id="app"></div>

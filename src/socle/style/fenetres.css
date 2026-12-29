@@ -1,0 +1,101 @@
+/* Fenêtres de saisie : une feuille qui monte du bas sur téléphone, une boîte au centre sur ordinateur. */
+.fenetre { width: 100vw; max-width: none; max-height: calc(100dvh - env(safe-area-inset-top) - 1.5rem); margin: auto 0 0; padding: 0; border: 0; border-radius: 1.75rem 1.75rem 0 0; background: var(--fond); color: var(--encre); overflow: hidden; }
+.fenetre[open] { display: grid; }
+.fenetre::backdrop, .consignes::backdrop { background: rgb(8 14 12 / 0.5); }
+.fenetre form { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-height: 0; max-height: inherit; }
+.fenetre header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 0.75rem 0.25rem 1.25rem; }
+.fermer { width: 2.75rem; height: 2.75rem; display: grid; place-items: center; flex: none; color: var(--doux); }
+.corps { display: grid; align-content: start; gap: 1rem; padding: 0.5rem 1.25rem 1.25rem; overflow-y: auto; overscroll-behavior: contain; }
+.fenetre footer { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem 1.25rem; padding: 0.75rem 1.25rem calc(0.75rem + env(safe-area-inset-bottom)); border-top: 1px solid var(--trait); }
+.fenetre footer .principal { flex: 1 1 9rem; width: auto; }
+.quand { color: var(--doux); }
+.quand:first-letter { text-transform: uppercase; }
+
+/* Champs */
+.corps label, .champ { display: grid; gap: 0.35rem; align-content: start; font-weight: 600; }
+.corps :where(input:not([type='radio'], [type='checkbox']), select, textarea) { width: 100%; min-height: 3rem; padding: 0 0.9rem; font-size: 1rem; font-weight: 400; background-color: var(--creux); border: 0; border-radius: 0.85rem; -webkit-appearance: none; appearance: none; }
+.corps textarea { padding: 0.75rem 0.9rem; resize: vertical; display: block; }
+.corps ::placeholder { color: var(--doux); opacity: 1; }
+.corps select { background-image: linear-gradient(45deg, transparent 50%, var(--doux) 50%), linear-gradient(-45deg, transparent 50%, var(--doux) 50%); background-size: 0.35rem 0.35rem; background-position: right 1.2rem center, right 0.9rem center; background-repeat: no-repeat; padding-right: 2rem; text-overflow: ellipsis; }
+option { color: CanvasText; background: Canvas; }
+.corps fieldset { border: 0; padding: 0; }
+.corps legend { font-weight: 600; margin-bottom: 0.4rem; padding: 0; }
+.corps .duo, .ou { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 0.75rem; }
+.hors-repos, .fenetre [data-type]:not([hidden]) { display: grid; gap: 0.8rem; }
+.corps .case { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; }
+.case input { width: 1.5rem; height: 1.5rem; accent-color: var(--bouton); }
+.pas { display: flex; align-items: center; height: 3rem; border-radius: 0.85rem; background: var(--creux); }
+.corps .pas input { flex: 1; min-height: 0; height: 100%; padding: 0; background: none; text-align: center; font-weight: 650; font-variant-numeric: tabular-nums; }
+.pas button { flex: none; width: 2.75rem; height: 100%; text-align: center; font-size: 1.375rem; line-height: 1; color: var(--lien); }
+
+/* Un choix parmi quelques-uns : sport, douleur, ventre */
+.sports, .douleurs, .reponses { display: grid; gap: 0.4rem; }
+.sports { grid-template-columns: repeat(5, 1fr); }
+.douleurs { grid-template-columns: repeat(6, 1fr); }
+.reponses { grid-template-columns: repeat(3, 1fr); }
+:is(.sports, .douleurs, .reponses) legend { grid-column: 1 / -1; }
+:is(.sports, .douleurs, .reponses) label { position: relative; }
+:is(.sports, .douleurs, .reponses) input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+:is(.sports, .douleurs, .reponses) span { display: grid; place-items: center; min-height: 3rem; border-radius: 0.8rem; background: var(--creux); font-variant-numeric: tabular-nums; text-align: center; }
+:is(.douleurs, .reponses) input:checked + span { background: var(--bouton); color: var(--sur-bouton); }
+.sports span { gap: 0.2rem; padding: 0.55rem 0 0.45rem; background: none; font-size: 0.875rem; color: var(--doux); }
+.sports input:checked + span { color: var(--s); background: color-mix(in oklab, var(--s) 13%, var(--carte)); }
+:is(.sports, .douleurs, .reponses) input:focus-visible + span { outline: 3px solid var(--present); outline-offset: 2px; }
+
+/* Étapes d'une séance, modèles, temps */
+.etape { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; padding: 0.7rem 2.75rem 0.7rem 0; border-top: 1px solid var(--trait); }
+.etape:first-child { border-top: 0; }
+.corps .etape input, .corps .etape select { min-height: 2.75rem; }
+.etape .court { width: 3.5rem; padding: 0 0.3rem; text-align: center; }
+.etape select { width: 5rem; }
+.etape .consigne { flex: 1 1 10rem; width: auto; }
+.recup { display: flex; align-items: center; gap: 0.4rem; color: var(--doux); }
+.retirer { position: absolute; right: -0.6rem; top: 0.7rem; width: 2.75rem; height: 2.75rem; display: grid; place-items: center; color: var(--doux); }
+.modeles .lien { flex: none; }
+.chrono-saisi { display: flex; gap: 0.6rem; }
+.chrono-saisi label { grid-template-columns: 3.75rem auto; align-items: center; font-weight: 400; color: var(--doux); }
+.corps .chrono-saisi input { text-align: center; padding: 0; color: var(--encre); }
+
+/* Repas : la recherche reste en haut, au-dessus du clavier */
+.fenetre.haute { height: calc(100dvh - env(safe-area-inset-top) - 1.5rem); }
+.haute form { height: 100%; }
+.haute .corps { padding-top: 0; }
+.cherche { position: sticky; top: 0; z-index: 1; padding: 0.5rem 0; background: var(--fond); }
+.composition { display: grid; gap: 1.25rem; }
+.composition h3 { margin-bottom: 0.4rem; }
+.aliments:empty, .total:empty { display: none; }
+.aliments li { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.4rem 0.75rem; padding: 0.75rem 0; border-bottom: 1px solid var(--trait); }
+.aliments b { grid-column: 1 / -1; padding-right: 2.75rem; line-height: 1.3; font-weight: 650; }
+.aliments small { order: 1; color: var(--doux); font-size: 0.9375rem; }
+.aliments .pas { width: 11rem; height: 2.75rem; }
+.aliments .pas input { width: 0; outline: none; }
+.aliments .pas:has(input:focus) { outline: 3px solid var(--present); outline-offset: 1px; }
+.pas i { font-style: normal; color: var(--doux); }
+.aliments .retirer { top: 0.1rem; }
+.total b { font: 700 1.25rem var(--titre); font-stretch: 112%; letter-spacing: -0.02em; }
+.total small { display: block; color: var(--doux); font-size: 0.9375rem; }
+:is(.trouves, .proposes) button { display: grid; width: 100%; min-height: 3.5rem; padding: 0.4rem 0; align-content: center; border-bottom: 1px solid var(--trait); line-height: 1.3; }
+:is(.trouves, .proposes) small { color: var(--doux); font-size: 0.9375rem; }
+.trouves .creer { display: flex; align-items: center; justify-content: flex-start; gap: 0.6rem; color: var(--lien); font-weight: 600; overflow-wrap: anywhere; }
+.raccourcis .dit span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.nom-habituel { display: grid; gap: 0.5rem; }
+.trio { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; align-items: end; }
+
+/* Glucides d'une séance */
+.grammes .pas { height: 4rem; }
+.corps .grammes .pas input { font: 700 1.875rem var(--titre); font-stretch: 112%; text-align: right; padding-right: 0.4rem; }
+.grammes .pas i { flex: 1; font-size: 1.25rem; font-weight: 400; }
+.grammes .pas button { width: 4rem; font-size: 1.75rem; }
+.touches { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.touches button { display: grid; justify-items: start; min-height: 3rem; padding: 0.45rem 0.95rem; border-radius: 0.85rem; background: var(--creux); line-height: 1.25; overflow-wrap: anywhere; }
+.touches b { font-weight: 600; }
+.touches small { color: var(--doux); font-size: 0.875rem; }
+.bornes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+.bornes label { display: flex; align-items: center; gap: 0.5rem; font-weight: 400; }
+.corps .bornes input { width: 4.5rem; text-align: center; padding: 0; }
+
+@media (min-width: 52rem) and (min-height: 30rem) {
+  .fenetre { width: min(34rem, calc(100vw - 2rem)); max-height: min(46rem, calc(100dvh - 2rem)); margin: auto; border-radius: 1.5rem; }
+  .fenetre.haute { height: min(46rem, calc(100dvh - 2rem)); }
+  .douleurs { grid-template-columns: repeat(11, 1fr); }
+}

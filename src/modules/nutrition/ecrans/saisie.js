@@ -44,8 +44,8 @@ export async function composer({ titre, lignes: depart, connus, raccourcis = [],
       <div class="composition">
         <ul class="aliments"></ul>
         <p class="total" role="status"></p>
-        ${raccourcis.length ? `<section class="raccourcis"><h3>${depart.length ? 'Ajouter' : 'Noter en une touche'}</h3>${raccourcis.map((r) => `
-          <button class="vers-activite" value="raccourci:${echapper(r.valeur)}" formnovalidate><span class="texte"><b>${echapper(r.nom)}</b><span>${echapper(r.detail)}</span></span>${ICONES.suivant}</button>`).join('')}</section>` : ''}
+        ${raccourcis.length ? `<section class="raccourcis"><h3>${depart.length ? 'Ajouter' : 'Noter en une touche'}</h3><div class="rangees">${raccourcis.map((r) => `
+          <button class="rangee" value="raccourci:${echapper(r.valeur)}" formnovalidate><span class="dit"><b>${echapper(r.nom)}</b><span>${echapper(r.detail)}</span></span>${ICONES.suivant}</button>`).join('')}</div></section>` : ''}
         <section class="proposes" hidden><h3>Déjà notés</h3><div></div></section>
         ${bas}
       </div>`,

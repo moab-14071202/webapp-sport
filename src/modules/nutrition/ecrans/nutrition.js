@@ -2,7 +2,8 @@ import { ronds, tracer } from '../../../socle/courbes.js';
 import { ajouterJours, aujourdhui, dateLongue, ecart, jourLong, majuscule } from '../../../socle/dates.js';
 import { activites, produits, ravitaillements, repas, repasHabituels, seancesPrevues } from '../../../socle/donnees.js';
 import { ecrireObjectif, objectifGlucides } from '../../../socle/glucides.js';
-import { ICONES } from '../../../socle/icones.js';
+import { embleme, rangee, retourTelephone } from '../../../socle/dessin.js';
+import { icone, ICONES } from '../../../socle/icones.js';
 import { editerProduit, mesProduits } from '../../../socle/produit.js';
 import { ecrireGlucides, editerGlucides, lireGlucides } from '../../../socle/ravitaillement.js';
 import { ecrireDuree, nomSport } from '../../../socle/sports.js';
@@ -25,17 +26,17 @@ function lireJour(jour, faites) {
   return { ...totaliser(lignes), repas: notes.length, vide: !lignes.length };
 }
 
-/** Lien de l'accueil vers la page. */
-export function lienNutrition(jour, faites) {
+/** Ligne de l'accueil vers la page. */
+export function rangeeNutrition(jour, faites) {
   const j = lireJour(jour, faites);
   const detail = [j.repas && `${j.repas}\u00a0repas noté${j.repas > 1 ? 's' : ''}`, `${j.glucides}\u00a0g de glucides`].filter(Boolean).join(', ');
-  return `<a class="vers-journal" href="#nutrition"><span class="texte"><b>Nutrition</b><span>${j.vide ? 'Noter un repas' : detail}</span></span>${ICONES.suivant}</a>`;
+  return rangee({ tete: icone('repas'), titre: j.vide ? 'Noter un repas' : 'Nutrition', detail: j.vide ? 'Rien de noté aujourd’hui' : detail, href: '#nutrition' });
 }
 
 const titreSeance = (s) => `${nomSport(s.sport)}${s.duree ? `, ${ecrireDuree(Math.round(s.duree / 60))}` : ''}`;
 
-const ligneBouton = (attributs, titre, detail, droite = '') => `
-  <li><button type="button" ${attributs}><span class="texte"><b>${titre}</b>${detail ? `<span>${detail}</span>` : ''}</span>${droite}</button></li>`;
+const agir = (texte) => `<span class="agir">${texte}</span>`;
+const grammes = (n) => `<span class="droite"><span class="chiffre">${n}\u00a0g</span><span>glucides</span></span>`;
 
 /** Page Nutrition d'un jour : séances, repas, total, puis progression et listes personnelles. `seancesFaites()` : de la plus récente à la plus ancienne. */
 export function afficherNutrition(racine, { jour, seancesFaites }) {
@@ -54,50 +55,54 @@ export function afficherNutrition(racine, { jour, seancesFaites }) {
     const habituels = repasHabituels.lire().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
     const adresse = (j) => (j === ce ? '#nutrition' : `#nutrition/${j}`);
     const nomJour = { 0: 'Aujourd’hui', '-1': 'Hier', 1: 'Demain' }[ecart(ce, jour)];
-    const repli = (cle, titre, liste) => `<details data-ouvert="${cle}"${ouverts.has(cle) ? ' open' : ''}><summary>${titre}</summary><ul class="lignes">${liste}</ul></details>`;
+    const repli = (cle, titre, liste) => `<details data-ouvert="${cle}"${ouverts.has(cle) ? ' open' : ''}><summary>${titre}</summary><div class="rangees">${liste}</div></details>`;
 
     racine.innerHTML = `
-      <main class="page objectifs nutrition">
-        <header><h1 tabindex="-1">Nutrition</h1>
-          <div class="outils">
-            <a class="fleche" href="${adresse(ajouterJours(jour, -1))}" aria-label="Jour précédent">${ICONES.precedent}</a>
-            <b>${nomJour ? `${nomJour}, ${jourLong(jour)}` : majuscule(jourLong(jour))}</b>
-            <a class="fleche" href="${adresse(ajouterJours(jour, 1))}" aria-label="Jour suivant">${ICONES.suivant}</a>
-          </div>
+      <main class="page etroite nutrition">
+        ${retourTelephone('#', 'Accueil')}
+        <header class="entete"><div><h1 tabindex="-1">Nutrition</h1><p class="doux">${nomJour ? `${nomJour}, ${jourLong(jour)}` : majuscule(jourLong(jour))}</p></div>
+          <nav class="fleches" aria-label="Jour">
+            <a class="rondbt" href="${adresse(ajouterJours(jour, -1))}" aria-label="Jour précédent">${icone('precedent')}</a>
+            <a class="rondbt" href="${adresse(ajouterJours(jour, 1))}" aria-label="Jour suivant">${icone('suivant')}</a>
+          </nav>
         </header>
-        ${faites.length || prevues.length ? `<section><h2>Pendant la séance</h2><ul class="lignes">
+        ${total.vide ? '' : `<dl class="mesures total-jour">
+          <div><dt>Glucides</dt><dd>${total.glucides}\u00a0g</dd></div><div><dt>Protéines</dt><dd>${total.proteines}\u00a0g</dd></div><div><dt>Calories</dt><dd>${total.kcal}\u00a0kcal</dd></div></dl>
+        <p class="aide">Total de ce qui est noté ce jour-là, effort compris.${total.inconnus.length ? ' Un aliment n’a pas toutes ses valeurs\u00a0: c’est un minimum.' : ''}</p>`}
+        ${faites.length || prevues.length ? `<section class="bloc"><div class="titre"><h2>Pendant la séance</h2></div><div class="rangees">
           ${faites.map((s) => {
             const g = lireGlucides(s);
-            return ligneBouton(`data-glucides="${echapper(s.cle)}"`, titreSeance(s),
-              g.note ? ecrireGlucides(g) : g.objectif ? `Objectif\u00a0: ${ecrireObjectif(g.objectif)}` : '',
-              g.note ? ICONES.suivant : '<strong>Ajouter</strong>');
+            return rangee({
+              tete: embleme(s.sport), titre: titreSeance(s), attributs: `data-glucides="${echapper(s.cle)}"`,
+              detail: g.note ? ecrireGlucides(g) : g.objectif ? `Objectif\u00a0: ${ecrireObjectif(g.objectif)}` : '', droite: g.note ? ICONES.suivant : agir('Ajouter'),
+            });
           }).join('')}
-          ${prevues.map(({ s, objectif }) => `<li><div class="texte"><b>${nomSport(s.sport)} prévu${s.sport === 'course' ? 'e' : ''}, ${ecrireDuree(s.duree)}</b><span>Emporte ${ecrireObjectif(objectif).replace(/^.*, soit /, '')} de glucides (${objectif.bas} à ${objectif.haut}\u00a0g par heure)</span></div></li>`).join('')}
-        </ul></section>` : ''}
-        <section><h2>Repas</h2><ul class="lignes">${Object.entries(MOMENTS).map(([moment, nom]) => {
+          ${prevues.map(({ s, objectif }) => `<div class="rangee">${embleme(s.sport)}<span class="dit"><b>${nomSport(s.sport)} prévu${s.sport === 'course' ? 'e' : ''}, ${ecrireDuree(s.duree)}</b><span>Emporte ${ecrireObjectif(objectif).replace(/^.*, soit /, '')} de glucides (${objectif.bas} à ${objectif.haut}\u00a0g par heure)</span></span></div>`).join('')}
+        </div></section>` : ''}
+        <section class="bloc"><div class="titre"><h2>Repas</h2></div><div class="rangees">${Object.entries(MOMENTS).map(([moment, nom]) => {
           const r = repas.trouver({ jour, moment });
-          return ligneBouton(`data-moment="${moment}"`, nom, r?.lignes.length ? echapper(r.lignes.map((l) => l.nom.split(',')[0]).join(', ')) : '',
-            r?.lignes.length ? `<strong>${totaliser(r.lignes).glucides}\u00a0g<small>glucides</small></strong>` : `<strong>Noter</strong>`);
-        }).join('')}</ul>
-          ${total.vide ? '' : `<dl class="mesures">
-            <div><dt>Glucides</dt><dd>${total.glucides}\u00a0g</dd></div><div><dt>Protéines</dt><dd>${total.proteines}\u00a0g</dd></div><div><dt>Calories</dt><dd>${total.kcal}\u00a0kcal</dd></div></dl>
-          <p class="aide">Total de ce qui est noté ce jour-là, effort compris.${total.inconnus.length ? ' Un aliment n’a pas toutes ses valeurs\u00a0: c’est un minimum.' : ''}</p>`}
-        </section>
-        <section><h2>Glucides de mes séances</h2>
+          return rangee({
+            titre: nom, attributs: `data-moment="${moment}"`,
+            detail: r?.lignes.length ? echapper(r.lignes.map((l) => l.nom.split(',')[0]).join(', ')) : '',
+            droite: r?.lignes.length ? grammes(totaliser(r.lignes).glucides) : agir('Noter'),
+          });
+        }).join('')}</div></section>
+        <section class="bloc"><div class="titre"><h2>Glucides de mes séances</h2><button type="button" class="lien" data-reperes>Objectifs</button></div>
           ${notees.length > 1 ? '<div class="graphique" data-efforts></div><p class="aide">Glucides par heure de tes séances d’au moins 1\u00a0h à vélo ou en course. Pavé gris\u00a0: l’objectif de la séance.</p>' : ''}
-          ${toutes.length ? `<ul class="lignes">${toutes.slice(0, DERNIERES).map((s) => {
+          ${toutes.length ? `<div class="rangees">${toutes.slice(0, DERNIERES).map((s) => {
             const g = lireGlucides(s);
-            return ligneBouton(`data-glucides="${echapper(s.cle)}"`, titreSeance(s), majuscule(jourLong(s.jour)), `<strong>${g.note ? `${g.total}\u00a0g` : 'Ajouter'}</strong>`);
-          }).join('')}</ul><p class="aide">Pour une séance plus ancienne, ouvre-la dans le calendrier.</p>` : '<p>Tes séances faites apparaîtront ici.</p>'}
-          <button type="button" class="secondaire" data-reperes>Mes objectifs de glucides</button>
+            return rangee({
+              tete: embleme(s.sport), titre: titreSeance(s), detail: majuscule(jourLong(s.jour)), attributs: `data-glucides="${echapper(s.cle)}"`,
+              droite: g.note ? `<span class="droite"><span class="chiffre">${g.total}\u00a0g</span></span>` : agir('Ajouter'),
+            });
+          }).join('')}</div><p class="aide">Pour une séance plus ancienne, ouvre-la dans le calendrier.</p>` : '<p class="doux">Tes séances faites apparaîtront ici.</p>'}
         </section>
-        <section><h2>Mes listes</h2>
-          ${habituels.length ? repli('habituels', `Repas habituels (${habituels.length})`, habituels.map((h) => ligneBouton(`data-habituel="${h.id}"`, echapper(h.nom), echapper(h.lignes.map((l) => l.nom.split(',')[0]).join(', ')), ICONES.suivant)).join('')) : ''}
-          ${produitsConnus.length ? repli('produits', `Produits (${produitsConnus.length})`, produitsConnus.map((p) => ligneBouton(`data-produit="${p.aliment}"`, echapper(p.nom), `${nombre(p.glucides)}\u00a0g de glucides pour ${p.unite === 'unite' ? 'l’unité' : `100\u00a0${p.unite}`}`, ICONES.suivant)).join('')) : ''}
-          ${habituels.length ? '' : '<p>Pour garder un repas habituel, coche la case en bas de sa fenêtre.</p>'}
-          <button type="button" class="secondaire" data-produit="">Ajouter un produit</button>
+        <section class="bloc"><div class="titre"><h2>Mes listes</h2><button type="button" class="lien" data-produit="">${ICONES.plus}Produit</button></div>
+          ${habituels.length ? repli('habituels', `Repas habituels (${habituels.length})`, habituels.map((h) => rangee({ titre: echapper(h.nom), detail: echapper(h.lignes.map((l) => l.nom.split(',')[0]).join(', ')), attributs: `data-habituel="${h.id}"` })).join('')) : ''}
+          ${produitsConnus.length ? repli('produits', `Produits (${produitsConnus.length})`, produitsConnus.map((p) => rangee({ titre: echapper(p.nom), detail: `${nombre(p.glucides)}\u00a0g de glucides pour ${p.unite === 'unite' ? 'l’unité' : `100\u00a0${p.unite}`}`, attributs: `data-produit="${p.aliment}"` })).join('')) : ''}
+          ${habituels.length ? '' : '<p class="doux">Pour garder un repas habituel, coche la case en bas de sa fenêtre.</p>'}
         </section>
-        <p class="aide source">Ton poids se suit dans <a class="lien" href="#sante">Ma santé</a>. <span></span></p>
+        <p class="aide source">Ton poids se suit dans <a class="lien" href="#sante">Santé</a>. <span></span></p>
       </main>`;
 
     const boite = racine.querySelector('[data-efforts]');

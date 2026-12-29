@@ -5,7 +5,7 @@ export function creerAssistants(racine, { montrer }) {
   return {
     ouvrir([id]) {
       if (id !== 'assistants') return undefined;
-      return montrer({ titre: 'Mes assistants', adresse: 'assistants', onglet: '', afficher: () => afficherAssistants(racine) });
+      return montrer({ titre: 'Mes assistants', adresse: 'assistants', onglet: 'reglages', afficher: () => afficherAssistants(racine) });
     },
   };
 }
