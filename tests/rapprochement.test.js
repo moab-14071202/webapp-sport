@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { ecrireAllure, ecrireDistance, ecrireTemps, rapprocher, realise, resumeActivite } from '../src/modules/planification/services/rapprochement.js';
+import { ecrireAllure, ecrireDistance, ecrireTemps } from '../src/socle/sports.js';
+import { rapprocher, realise, resumeActivite } from '../src/modules/planification/services/rapprochement.js';
 import { volume } from '../src/modules/planification/services/planning.js';
 
 const J = '2027-01-05';

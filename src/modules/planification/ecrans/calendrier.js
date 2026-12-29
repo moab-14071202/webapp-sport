@@ -5,13 +5,14 @@ import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { activites, blocs, courses, journal, jours, modeles, seancesPrevues, suivis } from '../../../socle/donnees.js';
 import { ICONES } from '../../../socle/icones.js';
 import { echapper } from '../../../socle/texte.js';
-import { blocDuJour, deplacer, ecrireDuree, SPORTS, trier, volume } from '../services/planning.js';
+import { ecrireDuree, nomSport, SPORTS } from '../../../socle/sports.js';
+import { blocDuJour, deplacer, trier, volume } from '../services/planning.js';
 import { rendreDeplacable } from '../services/glisser.js';
-import { nomSport, realise } from '../services/rapprochement.js';
+import { realise } from '../services/rapprochement.js';
 import { appliquer, lireModeles, ouvrirModeles, resumeModele, semainePrecedente } from './modeles.js';
 import { carteSeance, editerSeance, listeLieux, nomSeance } from './seance.js';
 import { carteActivite, editerActivite, ligneStatut, lireRealise } from './realise.js';
-import { quandModifie } from './suivi.js';
+import { quandModifie } from '../../../socle/suivi.js';
 
 /** Volume réalisé et prévu, au total et par sport. */
 const ligneVolume = (seances, faites, liens) => {

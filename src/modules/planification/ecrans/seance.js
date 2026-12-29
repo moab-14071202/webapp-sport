@@ -4,7 +4,8 @@ import { jours, seancesPrevues } from '../../../socle/donnees.js';
 import { ICONES } from '../../../socle/icones.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { resumeActivite } from '../services/rapprochement.js';
-import { dureeContenu, ecrireDuree, ecrireEtape, lieuImpossible, rangSuivant, SPORTS } from '../services/planning.js';
+import { ecrireDuree, SPORTS } from '../../../socle/sports.js';
+import { dureeContenu, ecrireEtape, lieuImpossible, rangSuivant } from '../services/planning.js';
 import { ligneStatut } from './realise.js';
 
 const SUIVI = { prevue: 'Automatique, d’après Garmin et le journal', faite: 'Faite', partielle: 'Partielle', manquee: 'Manquée' };

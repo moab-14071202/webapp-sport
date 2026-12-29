@@ -3,8 +3,9 @@ import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { activites, journal, seancesPrevues, suivis } from '../../../socle/donnees.js';
 import { ICONES } from '../../../socle/icones.js';
 import { echapper } from '../../../socle/texte.js';
-import { SPORTS, trier } from '../services/planning.js';
-import { ecrireAllure, ecrireDistance, ecrireTemps, nomSport, rapprocher, resumeActivite } from '../services/rapprochement.js';
+import { ecrireAllure, ecrireDistance, ecrireTemps, nomSport, SPORTS } from '../../../socle/sports.js';
+import { trier } from '../services/planning.js';
+import { rapprocher, resumeActivite } from '../services/rapprochement.js';
 
 const PROCHES = 3; // jours autour d'une activité où l'on cherche une séance à lier
 const STATUTS = { faite: ['Faite', 'faite'], partielle: ['Partielle', 'partielle'], manquee: ['Manquée', 'manquee'] };

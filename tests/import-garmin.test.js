@@ -30,6 +30,7 @@ test('une activité devient une ligne de la base', () => {
   assert.equal(ligne.jour, '2027-01-05');
   assert.equal(ligne.debut, '2027-01-05T17:00:00.000Z');
   assert.deepEqual([ligne.duree, ligne.distance, ligne.vitesse, ligne.fc_moyenne, ligne.charge], [870, 2870, 3.299, 149, 85]);
+  assert.deepEqual([versLigne({ ...course, activityTrainingLoad: 0 }).charge, versLigne({ ...course, activityTrainingLoad: undefined }).charge], [0, null]);
   assert.deepEqual(ligne.zones_fc, [60, 500, 100, 200, 10]);
   assert.equal(ligne.zones_puissance, null);
   assert.equal(ligne.puissance_moyenne, null);

@@ -61,4 +61,12 @@ export const suivis = creerCollection({
   vide: { seance: null, hors_plan: false, effort: null, note: null },
 });
 
-export const COLLECTIONS = [journal, seancesPrevues, jours, blocs, courses, modeles, activites, suivis];
+/** Tests de forme : FTP, CSS, 10 km. */
+export const tests = creerCollection({
+  nom: 'webapp-sport.tests',
+  table: 'tests',
+  cles: ['id'],
+  vide: { note: null },
+});
+
+export const COLLECTIONS = [journal, seancesPrevues, jours, blocs, courses, modeles, activites, suivis, tests];

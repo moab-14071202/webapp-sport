@@ -34,6 +34,8 @@ export const majuscule = (texte) => texte[0].toUpperCase() + texte.slice(1);
 export const jourLong = format({ weekday: 'long', day: 'numeric', month: 'long' });
 export const jourCourt = format({ weekday: 'short', day: 'numeric' });
 export const dateLongue = format({ day: 'numeric', month: 'long', year: 'numeric' });
+export const jourCourtMois = format({ day: 'numeric', month: 'short' });
+export const moisCourt = format({ month: 'short' });
 const jourSeul = format({ day: 'numeric' });
 const jourMois = format({ day: 'numeric', month: 'long' });
 /** « 4 au 10 janvier 2027 », « 28 décembre au 3 janvier 2027 ». */

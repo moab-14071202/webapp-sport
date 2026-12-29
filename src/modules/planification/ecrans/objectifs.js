@@ -1,22 +1,16 @@
 import { ajouterJours, aujourdhui, dateLongue, ecart } from '../../../socle/dates.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { blocs, courses } from '../../../socle/donnees.js';
+import { champChrono, lireChrono } from '../../../socle/champs.js';
 import { echapper } from '../../../socle/texte.js';
 import { blocDuJour, ecrireChrono, rebours } from '../services/planning.js';
-import { quandModifie } from './suivi.js';
+import { quandModifie } from '../../../socle/suivi.js';
 
 const attribut = (valeur) => echapper(valeur ?? '');
 const FORMATS = ['Triathlon S', 'Triathlon M', 'Triathlon L', '70.3', 'IRONMAN', '5 km', '10 km', 'Semi-marathon', 'Marathon', 'Cyclosportive', 'Natation en eau libre'];
 
 /** Courses à venir, de la plus proche à la plus lointaine. */
 export const coursesAVenir = () => courses.lire().filter((c) => c.jour >= aujourdhui()).sort((a, b) => a.jour.localeCompare(b.jour));
-
-const champChrono = (nom, titre, secondes) => {
-  const parts = secondes ? [Math.floor(secondes / 3600), Math.floor(secondes / 60) % 60, secondes % 60] : ['', '', ''];
-  return `<fieldset class="chrono-saisi"><legend>${titre}</legend>${['h', 'min', 's'].map((unite, i) => `
-    <label><input name="${nom}-${unite}" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="${parts[i]}" aria-label="${titre}, ${unite}"><span>${unite}</span></label>`).join('')}</fieldset>`;
-};
-const lireChrono = (champs, nom) => Number(champs[`${nom}-h`]) * 3600 + Number(champs[`${nom}-min`]) * 60 + Number(champs[`${nom}-s`]) || null;
 
 async function editerCourse(course) {
   const c = course ?? { jour: '' };

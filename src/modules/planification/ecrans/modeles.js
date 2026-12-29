@@ -2,7 +2,8 @@ import { ajouterJours, periode } from '../../../socle/dates.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { jours, modeles, seancesPrevues } from '../../../socle/donnees.js';
 import { echapper } from '../../../socle/texte.js';
-import { depuisModele, ecrireDuree, versModele, volume } from '../services/planning.js';
+import { ecrireDuree } from '../../../socle/sports.js';
+import { depuisModele, versModele, volume } from '../services/planning.js';
 
 export const lireModeles = () => modeles.lire().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 

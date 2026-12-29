@@ -1,11 +1,9 @@
 // Rapprochement du prévu et du réalisé : fonctions sans effet, sur des lignes déjà lues.
 import { ecart } from '../../../socle/dates.js';
-import { ecrireDuree, SPORTS } from './planning.js';
-import { nombre } from '../../../socle/texte.js';
+import { ecrireAllure, ecrireDistance, ecrireDuree } from '../../../socle/sports.js';
 
 export const PART_FAITE = 0.8; // part de la durée prévue à partir de laquelle une séance est faite
 
-export const nomSport = (sport) => SPORTS[sport]?.nom ?? 'Autre';
 const minutes = (activites) => Math.round(activites.reduce((t, a) => t + a.duree, 0) / 60);
 
 /** Regroupe des lignes par valeur de `cle(ligne)`. */
@@ -82,27 +80,6 @@ export function realise(seances, activites, liens) {
     ...activites.map((a) => ({ sport: a.sport, duree: Math.round(a.duree / 60) })),
     ...seances.filter((s) => liens.get(s.id)?.statut === 'faite' && !liens.get(s.id).activites.length),
   ];
-}
-
-const deuxChiffres = (n) => String(n).padStart(2, '0');
-
-/** 725 s → « 12:05 », 3725 s → « 1:02:05 ». */
-export function ecrireTemps(secondes) {
-  const [h, m, s] = [Math.floor(secondes / 3600), Math.floor(secondes / 60) % 60, Math.round(secondes) % 60];
-  return h ? `${h}:${deuxChiffres(m)}:${deuxChiffres(s)}` : `${m}:${deuxChiffres(s)}`;
-}
-
-export const ecrireDistance = (metres, sport) => (sport === 'natation' || metres < 1000
-  ? `${Math.round(metres)}\u00a0m`
-  : `${nombre((metres / 1000).toFixed(metres < 100000 ? 1 : 0))}\u00a0km`);
-
-/** Allure en course (min/km) et en natation (min/100 m), vitesse à vélo ; vide si elle n'a pas de sens. */
-export function ecrireAllure({ sport, distance, duree }) {
-  if (!distance || !duree) return '';
-  if (sport === 'velo') return `${nombre((distance / duree * 3.6).toFixed(1))}\u00a0km/h`;
-  if (sport === 'course') return `${ecrireTemps(Math.round(duree / distance * 1000))}/km`;
-  if (sport === 'natation') return `${ecrireTemps(Math.round(duree / distance * 100))}/100\u00a0m`;
-  return '';
 }
 
 /** « 52 min · 10,4 km · 5:00/km » */

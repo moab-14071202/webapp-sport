@@ -2,7 +2,7 @@ import { lireSeance } from './modules/musculation/services/seance.js';
 import { carteSeance, nomSeance } from './modules/planification/ecrans/seance.js';
 import { coursesAVenir } from './modules/planification/ecrans/objectifs.js';
 import { carteActivite, editerActivite, lireRealise } from './modules/planification/ecrans/realise.js';
-import { quandModifie } from './modules/planification/ecrans/suivi.js';
+import { quandModifie } from './socle/suivi.js';
 import { blocDuJour, ecrireChrono, rebours, trier } from './modules/planification/services/planning.js';
 import { brancherCompte, panneauCompte } from './socle/compte.js';
 import { ajouterJours, aujourdhui, dateLongue, jourLong, majuscule } from './socle/dates.js';

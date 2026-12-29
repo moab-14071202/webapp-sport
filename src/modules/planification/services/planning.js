@@ -1,23 +1,9 @@
 // Calculs de la planification : fonctions sans effet, sur des lignes déjà lues.
 import { ajouterJours, ecart, lundi } from '../../../socle/dates.js';
+import { SPORTS } from '../../../socle/sports.js';
 import { nombre } from '../../../socle/texte.js';
 
-export const SPORTS = {
-  natation: { nom: 'Natation', types: ['Technique', 'Endurance', 'Seuil', 'Vitesse', 'Eau libre', 'Test'] },
-  velo: { nom: 'Vélo', types: ['Endurance', 'Sortie longue', 'Tempo', 'Seuil', 'PMA', 'Force', 'Brique', 'Récupération', 'Test'] },
-  course: { nom: 'Course', types: ['Endurance', 'Sortie longue', 'Tempo', 'Seuil', 'VMA', 'Allure course', 'Brique', 'Récupération', 'Test'] },
-  muscu: { nom: 'Muscu', types: [] },
-  repos: { nom: 'Repos', types: [] },
-};
-
 export const trier = (seances) => [...seances].sort((a, b) => a.jour.localeCompare(b.jour) || a.ordre - b.ordre || a.id.localeCompare(b.id));
-
-/** 45 → « 45 min », 90 → « 1 h 30 ». */
-export function ecrireDuree(minutes) {
-  const [h, m] = [Math.floor(minutes / 60), minutes % 60];
-  if (!h) return `${m}\u00a0min`;
-  return m ? `${h}\u00a0h\u00a0${String(m).padStart(2, '0')}` : `${h}\u00a0h`;
-}
 
 /** Secondes → « 5 h 30 min », « 42 min 15 s ». */
 export function ecrireChrono(secondes) {

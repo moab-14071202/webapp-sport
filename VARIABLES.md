@@ -176,7 +176,7 @@ articulation.
 ## 2. Base de données
 
 Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`,
-`…_planification.sql`, puis `…_realise.sql`.
+`…_planification.sql`, `…_realise.sql`, puis `…_tests.sql`.
 
 ```mermaid
 erDiagram
@@ -393,7 +393,7 @@ serveur, `suivis` par l'app.
 | `vitesse` | Mètres par seconde ; l'allure affichée est calculée avec `distance` et `duree` |
 | `fc_moyenne`, `fc_max` | Battements par minute |
 | `puissance_moyenne`, `puissance_normalisee` | Watts |
-| `calories`, `charge` | Kilocalories ; charge d'entraînement calculée par la montre |
+| `calories`, `charge` | Kilocalories ; charge d'entraînement calculée par la montre, `null` si elle ne la donne pas |
 | `zones_fc`, `zones_puissance` | Secondes passées dans chaque zone : 5 et 7 valeurs |
 | `effort` | Effort de 1 à 10 donné sur la montre ; `null` : non noté |
 | `tours` | Liste des tours ; `null` : pas encore lus ; vide : aucun |
@@ -410,6 +410,30 @@ serveur, `suivis` par l'app.
 | `hors_plan` | `true` : à ne lier à aucune séance |
 | `effort` | Effort de 1 à 10 ; `null` : celui de la montre |
 | `note` | Texte libre |
+
+### Tests de forme
+
+```mermaid
+erDiagram
+  COMPTE ||--o{ tests : "user_id"
+  tests {
+    uuid user_id PK
+    uuid id PK
+    date jour
+    text type
+    numeric valeur
+    text note
+    boolean supprime
+    timestamptz modifie_le
+    timestamptz recu_le
+  }
+```
+
+| `type` | `valeur` | Sens |
+| --- | --- | --- |
+| `ftp` | Watts | Puissance tenable environ une heure à vélo |
+| `css` | Secondes aux 100 m | Allure critique en natation |
+| `10km` | Secondes | Temps sur 10 km ; les courses au format « 10 km » avec un résultat s'y ajoutent à l'affichage |
 
 ### Fonctions
 
@@ -473,7 +497,7 @@ Dans le stockage local du navigateur :
 | `garmin` | Dernier import : heure, `arret` et `reste` donnés par la fonction ; `arret` vaut `reseau` si elle n'a pas répondu |
 
 Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sport` pour le journal,
-`webapp-sport.<table>` pour `seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites` et `suivis`.
+`webapp-sport.<table>` pour `seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis` et `tests`.
 
 | Rangement | Clé | Contenu |
 | --- | --- | --- |
@@ -499,7 +523,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 
 `muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules),
 `journal` (une entrée par série ; `seance` : début de la séance),
-`seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`.
+`seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`, `tests`.
 
 ## 3. Adresses
 
@@ -509,6 +533,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#calendrier` | Semaine en cours |
 | `#calendrier/2027-01-04` | Semaine de ce jour |
 | `#calendrier/mois/2027-01` | Mois |
+| `#analyse` | Charge, volume, zones, efficacité et tests |
 | `#objectifs` | Courses et blocs |
 | `#muscu` | Programmes de musculation |
 | `#seance-a` | Programme |
@@ -517,7 +542,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#journal` | Journal des séances |
 | `#journal/presse` | Progression d'un exercice |
 
-`calendrier`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
+`calendrier`, `analyse`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
 
 ## 4. Constantes
 
@@ -544,11 +569,20 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `PAGE`, `DETAILS` | `supabase/functions/importer-garmin/importer.js` | 100 et 6 activités | Par demande à Garmin ; complétées (effort, tours) par appel |
 | `PART_FAITE` | `modules/planification/services/rapprochement.js` | 0,8 | Part de la durée prévue à partir de laquelle une séance est faite |
 | `PROCHES` | `modules/planification/ecrans/realise.js` | 3 jours | Autour d'une activité, séances proposées pour la lier |
-| `COLLECTIONS` | `socle/donnees.js` | 8 tables | Tables gardées sur l'appareil et synchronisées |
-| `ONGLETS` | `socle/navigation.js` | 4 écrans | Adresse, nom et icône des onglets |
-| `SPORTS` | `modules/planification/services/planning.js` | 5 sports | Nom affiché et types de séance proposés |
+| `COLLECTIONS` | `socle/donnees.js` | 9 tables | Tables gardées sur l'appareil et synchronisées |
+| `ONGLETS` | `socle/navigation.js` | 5 écrans | Adresse, nom et icône des onglets |
+| `SPORTS` | `socle/sports.js` | 5 sports | Nom affiché et types de séance proposés |
 | `PAS`, `DUREE_MAX` | `modules/planification/ecrans/seance.js` | 15 et 1440 min | Pas des boutons de durée, durée la plus longue |
 | `FORMATS` | `modules/planification/ecrans/objectifs.js` | 11 formats | Formats de course suggérés |
+| `ENTRAINEMENT` | `modules/analyse/services/calculs.js` | 4 sports | Sports comptés dans le volume ; les autres activités n'y entrent pas |
+| `AIGUE`, `CHRONIQUE` | `modules/analyse/services/calculs.js` | 7 et 28 jours | Charge récente ; habitude, tendance et évolution |
+| `ECHELLE`, `EFFORT`, `ASSEZ` | `modules/analyse/services/calculs.js` | 0,3 ; 4 ; 5 séances | Charge estimée : par minute et par point d'effort ; effort supposé ; séances pour régler l'échelle |
+| `DUREE_MIN`, `PART_REGULIERE` | `modules/analyse/services/calculs.js` | 1800 s, 0,7 | Sorties retenues pour l'efficacité : durée, part du temps en zones 1 à 3 |
+| `PERIODES`, `FILTRES` | `modules/analyse/ecrans/analyse.js` | 12, 26, 52 semaines ; 4 choix | Périodes et sports proposés |
+| `ZONES_FC`, `ZONES_PUISSANCE` | `modules/analyse/ecrans/analyse.js` | 5 et 7 noms | Noms des zones |
+| `SITUATIONS`, `EFFICACITE` | `modules/analyse/ecrans/analyse.js` | 4 et 2 entrées | Textes de la charge ; titre et unité de l'efficacité |
+| `TYPES` | `modules/analyse/ecrans/tests.js` | 3 tests | Nom, sport et écriture de chaque test |
+| `HAUTEUR`, `MARGE`, `BARRE`, `ESPACE_MOIS` | `modules/analyse/ecrans/courbes.js` | 220 ; 10, 8, 26, 48 ; 24 ; 44 pixels | Taille des graphiques, barre la plus large, place d'un nom de mois |
 | `SEUIL`, `APPUI`, `BORD` | `modules/planification/services/glisser.js` | 6 pixels, 350 ms, 80 pixels | Début d'un glisser, durée de l'appui long, zone qui fait défiler |
 | `VUES` | `scene/scene.js` | 0/14, 90/6, 48/22 | Azimut et élévation de face, de profil et de 3/4 |
 | `COTE` | `scene/vignettes.js` | 288 pixels | Taille des vignettes |
@@ -608,12 +642,19 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Réserve | `compte`, `reglages`, `programmes` | `lireReserve` |
 | Navigation | `montrer(écran)`, `actualiser()` : redessine hors exercice et saisie, `auRepos(f)` : exécute `f` à l'accueil | `creerNavigation` |
 | Écran | `titre`, `adresse`, `onglet`, `afficher`, `attente`, `fixe` (jamais redessiné) | modules, pour `montrer` |
-| Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification` |
+| Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification`, `creerAnalyse` |
 | Collection | `lire`, `trouver`, `noter`, `supprimer` (les deux derniers renvoient de quoi annuler), `surModification`, et l'échange avec la base | `creerCollection` |
 | Résumé de programme | `id`, `nom`, `duree` (minutes) | `resumes` |
 | Rapprochement | `seances` (par `id` : `statut`, `activites`, `duree` en minutes), `horsPlan` (activités sans séance) | `rapprocher` |
 | État de l'import | `date`, `arret`, `reste`, `enCours` | `etatGarmin` |
 | Volume | `total`, `sports` (`sport`, `minutes`) | `volume` |
+| Semaine de volume | `lundi`, `minutes`, `sports` (par sport : `minutes`, `metres`, `seances`) | `volumes` |
+| Temps par zone | `temps` (secondes par zone), `total`, `seances` | `tempsParZone` |
+| Charges | `jours` (jour → charge), `estimees` (activités sans charge) | `chargesParJour` |
+| Jour de charge | `jour`, `aigue`, `chronique`, `ratio` | `suivreCharge` |
+| Point d'efficacité | `jour`, `nom`, `valeur`, `tendance` | `efficacites` |
+| Résultat de test | `id` (absent pour une course), `jour`, `valeur`, `note` | `resultats` |
+| Choix de l'analyse | `semaines`, `sport`, `ouverts` (tableaux dépliés) ; oublié à la fermeture | `ecrans/analyse.js` |
 | Bloc en cours | `bloc`, `semaine`, `sur` | `blocDuJour` |
 | `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `derniere`, `relire`, `proposer`, `consigner`, `aller`, `avancer` | `index.js` |
 | Progression | `nom`, `unite`, `points` (`debut`, `valeur`), `meilleur` | `progression` |

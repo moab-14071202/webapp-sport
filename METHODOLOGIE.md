@@ -6,7 +6,7 @@ Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de
 ## 1. But et contraintes
 
 Planifier l'entraînement de triathlon, semaine par semaine, jusqu'à la course visée, et le comparer à ce que la montre a
-enregistré. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
+enregistré. Suivre l'évolution : volume, intensité, charge, efficacité, tests. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
 accompagner la séance (séries, maintiens, repos) et garder les charges dans un journal pour suivre la progression.
 
 | Contrainte | Réponse |
@@ -34,6 +34,10 @@ flowchart LR
   C --> CE[écrans<br>calendrier, séance,<br>modèles, objectifs,<br>réalisé]
   CE --> CS[services<br>calculs, rapprochement,<br>glisser-déposer]
   CE <--> X
+  N --> AN[analyse/index.js]
+  AN --> AE[écrans<br>analyse, courbes, tests]
+  AE --> AS[services<br>calculs]
+  AE <--> X
   X -- programmes et réglages --> M
   J[exercises.json] --> M
   G[personnages .glb] --> P[personnage.js]
@@ -54,8 +58,9 @@ flowchart LR
 | --- | --- |
 | `src/main.js` | Démarrage : connexion, premier chargement, ouverture de l'app |
 | `src/app.js`, `src/accueil.js` | Assemble les modules ; écran du jour |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres de saisie, dates, hors ligne, style |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, lecture des courbes, hors ligne, style |
 | `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses, activités et suivi |
+| `src/modules/analyse/` | Charge, volume, zones, efficacité et tests de forme |
 | `src/modules/musculation/` | Programmes, exercices animés, mode séance et journal |
 | `… /index.js` | Reconnaît les adresses du module, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
@@ -267,7 +272,63 @@ flowchart TD
 - **Effort ressenti** : repris de la montre s'il y a été noté, modifiable dans l'app. L'import ne touche jamais aux notes ni à
   l'effort saisis, rangés dans une table à part.
 
-## 8. Installation et hors ligne
+## 8. Analyse
+
+```mermaid
+flowchart LR
+  A[(activites)] --> V[Volume<br>par semaine et par sport]
+  A --> Z[Zones<br>temps par intensité]
+  A --> C[Charge<br>7 jours et 28 jours]
+  S[(suivis<br>effort ressenti)] --> C
+  A --> E[Efficacité<br>vitesse ou puissance<br>par battement]
+  T[(tests)] --> F[Tests<br>FTP, CSS, 10 km]
+  K[(courses<br>10 km officiels)] --> F
+```
+
+Rien n'est enregistré à part les tests : tous les chiffres sont recalculés à l'ouverture, à partir des activités importées. Une
+activité corrigée chez Garmin corrige donc aussi l'analyse.
+
+| Partie | Calcul |
+| --- | --- |
+| Volume | Durées sans les pauses et distances, additionnées du lundi au dimanche. La semaine en cours n'entre pas dans la moyenne |
+| Zones | Secondes passées dans chaque zone, additionnées. Les zones sont celles réglées dans Garmin Connect |
+| Charge | Somme des 7 derniers jours, comparée à une semaine moyenne des 28 derniers |
+| Efficacité, course | Mètres par minute ÷ fréquence cardiaque : mètres parcourus par battement |
+| Efficacité, vélo | Puissance normalisée, sinon moyenne ÷ fréquence cardiaque |
+| CSS | (temps du 400 m − temps du 200 m) ÷ 2, aux 100 m |
+| FTP | 95 % de la puissance tenue 20 minutes |
+
+### Lire la charge
+
+```mermaid
+flowchart LR
+  R[Rapport<br>7 jours ÷ habitude] --> A[moins de 0,8<br>semaine allégée]
+  R --> H[0,8 à 1,3<br>dans tes habitudes]
+  R --> P[1,3 à 1,5<br>en hausse]
+  R --> F[1,5 et plus<br>forte hausse]
+```
+
+- **La charge vient de la montre.** Quand elle manque, elle est estimée : minutes × effort ressenti × échelle. L'échelle est
+  réglée sur les séances qui ont à la fois une charge et un effort, dès qu'il y en a 5. L'écran dit combien de séances sont
+  estimées.
+- **Pas de rapport avant 28 jours d'historique** : l'habitude serait sous-estimée, et la hausse exagérée.
+- **Le rapport est un repère**, pas une prévision de blessure ; l'écran le dit aussi.
+
+### Comparer ce qui est comparable
+
+L'efficacité n'a de sens qu'entre sorties semblables. Sont écartées : celles de moins de 30 minutes, celles sans fréquence
+cardiaque, les trails, et celles qui passent plus de 30 % du temps au-dessus de la zone 3 (fractionnés, courses). La courbe est
+la moyenne des 28 jours précédents ; l'évolution affichée compare le premier et le dernier mois de la période, avec au moins
+3 sorties dans chacun.
+
+### Graphiques
+
+- **Les valeurs s'écrivent au-dessus du graphique**, qui sert aussi de légende : rien n'est caché par le doigt.
+- **Souris, doigt et flèches du clavier** lisent chaque point ; « Voir les chiffres » donne la charge et le volume en tableau.
+- **Un sport garde sa couleur** partout dans l'app, quel que soit le filtre.
+- **Une seule échelle par graphique** : deux grandeurs différentes font deux graphiques.
+
+## 9. Installation et hors ligne
 
 ```mermaid
 sequenceDiagram
@@ -285,11 +346,11 @@ sequenceDiagram
 
 - Les quatre personnages sont mis en réserve dès la première visite : on peut en changer sans réseau.
 - L'accueil l'annonce quand tout est enregistré.
-- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 8.
+- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 10.
 - Une mise à jour recharge la page. Elle attend donc que l'utilisateur soit à l'accueil.
 - La réserve n'existe que dans la version construite (`npm run build`), pas avec `npm run dev`.
 
-## 9. Données et synchronisation
+## 10. Données et synchronisation
 
 L'app lit et écrit toujours sur l'appareil. La base suit, en arrière-plan : aucun écran n'attend le réseau, sauf la première
 connexion.
@@ -370,7 +431,7 @@ stateDiagram-v2
 - Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
 - « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
 
-## 10. Contrôles
+## 11. Contrôles
 
 | Contrôle | Commande ou page | Ce qu'il garantit |
 | --- | --- | --- |
@@ -379,6 +440,7 @@ stateDiagram-v2
 | Planification | `npm test` | Dates, volumes, durées, modèles et déplacements justes sur des données d'exemple |
 | Import Garmin | `npm test` | Sports, unités, efforts et tours bien lus, pannes reconnues, rien d'effacé à tort |
 | Rapprochement | `npm test` | Liens, statuts et volumes réalisés justes sur des données d'exemple |
+| Analyse | `npm test` | Volume, zones, charge, efficacité et tests justes sur des données d'exemple |
 | Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
 | Postures | `npm run verifier` | Dos neutre, angles possibles, genoux dans l'axe des pieds, appuis immobiles |
@@ -395,7 +457,7 @@ et la version précédente reste en place.
 Un programme modifié dans la base échappe à `npm run verifier`. La base refuse donc elle-même les valeurs impossibles (séries à
 zéro, répétitions et durée à la fois), et l'app écarte un exercice absent de `exercises.json`.
 
-## 11. Ajouter ou modifier un exercice
+## 12. Ajouter ou modifier un exercice
 
 1. **Changer des séries ou un repos** : tables `prescriptions` et `programmes`, dans Supabase → Table Editor.
    **Changer un texte d'exercice** : `exercices` dans `exercises.json`.
@@ -404,7 +466,7 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 4. **Contrôler** : `node outils/verifier.js nom-de-l-animation`, puis la planche sous les trois vues.
 5. **Relier** : une entrée dans `exercices`, puis, une fois l'app publiée, une ligne dans `prescriptions`.
 
-## 12. Limites connues
+## 13. Limites connues
 
 - Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
 - Le contenu d'une séance se saisit à la main : l'app ne lit pas le plan d'un site d'entraînement.
@@ -412,6 +474,8 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 - Seules les activités présentes dans Garmin Connect arrivent. Une activité qui n'existe que dans Strava reste invisible.
 - La clé Garmin dure un an au plus : l'app prévient quand elle est refusée, il faut alors en créer une autre.
 - Garmin ne publie pas ses limites de fréquence ; l'app espace ses demandes et réessaie plus tard.
+- La charge de Garmin et celle de Strava ne se calculent pas de la même façon : seuls durées et distances se comparent.
+- La chaleur, le vent et le relief font varier l'efficacité sans que la forme change.
 - Un effort modifié dans Garmin après l'import n'est pas relu ; il se change dans l'app.
 - Une charge se note comme l'utilisateur la compte, par haltère ou au total : l'important est de garder la même habitude.
 - Pour départager deux modifications, l'app se fie à l'horloge des appareils.

@@ -37,7 +37,7 @@ export function versLigne(a) {
     puissance_moyenne: arrondi(a.avgPower) || null,
     puissance_normalisee: arrondi(a.normPower) || null,
     calories: arrondi(a.calories) || null,
-    charge: arrondi(a.activityTrainingLoad) || null,
+    charge: arrondi(a.activityTrainingLoad), // 0 est une vraie valeur : une sortie très facile
     zones_fc: zones(a, 'hrTimeInZone', 5),
     zones_puissance: zones(a, 'powerTimeInZone', 7),
   };

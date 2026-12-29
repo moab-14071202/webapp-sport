@@ -1,12 +1,12 @@
 # Muscu 3D
 
-App d'entraînement personnelle : calendrier des séances, courses et blocs, activités importées de Garmin, journal de musculation, et exercices animés par quatre
+App d'entraînement personnelle : calendrier des séances, courses et blocs, activités importées de Garmin, analyse, journal de musculation, et exercices animés par quatre
 personnages 3D : Nolan, Maya, Malo et Inés.
 
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm test           # synchronisation, configuration, dates, planification, import, rapprochement et progression
+npm test           # synchronisation, configuration, dates, planification, import, rapprochement, progression et analyse
 npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
@@ -20,6 +20,7 @@ L'app demande une base Supabase : voir « Base de données ».
 | Tes programmes (séries, répétitions, repos) | Tables `programmes` et `prescriptions`, dans Supabase → Table Editor |
 | Séances prévues, modèles de semaine, courses, blocs | Dans l'app, onglets Calendrier et Objectifs |
 | Séance liée à une activité, effort, note, statut | Dans l'app, en ouvrant l'activité ou la séance |
+| Tests de forme : FTP, CSS, 10 km | Dans l'app, onglet Analyse |
 | Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 
 - [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.

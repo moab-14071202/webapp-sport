@@ -2,7 +2,7 @@ import { signalerAccueil } from './horsligne.js';
 import { aujourdhui } from './dates.js';
 import { ICONES } from './icones.js';
 
-const ONGLETS = [['', 'Accueil', 'accueil'], ['calendrier', 'Calendrier', 'calendrier'], ['objectifs', 'Objectifs', 'objectifs'], ['muscu', 'Muscu', 'muscu']];
+const ONGLETS = [['', 'Accueil', 'accueil'], ['calendrier', 'Calendrier', 'calendrier'], ['analyse', 'Analyse', 'analyse'], ['objectifs', 'Objectifs', 'objectifs'], ['muscu', 'Muscu', 'muscu']];
 
 /**
  * Affiche les écrans et suit l'adresse. `ouvrir(parties)` ouvre l'écran d'une adresse, découpée à chaque barre.

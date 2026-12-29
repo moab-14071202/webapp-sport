@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  blocDuJour, depuisModele, deplacer, dureeContenu, ecrireChrono, ecrireDuree, ecrireEtape, lieuImpossible, rebours, versModele, volume,
+  blocDuJour, depuisModele, deplacer, dureeContenu, ecrireChrono, ecrireEtape, lieuImpossible, rebours, versModele, volume,
 } from '../src/modules/planification/services/planning.js';
+import { ecrireDuree } from '../src/socle/sports.js';
 
 const clair = (texte) => texte.replaceAll('\u00a0', ' ');
 const LUNDI = '2027-01-04';
