@@ -176,8 +176,8 @@ articulation.
 ## 2. Base de données
 
 Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`,
-`…_planification.sql`, `…_realise.sql`, `…_tests.sql`, puis
-`…_temps_total.sql`.
+`…_planification.sql`, `…_realise.sql`, `…_tests.sql`,
+`…_temps_total.sql`, puis `…_velo_electrique.sql`.
 
 ```mermaid
 erDiagram
@@ -390,7 +390,7 @@ serveur, `suivis` par l'app.
 | `id`, `source` | Identifiant chez la source ; `garmin` ou `saisie` |
 | `parent` | Triathlon ou enchaînement qui contient l'activité ; `null` sinon |
 | `jour`, `debut` | Jour à l'heure locale de la sortie ; instant exact |
-| `sport`, `type` | `natation`, `velo`, `course`, `muscu` ou `autre` ; type précis de Garmin : `trail_running` |
+| `sport`, `type` | `natation`, `velo`, `course`, `muscu` ou `autre` (marche, vélo électrique…) ; type précis de Garmin : `trail_running` |
 | `duree`, `distance`, `denivele` | Secondes, pauses déduites (à vélo, temps roulé) ; mètres ; mètres montés |
 | `temps_total` | Secondes entre le début et la fin, arrêts compris ; `null` : pas encore relu chez Garmin |
 | `vitesse` | Mètres par seconde ; l'allure affichée est calculée avec `distance` et `duree` |

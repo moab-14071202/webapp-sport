@@ -3,6 +3,7 @@
 /** Sport de l'app d'après le type Garmin (« trail_running », « lap_swimming »…). */
 export function sportDe(type = '') {
   if (/swimrun|motor|driving/.test(type)) return 'autre';
+  if (/(^|_)e_?(bik|enduro)/.test(type)) return 'autre'; // vélo électrique : le moteur fausse volume et efficacité
   if (/swim/.test(type)) return 'natation';
   if (/cycl|bik|bmx|virtual_ride/.test(type)) return 'velo';
   if (/run/.test(type)) return 'course';

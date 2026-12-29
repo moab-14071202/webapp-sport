@@ -108,7 +108,7 @@ export function afficherAnalyse(racine) {
           ${chiffres('volume', ['Semaine', ...sports.map(nomSport), ...(sports.length > 1 ? ['Total'] : [])], [...liste].reverse().map((v) => [
     jourCourtMois(v.lundi), ...sports.map((s) => detail(v.sports[s], s)), ...(sports.length > 1 ? [v.minutes ? heures(v.minutes) : ''] : []),
   ]))}` : '<p>Aucune séance sur cette période.</p>'}
-          ${ecartees ? '<p class="aide">Marche, randonnée et autres activités ne sont pas comptées.</p>' : ''}
+          ${ecartees ? '<p class="aide">Marche, vélo électrique et autres activités ne sont pas comptés.</p>' : ''}
         </section>`,
       tracer: () => {
         const boite = racine.querySelector('[data-graphique="volume"]');

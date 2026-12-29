@@ -19,7 +19,7 @@ test('chaque type Garmin tombe dans le bon sport', () => {
     velo: ['cycling', 'road_biking', 'indoor_cycling', 'virtual_ride', 'gravel_cycling', 'mountain_biking', 'cyclocross'],
     natation: ['lap_swimming', 'open_water_swimming', 'swimming'],
     muscu: ['strength_training'],
-    autre: ['walking', 'yoga', 'hiking', 'swimrun', 'motorcycling', 'multi_sport', ''],
+    autre: ['e_bike_fitness', 'e_bike_mountain', 'e_enduro_mtb', 'walking', 'yoga', 'hiking', 'swimrun', 'motorcycling', 'multi_sport', ''],
   };
   for (const [sport, types] of Object.entries(attendu)) for (const type of types) assert.equal(sportDe(type), sport, type);
 });
