@@ -791,6 +791,8 @@ flowchart LR
 - **Jamais la couleur seule** : un sport a toujours son icône ou son nom, un état toujours un mot.
 - **Contrastes vérifiés par calcul** pour les dix combinaisons, et couleurs de sports vérifiées pour les daltonismes courants.
 - **Le décor des personnages reste neutre** dans toutes les ambiances : la scène 3D n'a pas changé.
+- **Zone de l'heure sur iPhone** : depuis iOS 26, une app installée voit son haut flouté, sauf si un élément fixe donne une
+  couleur unie. Une bande invisible (`.bande`) la donne : celle du bandeau, puis celle de la page une fois le bandeau passé.
 - **Pas d'éclair au démarrage** : `index.html` pose l'ambiance avant que l'app soit chargée.
 
 ### Règles communes

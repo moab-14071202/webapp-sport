@@ -52,10 +52,18 @@ export function choisirApparence(changement) {
   appliquerApparence();
 }
 
-/** Accorde la barre du téléphone au haut de l'écran affiché. */
+let teinte = '';
+/** Accorde la zone de l'heure, en haut du téléphone, à ce qui se trouve juste dessous : le bandeau, puis la page une fois qu'il est passé. */
 export function teinterBarre() {
-  const haut = document.querySelector('.forme, .salle') ?? document.body;
+  const bandeau = document.querySelector('.forme, .salle');
+  const haut = bandeau?.getBoundingClientRect().bottom > 12 ? bandeau : document.body;
   const { backgroundColor } = getComputedStyle(haut);
+  if (backgroundColor === teinte) return;
+  teinte = backgroundColor;
+  const bande = document.querySelector('.bande');
+  const neuve = bande.cloneNode(); // iOS garde la couleur d'un élément déjà vu : il en faut un nouveau
+  neuve.style.backgroundColor = teinte;
+  bande.replaceWith(neuve);
   for (const meta of document.querySelectorAll('meta[name="theme-color"]')) meta.content = backgroundColor;
 }
 
@@ -70,6 +78,7 @@ function appliquerApparence() {
 export function lancerApparence() {
   appliquerApparence();
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', teinterBarre);
+  window.addEventListener('scroll', teinterBarre, { passive: true });
   window.addEventListener('storage', ({ key }) => {
     if (key !== CLE) return;
     choix = null;

@@ -852,6 +852,8 @@ Chaque teinte s'écrit `light-dark(claire, sombre)`.
 `--l` et `--h` portent la largeur et la hauteur d'une barre, `--m` ses minutes et `--f` sa part faite. `--marge-bas` (pixels, sans unité) réserve la place des commandes
 sous le personnage.
 
+`.bande` mesure 12 pixels de haut : iOS ne lit pas la couleur d'un élément de 10 pixels ou moins.
+
 La présentation d'ordinateur commence à 52 rem de large et 30 rem de haut.
 
 ### Installation (`vite.config.js`)

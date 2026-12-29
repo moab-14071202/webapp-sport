@@ -7,6 +7,9 @@
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; background: var(--fond); }
 body { background: var(--fond); color: var(--encre); font: 1rem/1.45 var(--texte); overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+/* iOS 26 et suivants floutent le haut d'une app installée, sauf si un élément fixe d'plus de 10 px donne une couleur unie.
+   Cette bande la donne sans rien peindre ; sa couleur suit l'écran, voir teinterBarre. */
+.bande { position: fixed; z-index: 100; inset: 0 0 auto; height: 12px; pointer-events: none; background-color: var(--fond); -webkit-background-clip: text; background-clip: text; }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { border: 0; background: none; padding: 0; text-align: left; cursor: pointer; touch-action: manipulation; }
 a { color: inherit; text-decoration: none; }
