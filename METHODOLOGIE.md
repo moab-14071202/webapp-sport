@@ -248,6 +248,8 @@ directement de la montre, sans intermédiaire.
   total est gardé à part. Les activités importées avant ce choix sont relues une fois chez Garmin.
 - **Le vélo électrique n'est pas du vélo** : rangé dans « autre », il reste visible au calendrier, mais n'entre ni dans le volume, ni
   dans les zones, ni dans l'efficacité, et ne valide pas une séance de vélo prévue. Sa charge, mesurée par la montre, compte.
+- **Un petit trajet à vélo est traité de même** : moins de 10 km dehors, sans cadence ni puissance. Un vélo électrique enregistré
+  comme un vélo normal est ainsi reconnu. Une vraie sortie courte sans aucun capteur le serait aussi.
 - **Un multisport** compte par ses parties (natation, vélo, course), pas une seconde fois par son total.
 - **En cas de panne**, l'accueil dit pourquoi (clé expirée, Garmin qui limite ou ne répond pas) et l'app garde ce qu'elle a.
 

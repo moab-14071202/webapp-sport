@@ -177,7 +177,7 @@ articulation.
 
 Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`,
 `…_planification.sql`, `…_realise.sql`, `…_tests.sql`,
-`…_temps_total.sql`, puis `…_velo_electrique.sql`.
+`…_temps_total.sql`, `…_velo_electrique.sql`, puis `…_trajets.sql`.
 
 ```mermaid
 erDiagram
@@ -390,7 +390,7 @@ serveur, `suivis` par l'app.
 | `id`, `source` | Identifiant chez la source ; `garmin` ou `saisie` |
 | `parent` | Triathlon ou enchaînement qui contient l'activité ; `null` sinon |
 | `jour`, `debut` | Jour à l'heure locale de la sortie ; instant exact |
-| `sport`, `type` | `natation`, `velo`, `course`, `muscu` ou `autre` (marche, vélo électrique…) ; type précis de Garmin : `trail_running` |
+| `sport`, `type` | `natation`, `velo`, `course`, `muscu` ou `autre` (marche, vélo électrique, trajet…) ; type précis de Garmin : `trail_running` |
 | `duree`, `distance`, `denivele` | Secondes, pauses déduites (à vélo, temps roulé) ; mètres ; mètres montés |
 | `temps_total` | Secondes entre le début et la fin, arrêts compris ; `null` : pas encore relu chez Garmin |
 | `vitesse` | Mètres par seconde ; l'allure affichée est calculée avec `distance` et `duree` |
@@ -570,6 +570,7 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `PAUSE`, `SUITE` | `socle/garmin.js` | 10 min, 4 s | Entre deux imports automatiques ; entre deux morceaux d'un long import |
 | `HISTORIQUE`, `FENETRE` | `supabase/functions/importer-garmin/importer.js` | 365 et 30 jours | Repris au premier import ; relus ensuite |
 | `PAGE`, `DETAILS` | `supabase/functions/importer-garmin/importer.js` | 100 et 6 activités | Par demande à Garmin ; complétées (effort, tours) par appel |
+| `TRAJET` | `supabase/functions/importer-garmin/activite.js` | 10 000 m | Distance sous laquelle une sortie à vélo sans capteur est un trajet |
 | `PART_FAITE` | `modules/planification/services/rapprochement.js` | 0,8 | Part de la durée prévue à partir de laquelle une séance est faite |
 | `PROCHES` | `modules/planification/ecrans/realise.js` | 3 jours | Autour d'une activité, séances proposées pour la lier |
 | `COLLECTIONS` | `socle/donnees.js` | 9 tables | Tables gardées sur l'appareil et synchronisées |

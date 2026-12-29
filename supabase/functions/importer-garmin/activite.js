@@ -17,6 +17,12 @@ const zones = (a, prefixe, nombre) => {
   return temps.some(Boolean) ? temps : null;
 };
 
+const TRAJET = 10000; // m
+
+/** Déplacement plutôt qu'entraînement : court, dehors, sans mesure du pédalage. Le vélo électrique n'est pas toujours déclaré comme tel. */
+const estTrajet = (a, type) => a.distance > 0 && a.distance < TRAJET && !a.parentId && !/indoor|virtual/.test(type)
+  && !a.averageBikingCadenceInRevPerMinute && !a.avgPower;
+
 /**
  * Durée retenue. À vélo, le temps roulé, comme Strava : une montre oubliée à l'arrêt continue de compter.
  * Exceptions : une partie de triathlon garde son chrono, et le vélo d'intérieur n'a pas de vitesse fiable.
@@ -29,7 +35,8 @@ function dureeDe(a, sport, type) {
 /** Ligne de la table, sans l'effort ni les tours, lus à part. */
 export function versLigne(a) {
   const type = a.activityType?.typeKey ?? null;
-  const sport = sportDe(type ?? '');
+  let sport = sportDe(type ?? '');
+  if (sport === 'velo' && estTrajet(a, type)) sport = 'autre';
   return {
     id: String(a.activityId),
     source: 'garmin',

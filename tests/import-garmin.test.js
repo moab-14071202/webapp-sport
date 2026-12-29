@@ -39,9 +39,22 @@ test('une activité devient une ligne de la base', () => {
   assert.equal(differe(ligne, { ...ligne, supprime: true }), true);
 });
 
+test('un petit trajet sans capteur n’est pas une séance de vélo', () => {
+  const sport = (plus, typeKey = 'cycling') => versLigne({ ...course, activityType: { typeKey }, distance: 6000, ...plus }).sport;
+  assert.equal(sport({}), 'autre');
+  assert.equal(sport({ averageBikingCadenceInRevPerMinute: 0, avgPower: 0 }), 'autre');
+  assert.equal(sport({ averageBikingCadenceInRevPerMinute: 69 }), 'velo');
+  assert.equal(sport({ avgPower: 110 }), 'velo');
+  assert.equal(sport({ distance: 12000 }), 'velo');
+  assert.equal(sport({ distance: undefined }), 'velo', 'sans distance, on ne sait pas');
+  assert.equal(sport({ parentId: 200 }), 'velo', 'la partie d’un triathlon reste du vélo');
+  assert.equal(sport({}, 'indoor_cycling'), 'velo');
+  assert.equal(sport({}, 'running'), 'course');
+});
+
 test('à vélo, la durée est le temps roulé ; ailleurs, celle de la montre', () => {
   const lire = (typeKey, plus) => {
-    const { duree, temps_total: total } = versLigne({ ...course, activityType: { typeKey }, duration: 4500, movingDuration: 1362, elapsedDuration: 4515, ...plus });
+    const { duree, temps_total: total } = versLigne({ ...course, activityType: { typeKey }, distance: 20000, duration: 4500, movingDuration: 1362, elapsedDuration: 4515, ...plus });
     return [duree, total];
   };
   assert.deepEqual(lire('cycling'), [1362, 4515]);
@@ -139,7 +152,7 @@ test('import : un long historique se complète en plusieurs fois, sans rien perd
 });
 
 test('import : les activités d’avant le temps total sont relues une fois, même anciennes', async () => {
-  const sortie = { ...course, activityId: 7, activityType: { typeKey: 'cycling' }, startTimeLocal: '2026-09-10 08:00:00', startTimeGMT: '2026-09-10 06:00:00', duration: 4500, movingDuration: 1362 };
+  const sortie = { ...course, activityId: 7, activityType: { typeKey: 'cycling' }, distance: 20000, startTimeLocal: '2026-09-10 08:00:00', startTimeGMT: '2026-09-10 06:00:00', duration: 4500, movingDuration: 1362 };
   const { etat, appeler } = monde({ activites: [sortie] });
   await appeler();
   etat.lignes.set('7', { ...etat.lignes.get('7'), duree: 4500, temps_total: null });
