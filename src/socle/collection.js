@@ -16,6 +16,8 @@ export function creerCollection({ nom, table, cles, instants = [], vide = {} }) 
   const cle = (ligne) => cleLigne(ligne, cles);
   let recuJusque = null; // heure de la base, dernière ligne reçue
   let stock = null; // absent : les données valent pour cette visite
+  const brouillon = `${nom}.brouillon`; // stockage local : lignes pas encore dans IndexedDB
+  let enEcriture = [];
   const autresOnglets = globalThis.BroadcastChannel && new BroadcastChannel(`webapp-sport.${table}`);
 
   function ecrire(action) {
@@ -26,6 +28,31 @@ export function creerCollection({ nom, table, cles, instants = [], vide = {} }) 
       transaction.onabort = () => echec(transaction.error);
       action(transaction.objectStore('lignes'), transaction.objectStore('etat'));
     }).catch((erreur) => console.error(`${table} : non enregistré sur l’appareil.`, erreur));
+  }
+
+  /**
+   * IndexedDB écrit en arrière-plan : une app fermée aussitôt perdrait la saisie. Le stockage local, lui, écrit sur-le-champ.
+   * Il ne garde que les modifications de cet appareil, le temps de leur écriture.
+   */
+  function noterBrouillon() {
+    try {
+      if (enEcriture.length) localStorage.setItem(brouillon, JSON.stringify(enEcriture.flat()));
+      else localStorage.removeItem(brouillon);
+    } catch { /* stockage plein ou refusé : IndexedDB suffit presque toujours */ }
+  }
+
+  async function rangerSaisie(nouvelles) {
+    enEcriture.push(nouvelles);
+    noterBrouillon();
+    await ranger(nouvelles);
+    enEcriture = enEcriture.filter((n) => n !== nouvelles);
+    noterBrouillon();
+  }
+
+  async function reprendreBrouillon() {
+    const oubliees = JSON.parse(localStorage.getItem(brouillon) ?? '[]').filter((l) => !(lignes.get(cle(l))?.date >= l.date));
+    if (oubliees.length) await ranger(oubliees);
+    localStorage.removeItem(brouillon);
   }
 
   function ranger(nouvelles) {
@@ -45,7 +72,7 @@ export function creerCollection({ nom, table, cles, instants = [], vide = {} }) 
   function noter(nouvelles) {
     const maintenant = Date.now();
     const avant = nouvelles.map((l) => lignes.get(cle(l)) ?? { ...vide, ...l, supprime: true });
-    ranger(nouvelles.map((l) => ({
+    rangerSaisie(nouvelles.map((l) => ({
       ...vide, supprime: false, ...l, date: Math.max(maintenant, (lignes.get(cle(l))?.date ?? 0) + 1), attente: true,
     })));
     for (const prevenir of abonnes) prevenir();
@@ -72,6 +99,7 @@ export function creerCollection({ nom, table, cles, instants = [], vide = {} }) 
         ]);
         for (const l of toutes) lignes.set(cle(l), l);
         recuJusque = jusque ?? null;
+        await reprendreBrouillon();
       } catch (erreur) {
         console.warn(`${table} : données gardées en mémoire seulement.`, erreur);
       }
@@ -109,6 +137,8 @@ export function creerCollection({ nom, table, cles, instants = [], vide = {} }) 
     vider() {
       lignes.clear();
       recuJusque = null;
+      enEcriture = [];
+      noterBrouillon();
       autresOnglets?.postMessage(null);
       return ecrire((rangement, etat) => {
         rangement.clear();

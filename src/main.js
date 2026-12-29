@@ -3,6 +3,7 @@ import { ouvrirApp } from './app.js';
 import { baseConfiguree, sessionGardee, surSessionFermee } from './socle/connexion.js';
 import { COLLECTIONS } from './socle/donnees.js';
 import { afficherConnexion } from './socle/ecran-connexion.js';
+import { lancerGarmin } from './socle/garmin.js';
 import { preparerHorsLigne, signalerAccueil } from './socle/horsligne.js';
 import { lireReserve } from './socle/reserve.js';
 import { lancerSynchro, surSynchro, synchroniser } from './socle/synchro.js';
@@ -48,7 +49,8 @@ async function demarrer() {
   surSynchro(({ change }) => { if (change) app.actualiser(); });
   // Session fermée : on redemande la connexion, mais jamais en pleine séance.
   surSessionFermee(() => app.auRepos(() => location.reload()));
-  lancerSynchro();
+  await lancerSynchro();
+  lancerGarmin();
 }
 
 demarrer().catch((erreur) => {

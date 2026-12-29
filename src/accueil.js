@@ -1,27 +1,31 @@
 import { lireSeance } from './modules/musculation/services/seance.js';
-import { carteSeance } from './modules/planification/ecrans/seance.js';
+import { carteSeance, nomSeance } from './modules/planification/ecrans/seance.js';
 import { coursesAVenir } from './modules/planification/ecrans/objectifs.js';
+import { carteActivite, editerActivite, lireRealise } from './modules/planification/ecrans/realise.js';
 import { quandModifie } from './modules/planification/ecrans/suivi.js';
 import { blocDuJour, ecrireChrono, rebours, trier } from './modules/planification/services/planning.js';
 import { brancherCompte, panneauCompte } from './socle/compte.js';
 import { ajouterJours, aujourdhui, dateLongue, jourLong, majuscule } from './socle/dates.js';
-import { blocs, courses, jours, seancesPrevues } from './socle/donnees.js';
+import { blocs, courses, journal, jours, seancesPrevues, suivis } from './socle/donnees.js';
 import { reserveComplete } from './socle/horsligne.js';
 import { ICONES } from './socle/icones.js';
 import { echapper } from './socle/texte.js';
 
 /** Accueil : la journée, celle de demain, la prochaine course et le compte. `programmes` : programmes complets ; `resumes` : [{ id, nom, duree }]. */
 export function afficherAccueil(racine, { programmes, resumes }) {
+  let realise;
   const journee = (jour, vide) => {
     const seances = trier(seancesPrevues.lire().filter((s) => s.jour === jour));
-    return seances.length ? `<ul class="journee">${seances.map((s) => {
+    const enPlus = realise.horsPlan.filter((a) => a.jour === jour);
+    return seances.length || enPlus.length ? `<ul class="journee">${seances.map((s) => {
       const programme = resumes.some((p) => p.id === s.programme);
-      return `<li class="carte" style="--sport: var(--${s.sport})">${carteSeance(s, resumes, true)}${programme ? `<a class="ouvrir" href="#${s.programme}">Ouvrir le programme${ICONES.suivant}</a>` : ''}</li>`;
-    }).join('')}</ul>` : `<p>${vide}</p>`;
+      return `<li class="carte" style="--sport: var(--${s.sport})">${carteSeance(s, resumes, { complete: true, lien: realise.seances.get(s.id) })}${realise.seances.get(s.id).activites.map((a) => `<button type="button" class="ouvrir" data-activite="${echapper(a.id)}">Voir l’activité${ICONES.suivant}</button>`).join('')}${programme ? `<a class="ouvrir" href="#${s.programme}">Ouvrir le programme${ICONES.suivant}</a>` : ''}</li>`;
+    }).join('')}${enPlus.map((a) => `<li>${carteActivite(a)}</li>`).join('')}</ul>` : `<p>${vide}</p>`;
   };
 
   function dessiner() {
     const ce = aujourdhui();
+    realise = lireRealise();
     const demain = ajouterJours(ce, 1);
     const actuel = blocDuJour(blocs.lire(), ce);
     const jour = jours.trouver({ jour: ce });
@@ -55,12 +59,18 @@ export function afficherAccueil(racine, { programmes, resumes }) {
     return brancherCompte(racine);
   }
 
+  const surClic = ({ target }) => {
+    const { activite } = target.closest('button')?.dataset ?? {};
+    if (activite) editerActivite(activite, (s) => nomSeance(s, resumes));
+  };
   let arreterCompte = dessiner();
-  const arreterSuivi = quandModifie([seancesPrevues, jours, blocs, courses], () => { // par exemple « Annuler », juste après un départ du calendrier
+  racine.addEventListener('click', surClic);
+  const arreterSuivi = quandModifie([seancesPrevues, jours, blocs, courses, suivis, journal], () => { // par exemple « Annuler », juste après un départ du calendrier
     arreterCompte();
     arreterCompte = dessiner();
   });
   return () => {
+    racine.removeEventListener('click', surClic);
     arreterSuivi();
     arreterCompte();
   };

@@ -45,4 +45,20 @@ export const modeles = creerCollection({
   vide: { seances: [], jours: [] },
 });
 
-export const COLLECTIONS = [journal, seancesPrevues, jours, blocs, courses, modeles];
+/** Réalisé, écrit par la fonction serveur `importer-garmin` : l'app ne fait que le lire. */
+export const activites = creerCollection({
+  nom: 'webapp-sport.activites',
+  table: 'activites',
+  cles: ['id'],
+  instants: ['debut'],
+});
+
+/** Ce qu'on dit d'une activité : séance liée, effort, note. */
+export const suivis = creerCollection({
+  nom: 'webapp-sport.suivis',
+  table: 'suivis',
+  cles: ['activite'],
+  vide: { seance: null, hors_plan: false, effort: null, note: null },
+});
+
+export const COLLECTIONS = [journal, seancesPrevues, jours, blocs, courses, modeles, activites, suivis];

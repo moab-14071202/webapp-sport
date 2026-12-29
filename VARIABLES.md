@@ -175,7 +175,8 @@ articulation.
 
 ## 2. Base de données
 
-Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`, puis `…_planification.sql`.
+Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`,
+`…_planification.sql`, puis `…_realise.sql`.
 
 ```mermaid
 erDiagram
@@ -323,7 +324,7 @@ Les cinq tables ont aussi `user_id` (dans la clé), `supprime`, `modifie_le` et 
 | `programme` | Programme de musculation : `seance-a` |
 | `duree` | Minutes prévues |
 | `cible` | Allure, puissance ou fréquence cardiaque, en texte libre |
-| `statut` | `prevue`, `faite`, `partielle` ou `manquee` ; reste à `prevue` tant que le réalisé n'est pas importé |
+| `statut` | `prevue` : déduit du réalisé ; `faite`, `partielle` ou `manquee` : choisi à la main |
 | `lieu` | Séance : où elle doit se faire, vide si peu importe. Jour : où l'on est |
 | `objectif`, `resultat` | Course : temps en secondes. Bloc : `objectif` est un texte |
 
@@ -337,6 +338,79 @@ Les cinq tables ont aussi `user_id` (dans la clé), `supprime`, `modifie_le` et 
 Dans un modèle, `seances` et `jours` reprennent ces champs, avec `rang` (0 pour lundi, 6 pour dimanche) à la place de `jour`, et
 sans `id` ni `statut`.
 
+### Réalisé
+
+```mermaid
+erDiagram
+  COMPTE ||--o{ activites : "user_id"
+  COMPTE ||--o{ suivis : "user_id"
+  activites ||--o| suivis : "activite"
+  seances_prevues |o--o{ suivis : "seance, si choisie"
+  seances_prevues ||--o{ activites : "même jour, même sport"
+  activites {
+    text id PK
+    text source
+    text parent
+    date jour
+    timestamptz debut
+    text sport
+    text type
+    text nom
+    integer duree
+    integer distance
+    numeric vitesse
+    integer denivele
+    smallint fc_moyenne
+    smallint fc_max
+    smallint puissance_moyenne
+    smallint puissance_normalisee
+    integer calories
+    smallint charge
+    jsonb zones_fc
+    jsonb zones_puissance
+    smallint effort
+    jsonb tours
+  }
+  suivis {
+    text activite PK
+    uuid seance
+    boolean hors_plan
+    smallint effort
+    text note
+  }
+```
+
+Les deux tables ont aussi `user_id` (dans la clé), `supprime`, `modifie_le` et `recu_le`. `activites` est écrite par la fonction
+serveur, `suivis` par l'app.
+
+| Colonne de `activites` | Sens |
+| --- | --- |
+| `id`, `source` | Identifiant chez la source ; `garmin` ou `saisie` |
+| `parent` | Triathlon ou enchaînement qui contient l'activité ; `null` sinon |
+| `jour`, `debut` | Jour à l'heure locale de la sortie ; instant exact |
+| `sport`, `type` | `natation`, `velo`, `course`, `muscu` ou `autre` ; type précis de Garmin : `trail_running` |
+| `duree`, `distance`, `denivele` | Secondes, pauses déduites ; mètres ; mètres montés |
+| `vitesse` | Mètres par seconde ; l'allure affichée est calculée avec `distance` et `duree` |
+| `fc_moyenne`, `fc_max` | Battements par minute |
+| `puissance_moyenne`, `puissance_normalisee` | Watts |
+| `calories`, `charge` | Kilocalories ; charge d'entraînement calculée par la montre |
+| `zones_fc`, `zones_puissance` | Secondes passées dans chaque zone : 5 et 7 valeurs |
+| `effort` | Effort de 1 à 10 donné sur la montre ; `null` : non noté |
+| `tours` | Liste des tours ; `null` : pas encore lus ; vide : aucun |
+
+| Champ d'un tour | Sens |
+| --- | --- |
+| `duree`, `distance` | Secondes, mètres |
+| `fc`, `fcMax`, `puissance` | Battements par minute, watts ; `null` si non mesuré |
+| `type` | `effort`, `echauffement`, `repos`, `recuperation` ou `retour` ; `null` si la montre ne le dit pas |
+
+| Colonne de `suivis` | Sens |
+| --- | --- |
+| `seance` | Séance prévue choisie à la main ; `null` : rapprochement automatique |
+| `hors_plan` | `true` : à ne lier à aucune séance |
+| `effort` | Effort de 1 à 10 ; `null` : celui de la montre |
+| `note` | Texte libre |
+
 ### Fonctions
 
 | Fonction | Rôle |
@@ -344,6 +418,14 @@ sans `id` ni `statut`.
 | `installer_programmes(depart)` | Copie les programmes de départ si le compte n'en a aucun |
 | `garder_le_plus_recent()` | Ignore la mise à jour d'une ligne plus ancienne que celle en place |
 | `dater_reception()` | Remplit `recu_le` à chaque écriture |
+
+La fonction serveur `importer-garmin` répond à l'app :
+
+| Champ | Sens |
+| --- | --- |
+| `nouvelles` | Lignes écrites ; 0 : inutile de relire la base |
+| `reste` | Activités dont l'effort et les tours restent à lire |
+| `arret` | Raison d'un arrêt : `cle_absente`, `cle_refusee`, `limite`, `garmin_injoignable`, `session` ou `erreur` ; `null` si tout va bien |
 
 ### Configuration
 
@@ -354,15 +436,21 @@ sans `id` ni `statut`.
 
 Sur l'ordinateur, dans `.env.local`, ignoré par Git. Sur GitHub, dans les variables d'Actions.
 
+| Secret de la fonction serveur | Sens |
+| --- | --- |
+| `GARMIN_CLE` | Clé personnelle Garmin, à créer et à remplacer à la main ; seulement dans Supabase, Edge Functions → Secrets |
+| `SUPABASE_URL` | Adresse du projet, fournie par Supabase |
+
 ### Copie sur l'appareil
 
 Dans le stockage local du navigateur :
 
 | Clé du stockage | Contenu |
 | --- | --- |
-| `webapp-sport.donnees` | `compte`, `reglages`, `programmes` : la réserve |
+| `webapp-sport.donnees` | `compte`, `reglages`, `programmes`, `garmin` : la réserve |
 | `webapp-sport.session` | Session, gérée par la librairie Supabase |
 | `webapp-sport.reglages` | Ancien format, repris puis effacé |
+| `<base>.brouillon` | Saisies pas encore écrites dans la base IndexedDB de ce nom ; vide presque toujours |
 
 ```json
 {
@@ -371,7 +459,8 @@ Dans le stockage local du navigateur :
     "personnage": { "valeur": "maya", "date": 1767000000000 },
     "repos-seance-a": { "valeur": 90, "date": 1767000500000, "attente": true }
   },
-  "programmes": []
+  "programmes": [],
+  "garmin": { "date": 1767000600000, "arret": null, "reste": 0 }
 }
 ```
 
@@ -381,13 +470,14 @@ Dans le stockage local du navigateur :
 | `date` | Dernière modification, en millisecondes ; 0 pour un réglage d'avant la base |
 | `attente` | `true` tant que la base ne l'a pas reçu |
 | `programmes` | Programmes au format de la partie 1 ; `null` avant le premier chargement |
+| `garmin` | Dernier import : heure, `arret` et `reste` donnés par la fonction ; `arret` vaut `reseau` si elle n'a pas répondu |
 
 Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sport` pour le journal,
-`webapp-sport.<table>` pour `seances_prevues`, `jours`, `blocs`, `courses` et `modeles`.
+`webapp-sport.<table>` pour `seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites` et `suivis`.
 
 | Rangement | Clé | Contenu |
 | --- | --- | --- |
-| `lignes` | `debut/position/serie` pour le journal, `jour` pour `jours`, `id` ailleurs | Colonnes de la table, avec `date` (et `debut` pour le journal) en millisecondes, et `attente` |
+| `lignes` | `debut/position/serie` pour le journal, `jour` pour `jours`, `activite` pour `suivis`, `id` ailleurs | Colonnes de la table, avec `date` (et `debut`) en millisecondes, et `attente` |
 | `etat` | `recuJusque` | `recu_le` de la dernière ligne reçue |
 
 ### Réglages
@@ -409,7 +499,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 
 `muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules),
 `journal` (une entrée par série ; `seance` : début de la séance),
-`seances_prevues`, `jours`, `blocs`, `courses`, `modeles`.
+`seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`.
 
 ## 3. Adresses
 
@@ -431,7 +521,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 
 ## 4. Constantes
 
-Chemins depuis `src/modules/musculation/`, ou depuis `src/` pour `socle/` et `modules/`.
+Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modules/`, ou depuis la racine pour `supabase/`.
 
 | Constante | Fichier | Valeur | Sens |
 | --- | --- | --- | --- |
@@ -449,7 +539,12 @@ Chemins depuis `src/modules/musculation/`, ou depuis `src/` pour `socle/` et `mo
 | `PAGE` | `ecrans/journal.js` | 20 séances | Séances montrées à la fois |
 | `HAUTEUR`, `MARGE` | `ecrans/graphique.js` | 240 pixels ; 28, 64, 30, 44 | Taille de la courbe et place des étiquettes |
 | `MESURES` | `services/progression.js` | `charge`, `duree`, `distance`, `repetitions` | Ce que suit la courbe, dans cet ordre de préférence |
-| `COLLECTIONS` | `socle/donnees.js` | 6 tables | Tables gardées sur l'appareil et synchronisées |
+| `PAUSE`, `SUITE` | `socle/garmin.js` | 10 min, 4 s | Entre deux imports automatiques ; entre deux morceaux d'un long import |
+| `HISTORIQUE`, `FENETRE` | `supabase/functions/importer-garmin/importer.js` | 365 et 30 jours | Repris au premier import ; relus ensuite |
+| `PAGE`, `DETAILS` | `supabase/functions/importer-garmin/importer.js` | 100 et 6 activités | Par demande à Garmin ; complétées (effort, tours) par appel |
+| `PART_FAITE` | `modules/planification/services/rapprochement.js` | 0,8 | Part de la durée prévue à partir de laquelle une séance est faite |
+| `PROCHES` | `modules/planification/ecrans/realise.js` | 3 jours | Autour d'une activité, séances proposées pour la lier |
+| `COLLECTIONS` | `socle/donnees.js` | 8 tables | Tables gardées sur l'appareil et synchronisées |
 | `ONGLETS` | `socle/navigation.js` | 4 écrans | Adresse, nom et icône des onglets |
 | `SPORTS` | `modules/planification/services/planning.js` | 5 sports | Nom affiché et types de séance proposés |
 | `PAS`, `DUREE_MAX` | `modules/planification/ecrans/seance.js` | 15 et 1440 min | Pas des boutons de durée, durée la plus longue |
@@ -486,7 +581,7 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | `--trait` | Séparations | `--scene-haut`, `--scene-bas` | Dégradé derrière le personnage |
 | `--creux` | Fond des encadrés | `--voile` | Fond des commandes sur la scène |
 
-`--natation`, `--velo`, `--course`, `--muscu` et `--repos` sont les couleurs des sports ; `--sport` prend celle de la séance affichée.
+`--natation`, `--velo`, `--course`, `--muscu`, `--repos` et `--autre` sont les couleurs des sports ; `--sport` prend celle de la séance affichée.
 
 `--marge-bas` (pixels, sans unité) réserve la place des commandes sous le personnage.
 
@@ -516,6 +611,8 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification` |
 | Collection | `lire`, `trouver`, `noter`, `supprimer` (les deux derniers renvoient de quoi annuler), `surModification`, et l'échange avec la base | `creerCollection` |
 | Résumé de programme | `id`, `nom`, `duree` (minutes) | `resumes` |
+| Rapprochement | `seances` (par `id` : `statut`, `activites`, `duree` en minutes), `horsPlan` (activités sans séance) | `rapprocher` |
+| État de l'import | `date`, `arret`, `reste`, `enCours` | `etatGarmin` |
 | Volume | `total`, `sports` (`sport`, `minutes`) | `volume` |
 | Bloc en cours | `bloc`, `semaine`, `sur` | `blocDuJour` |
 | `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `derniere`, `relire`, `proposer`, `consigner`, `aller`, `avancer` | `index.js` |

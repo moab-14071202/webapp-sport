@@ -13,7 +13,7 @@ function lireCle(cle) {
   }
 }
 
-/** { compte: {id, email} ou null, reglages, programmes: liste ou null }. */
+/** { compte: {id, email} ou null, reglages, programmes: liste ou null, garmin: état du dernier import }. */
 export function lireReserve() {
   donnees ??= lireCle(CLE) ?? { compte: null, reglages: reprendreAnciens(lireCle(ANCIENNE) ?? {}), programmes: null };
   return donnees;

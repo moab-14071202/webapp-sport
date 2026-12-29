@@ -1,6 +1,7 @@
 import { deconnecter } from './connexion.js';
 import { aujourdhui } from './dates.js';
 import { COLLECTIONS } from './donnees.js';
+import { etatGarmin, importerGarmin, panneGarmin, surGarmin } from './garmin.js';
 import { lireJournal } from './journal.js';
 import { lireReglages } from './reglages.js';
 import { lireReserve } from './reserve.js';
@@ -11,6 +12,8 @@ import { echapper } from './texte.js';
 export const panneauCompte = () => `
   <footer class="compte">
     <p><span class="synchro" role="status"></span><br>${echapper(lireReserve().compte?.email ?? '')}</p>
+    <p><span class="garmin" role="status"></span></p>
+    <button type="button" class="secondaire" data-compte="garmin">Importer de Garmin</button>
     <button type="button" class="secondaire" data-compte="exporter">Exporter mes données</button>
     <button type="button" class="secondaire" data-compte="quitter">Se déconnecter</button>
   </footer>`;
@@ -41,6 +44,14 @@ async function quitter(bouton) {
   location.reload();
 }
 
+function ecrireGarmin(panneau) {
+  const { date, arret, reste, enCours } = etatGarmin();
+  const quand = date && new Date(date).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' });
+  panneau.querySelector('.garmin').textContent = enCours ? 'Import Garmin en cours…'
+    : panneGarmin(arret) || (reste ? `Import Garmin\u00a0: encore ${reste} activité${reste > 1 ? 's' : ''} à détailler` : quand ? `Garmin importé ${quand}` : '');
+  panneau.querySelector('[data-compte="garmin"]').disabled = enCours;
+}
+
 /** Active le panneau. Renvoie une fonction d'arrêt. */
 export function brancherCompte(racine) {
   const panneau = racine.querySelector('.compte');
@@ -50,8 +61,11 @@ export function brancherCompte(racine) {
   panneau.addEventListener('click', ({ target }) => {
     const bouton = target.closest('button');
     if (bouton?.dataset.compte === 'exporter') exporter();
+    if (bouton?.dataset.compte === 'garmin') importerGarmin();
     if (bouton?.dataset.compte === 'quitter') quitter(bouton);
   });
   ecrireEtat();
-  return surSynchro(ecrireEtat);
+  ecrireGarmin(panneau);
+  const arrets = [surSynchro(ecrireEtat), surGarmin(() => ecrireGarmin(panneau))];
+  return () => { for (const arreter of arrets) arreter(); };
 }

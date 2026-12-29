@@ -5,12 +5,14 @@ Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de
 
 ## 1. But et contraintes
 
-Planifier l'entraînement de triathlon, semaine par semaine, jusqu'à la course visée. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
+Planifier l'entraînement de triathlon, semaine par semaine, jusqu'à la course visée, et le comparer à ce que la montre a
+enregistré. Montrer comment exécuter chaque exercice de quatre programmes (Routine dos, Séance A, Séance B1, Séance B2), puis
 accompagner la séance (séries, maintiens, repos) et garder les charges dans un journal pour suivre la progression.
 
 | Contrainte | Réponse |
 | --- | --- |
 | Aucun serveur à gérer, offres gratuites | Fichiers statiques sur GitHub Pages, base et connexion chez Supabase |
+| Aucune saisie après une sortie | Import automatique depuis Garmin Connect, rapproché de la séance prévue |
 | Données privées | Connexion obligatoire, accès contrôlé par la base ligne par ligne |
 | Mêmes données sur ordinateur et téléphone | Copie sur chaque appareil, synchronisée avec la base |
 | Utilisable à la salle, réseau faible ou absent | Application installable, fichiers et données en réserve sur l'appareil |
@@ -24,11 +26,13 @@ accompagner la séance (séries, maintiens, repos) et garder les charges dans un
 flowchart LR
   D[main.js<br>démarrage] --> X[socle<br>connexion, réserve,<br>synchronisation]
   X <--> B[(Supabase)]
+  GC[Garmin Connect] --> F[fonction<br>importer-garmin] --> B
+  X -. demande l'import .-> F
   D --> N[app.js<br>adresses et accueil]
   N --> M[musculation/index.js]
   N --> C[planification/index.js]
-  C --> CE[écrans<br>calendrier, séance,<br>modèles, objectifs]
-  CE --> CS[services<br>calculs, glisser-déposer]
+  C --> CE[écrans<br>calendrier, séance,<br>modèles, objectifs,<br>réalisé]
+  CE --> CS[services<br>calculs, rapprochement,<br>glisser-déposer]
   CE <--> X
   X -- programmes et réglages --> M
   J[exercises.json] --> M
@@ -50,8 +54,8 @@ flowchart LR
 | --- | --- |
 | `src/main.js` | Démarrage : connexion, premier chargement, ouverture de l'app |
 | `src/app.js`, `src/accueil.js` | Assemble les modules ; écran du jour |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, navigation, fenêtres de saisie, dates, hors ligne, style |
-| `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres de saisie, dates, hors ligne, style |
+| `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses, activités et suivi |
 | `src/modules/musculation/` | Programmes, exercices animés, mode séance et journal |
 | `… /index.js` | Reconnaît les adresses du module, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
@@ -59,7 +63,9 @@ flowchart LR
 | `… /mannequin/` | Personnage, poses, lecture des animations, miroir gauche/droite |
 | `… /accessoires/` | Machines et matériel, assemblés à partir de formes simples |
 | `… /services/` | Minuteur, maintiens, son, écran allumé, séance, choix des programmes, calculs de progression |
-| `supabase/migrations/` | Tables et règles d'accès de la base, à exécuter dans l'ordre |
+| `supabase/migrations/` | Tables et règles d'accès de la base, appliquées dans l'ordre |
+| `supabase/functions/importer-garmin/` | Fonction serveur : lit Garmin, range les activités dans la base |
+| `supabase/config.toml` | Fonctions que Supabase publie |
 | `tests/` | Tests automatiques |
 | `outils/` | Contrôles et fabrication ; rien de ce dossier n'est publié |
 
@@ -197,7 +203,69 @@ flowchart LR
   temps. La dernière répétition d'une série n'a pas de récupération.
 - **Lieux** : une séance liée à un lieu affiche une alerte si l'on est ailleurs ce jour-là. Sans lieu, elle se fait n'importe où.
 - **Sports** : une couleur chacun, choisie pour rester distincte en cas de daltonisme, et toujours avec le nom ou l'initiale.
-- Prévu et réalisé restent deux choses séparées : la colonne `statut` attend l'import des activités.
+- **Prévu et réalisé restent deux choses séparées** : une séance n'est jamais réécrite par ce qui a été fait.
+
+### Import des activités
+
+```mermaid
+sequenceDiagram
+  participant M as Montre
+  participant G as Garmin Connect
+  participant A as App
+  participant F as Fonction importer-garmin
+  participant B as Base Supabase
+  M->>G: sortie enregistrée
+  Note over A: ouverture, retour dans l'app,<br>retour du réseau, puis toutes les 10 min
+  A->>F: importer, avec la session
+  F->>G: clé personnelle, puis activités depuis 30 jours
+  G-->>F: résumés, puis effort et fichier FIT
+  F->>B: lignes nouvelles, changées ou disparues
+  F-->>A: combien de nouvelles, combien à détailler
+  A->>B: lecture habituelle
+  A->>A: rapprochement et statuts
+```
+
+**Pourquoi Garmin et non Strava.** Les conditions de l'API Strava, dans leur version du 1er juin 2026, interdisent de garder
+des données plus de 7 jours (Policy 6.2) et d'en tirer des analyses (5.4) : un historique et un suivi de charge y seraient
+impossibles. L'[API personnelle de Garmin](https://developer.garmin.com/gc-developer-program/personal/personal-faq/) permet à
+chacun de lire, conserver et analyser ses propres données pour un usage privé et non commercial. Les données viennent aussi
+directement de la montre, sans intermédiaire.
+
+- **La clé reste côté serveur**, dans les secrets de Supabase. Ni l'app, ni le dépôt, ni la base ne la contiennent.
+- **La fonction écrit avec la session de la personne** : les règles d'accès de la base s'appliquent aussi à elle.
+- **Premier import** : un an d'historique. Les résumés arrivent d'un coup ; effort et tours suivent, 6 activités à la fois, les
+  plus récentes d'abord, pour ménager Garmin.
+- **Imports suivants** : les 30 derniers jours sont relus. Une activité renommée ou corrigée chez Garmin est mise à jour, une
+  activité supprimée disparaît. Une réponse vide n'efface rien.
+- **Les tours viennent du fichier FIT**, que l'API fournit à part. `fit.js` ne lit que ce qu'il faut de ce format ; son
+  résultat a été comparé à celui de l'outil officiel de Garmin.
+- **Un multisport** compte par ses parties (natation, vélo, course), pas une seconde fois par son total.
+- **En cas de panne**, l'accueil dit pourquoi (clé expirée, Garmin qui limite ou ne répond pas) et l'app garde ce qu'elle a.
+
+### Rapprochement du prévu et du réalisé
+
+```mermaid
+flowchart TD
+  A[Activité] --> B{Séance choisie<br>à la main ?}
+  B -- oui --> L[Liée à cette séance]
+  B -- aucune --> N[Non prévue]
+  B -- automatique --> C{Même jour,<br>même sport ?}
+  C -- non --> N
+  C -- oui --> D[Séance à la durée la plus proche] --> L
+  L --> E{Durée réelle}
+  E -- 80 % du prévu ou plus --> F[Faite]
+  E -- moins --> P[Partielle]
+  S[Séance sans activité,<br>jour passé] --> R[Manquée]
+```
+
+- **Un choix fait à la main l'emporte toujours** : lien vers une séance, même d'un autre jour, « Aucune », ou statut de la séance.
+- **Plusieurs activités pour une séance** : un échauffement enregistré à part s'ajoute s'il rapproche de la durée prévue.
+- **Musculation** : une séance du journal suffit pour « faite », puisque la durée d'un programme n'est qu'une estimation.
+- **Le jour même**, une séance sans activité reste prévue ; elle n'est manquée que le lendemain.
+- **Les statuts sont recalculés à l'affichage**, jamais enregistrés : déplacer une séance ou corriger une durée suffit à les
+  mettre à jour. Seul un statut choisi à la main est gardé.
+- **Effort ressenti** : repris de la montre s'il y a été noté, modifiable dans l'app. L'import ne touche jamais aux notes ni à
+  l'effort saisis, rangés dans une table à part.
 
 ## 8. Installation et hors ligne
 
@@ -243,13 +311,16 @@ sequenceDiagram
 - **Le plus récent l'emporte**, réglage par réglage. Un téléphone resté hors ligne n'écrase pas ce qui a été fait depuis sur
   l'ordinateur. La règle est appliquée sur l'appareil (`fusion.js`) et dans la base (`garder_le_plus_recent`).
 - **Une modification sort de l'attente quand la base l'a reçue**, pas avant. Refaite pendant l'envoi, elle y reste.
-- **Aucun redessin pendant un exercice ou une saisie** : les nouveautés attendent l'écran suivant ou la fermeture de la fenêtre.
+- **Une app fermée aussitôt après une saisie ne perd rien** : IndexedDB écrit en arrière-plan, donc la saisie est d'abord notée
+  dans le stockage local, écrit sur-le-champ, puis en est retirée. Ce qui y reste est repris à l'ouverture suivante.
+- **Aucun redessin pendant un exercice, une saisie ou un appui** : les nouveautés attendent l'écran suivant, la fermeture de la
+  fenêtre ou le doigt levé.
 - **Première connexion** : si la base est vide, les programmes de départ y sont copiés d'un seul bloc. Les réglages de l'app
   d'avant la base sont repris, mais cèdent devant ceux que la base aurait déjà.
 
 ### Les tables ligne à ligne
 
-Le journal, les séances prévues, les jours, les blocs, les courses et les modèles grossissent avec les années : environ 6 000
+Le journal, les séances prévues, les activités et les autres tables datées grossissent avec les années : environ 6 000
 séries par an pour le journal seul. `collection.js` leur applique les mêmes règles, ligne par ligne, avec trois différences :
 
 | Point | Choix | Raison |
@@ -260,6 +331,19 @@ séries par an pour le journal seul. `collection.js` leur applique les mêmes r�
 
 Ajouter une table demande une migration et une entrée dans `socle/donnees.js` : l'envoi, la lecture, l'effacement à la
 déconnexion et l'export suivent. Une table en panne n'empêche pas les autres de se synchroniser.
+
+### Mise en ligne
+
+```mermaid
+flowchart LR
+  P[Envoi sur main] --> GH[GitHub Actions<br>tests, contrôles, construction] --> S[Site publié]
+  P --> SB[Supabase<br>intégration GitHub] --> M[Migrations nouvelles]
+  SB --> F[Fonction importer-garmin]
+```
+
+Supabase retient les migrations déjà passées et n'exécute que les nouvelles. Une migration passée ne se modifie donc plus : une
+correction demande un nouveau fichier. Site et base avancent chacun de leur côté ; tant qu'une table manque, l'app garde ses
+données et réessaie.
 
 ### Connexion
 
@@ -281,6 +365,8 @@ stateDiagram-v2
 - Chaque table a une règle d'accès : un compte ne voit et ne modifie que ses lignes. Sans connexion, tout est refusé.
 - La clé publique est visible dans l'app publiée, c'est son rôle : elle ne donne aucun droit sans connexion. La construction
   s'arrête si on lui donne une clé secrète à la place (`outils/configuration.js`).
+- La fonction d'import refuse une demande sans session. Avec une session, elle importe les activités du propriétaire de la clé :
+  les inscriptions doivent rester fermées.
 - Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
 - « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
 
@@ -291,6 +377,8 @@ stateDiagram-v2
 | Synchronisation | `npm test` | Le plus récent l'emporte, rien ne sort de l'attente trop tôt |
 | Progression | `npm test` | Charge proposée, meilleure séance et résumés justes sur des données d'exemple |
 | Planification | `npm test` | Dates, volumes, durées, modèles et déplacements justes sur des données d'exemple |
+| Import Garmin | `npm test` | Sports, unités, efforts et tours bien lus, pannes reconnues, rien d'effacé à tort |
+| Rapprochement | `npm test` | Liens, statuts et volumes réalisés justes sur des données d'exemple |
 | Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
 | Postures | `npm run verifier` | Dos neutre, angles possibles, genoux dans l'axe des pieds, appuis immobiles |
@@ -320,6 +408,11 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 
 - Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
 - Le contenu d'une séance se saisit à la main : l'app ne lit pas le plan d'un site d'entraînement.
+- L'import a lieu quand l'app est ouverte, pas en arrière-plan : une sortie apparaît quelques secondes après l'ouverture.
+- Seules les activités présentes dans Garmin Connect arrivent. Une activité qui n'existe que dans Strava reste invisible.
+- La clé Garmin dure un an au plus : l'app prévient quand elle est refusée, il faut alors en créer une autre.
+- Garmin ne publie pas ses limites de fréquence ; l'app espace ses demandes et réessaie plus tard.
+- Un effort modifié dans Garmin après l'import n'est pas relu ; il se change dans l'app.
 - Une charge se note comme l'utilisateur la compte, par haltère ou au total : l'important est de garder la même habitude.
 - Pour départager deux modifications, l'app se fie à l'horloge des appareils.
 - Une séance menée en même temps sur deux appareils garde l'avancée du dernier qui a validé une série.

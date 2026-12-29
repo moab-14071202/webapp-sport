@@ -1,12 +1,12 @@
 # Muscu 3D
 
-App d'entraînement personnelle : calendrier des séances, courses et blocs, journal de musculation, et exercices animés par quatre
+App d'entraînement personnelle : calendrier des séances, courses et blocs, activités importées de Garmin, journal de musculation, et exercices animés par quatre
 personnages 3D : Nolan, Maya, Malo et Inés.
 
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm test           # synchronisation, configuration, dates, planification et progression
+npm test           # synchronisation, configuration, dates, planification, import, rapprochement et progression
 npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
@@ -19,6 +19,7 @@ L'app demande une base Supabase : voir « Base de données ».
 | Textes et animations des exercices | `public/exercises.json` |
 | Tes programmes (séries, répétitions, repos) | Tables `programmes` et `prescriptions`, dans Supabase → Table Editor |
 | Séances prévues, modèles de semaine, courses, blocs | Dans l'app, onglets Calendrier et Objectifs |
+| Séance liée à une activité, effort, note, statut | Dans l'app, en ouvrant l'activité ou la séance |
 | Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 
 - [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.
@@ -38,7 +39,41 @@ L'app demande une base Supabase : voir « Base de données ».
 7. Sur GitHub : Settings → Secrets and variables → Actions → **Variables**, créer `VITE_SUPABASE_URL` et
    `VITE_SUPABASE_CLE_PUBLIQUE`.
 
-Quand une nouvelle version ajoute un fichier dans `supabase/migrations/`, l'exécuter **avant** de publier cette version.
+### Mises à jour automatiques de la base
+
+Pour que Supabase applique seul les nouvelles migrations et publie la fonction d'import à chaque envoi sur `main` :
+
+1. Une seule fois, noter les migrations déjà exécutées à la main, sinon elles seraient rejouées. **SQL Editor** :
+
+   ```sql
+   create schema if not exists supabase_migrations;
+   create table if not exists supabase_migrations.schema_migrations (version text not null primary key);
+   alter table supabase_migrations.schema_migrations add column if not exists statements text[];
+   alter table supabase_migrations.schema_migrations add column if not exists name text;
+   insert into supabase_migrations.schema_migrations (version, name) values
+     ('20261229000000', 'socle'),
+     ('20261229100000', 'journal_muscu'),
+     ('20261230000000', 'planification')
+   on conflict (version) do nothing;
+   ```
+
+2. **Project Settings → Integrations → GitHub** : autoriser GitHub, choisir ce dépôt, dossier de travail `.`, activer
+   « Deploy to production » sur `main`.
+
+Sans cette intégration : exécuter chaque nouveau fichier de `supabase/migrations/` dans SQL Editor **avant** de publier la
+version, et publier la fonction depuis l'ordinateur :
+`npx supabase functions deploy importer-garmin --project-ref <référence du projet>`.
+
+### Import Garmin
+
+1. Créer une clé personnelle sur [Garmin Connect](https://connect.garmin.com/app/settings/personalApiToken), valable un an.
+   Elle ne s'affiche qu'une fois.
+2. La coller dans Supabase, **Edge Functions → Secrets**, sous le nom `GARMIN_CLE`. Nulle part ailleurs : ni dans ce dépôt, ni
+   dans les variables de GitHub.
+
+Quand la clé expire, l'accueil de l'app le dit : en créer une autre et remplacer la valeur du secret.
+
+### À savoir
 
 À la première connexion, l'app copie les quatre programmes dans la base et y envoie les réglages déjà présents sur l'appareil.
 Mot de passe oublié : le changer dans Authentication → Users.

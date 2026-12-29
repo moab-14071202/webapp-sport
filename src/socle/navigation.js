@@ -13,7 +13,8 @@ export function creerNavigation(racine, { titre: titreApp, ouvrir }) {
   let demande = 0;
   let modifiable = false; // écran qu'on peut redessiner sans gêner
   let enActualisation = false;
-  let enRetard = false; // des données sont arrivées pendant une saisie
+  let enRetard = false; // des données sont arrivées pendant une saisie ou un appui
+  let appui = false; // doigt posé ou bouton de souris enfoncé
   let auPassage = null; // à faire au prochain accueil
   let jourAffiche = aujourdhui();
 
@@ -58,9 +59,9 @@ export function creerNavigation(racine, { titre: titreApp, ouvrir }) {
     if (!premier) racine.querySelector('h1')?.focus({ preventScroll: true }); // annonce le nouvel écran
   }
 
-  /** Redessine l'écran avec les données reçues, sauf pendant un exercice ou une saisie. */
+  /** Redessine l'écran avec les données reçues, sauf pendant un exercice, une saisie ou un appui, qui serait perdu. */
   function actualiser() {
-    enRetard = Boolean(document.querySelector('dialog[open], .fantome'));
+    enRetard = appui || Boolean(document.querySelector('dialog[open], .fantome'));
     if (!modifiable || enRetard) return;
     const hauteur = scrollY;
     enActualisation = true;
@@ -72,6 +73,13 @@ export function creerNavigation(racine, { titre: titreApp, ouvrir }) {
 
   window.addEventListener('hashchange', () => suivreAdresse().catch(panne));
   document.addEventListener('close', () => { if (enRetard) setTimeout(actualiser); }, true); // cet évènement ne remonte pas
+  document.addEventListener('pointerdown', () => { appui = true; }, true);
+  for (const fin of ['pointerup', 'pointercancel']) {
+    document.addEventListener(fin, () => setTimeout(() => { // le clic arrive un peu après
+      appui = false;
+      if (enRetard) actualiser();
+    }, 100), true);
+  }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && aujourdhui() !== jourAffiche) actualiser(); // l'app est restée ouverte depuis hier
   });
