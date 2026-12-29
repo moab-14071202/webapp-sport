@@ -89,6 +89,9 @@ export function situation(ratio) {
   return ratio < 1.5 ? 'hausse' : 'forte';
 }
 
+/** Vrai si une semaine entière sans charge figure dans les 28 derniers jours du suivi : l'habitude est alors sous-estimée. */
+export const enReprise = (suivi) => suivi.slice(-CHRONIQUE).some((s) => s.aigue === 0);
+
 const DUREE_MIN = 1800; // s : le cœur met du temps à se stabiliser
 const PART_REGULIERE = 0.7; // part du temps en zones 1 à 3 : au-delà, la séance est assez régulière pour être comparée
 

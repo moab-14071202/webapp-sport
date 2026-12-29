@@ -4,7 +4,7 @@ import { ecrireDistance, ecrireDuree, nomSport } from '../../../socle/sports.js'
 import { quandModifie } from '../../../socle/suivi.js';
 import { echapper, nombre } from '../../../socle/texte.js';
 import {
-  chargesParJour, efficacites, ENTRAINEMENT, evolution, moyenne, semaines, situation, suivreCharge, tempsParZone, volumes,
+  chargesParJour, efficacites, ENTRAINEMENT, enReprise, evolution, moyenne, semaines, situation, suivreCharge, tempsParZone, volumes,
 } from '../services/calculs.js';
 import { barres, ligne, ronds, tracer } from './courbes.js';
 import { editerTest, partieTests, tracerTests } from './tests.js';
@@ -18,6 +18,7 @@ const SITUATIONS = {
   habituelle: ['Dans tes habitudes', 'La fatigue récente suit ton rythme.'],
   hausse: ['En hausse', 'Tu fais nettement plus que d’habitude\u00a0: garde un œil sur la récupération.'],
   forte: ['Forte hausse', 'Tu fais bien plus que d’habitude\u00a0: pense à alléger.'],
+  reprise: ['Reprise', 'Tu repars après une pause, donc le rapport grimpe vite. Augmente petit à petit.'],
 };
 const EFFICACITE = {
   course: { titre: 'Course', unite: 'mètres par battement', vide: 'une sortie en course avec la fréquence cardiaque' },
@@ -59,13 +60,14 @@ export function afficherAnalyse(racine) {
     const { jours, estimees } = chargesParJour(toutes, (a) => efforts.get(a.id) ?? a.effort ?? null);
     const suivi = suivreCharge(jours, debut, ce);
     const { aigue, chronique, ratio } = suivi.at(-1);
-    const [titre, conseil] = SITUATIONS[situation(ratio)] ?? ['Pas encore de repère', 'Il faut 28 jours d’activités pour connaître tes habitudes.'];
+    const reprise = ratio > 1.3 && enReprise(suivi);
+    const [titre, conseil] = SITUATIONS[reprise ? 'reprise' : situation(ratio)] ?? ['Pas encore de repère', 'Il faut 28 jours d’activités pour connaître tes habitudes.'];
     const recentes = estimees.filter((a) => a.jour >= debut).length;
     const parJour = new Map(suivi.map((s) => [s.jour, s]));
     return {
       html: `
         <section><h2>Charge d’entraînement</h2>
-          <p class="constat${ratio > 1.3 ? ' attention' : ''}"><b>${titre}</b> ${conseil}</p>
+          <p class="constat${ratio > 1.3 && !reprise ? ' attention' : ''}"><b>${titre}</b> ${conseil}</p>
           <div class="graphique" data-graphique="charge"></div>
           <p class="aide">7 derniers jours comparés à une semaine moyenne des 28 derniers. Un rapport entre 0,8 et 1,3 est un repère courant, pas une garantie contre la blessure.${recentes ? ` ${recentes > 1 ? `${recentes} séances n’avaient` : 'Une séance n’avait'} pas de charge Garmin\u00a0: elle est estimée avec la durée et l’effort ressenti.` : ''}</p>
           ${chiffres('charge', ['Semaine', '7 jours', 'Habitude', 'Rapport'], [...lundis].reverse().map((l) => {
@@ -159,7 +161,7 @@ export function afficherAnalyse(racine) {
     return `
             <article style="--sport: var(--${sport})"><h3>${titre}</h3>${points.length ? `
               <p class="constat">${e === null ? 'Pas encore assez de sorties pour mesurer une évolution' : `<b>${signe(e)}</b> depuis le début de la période`}</p>
-              <div class="graphique" data-graphique="${sport}"></div><p class="aide">En ${unite}.</p>` : `<p>Il faut ${vide}.</p>`}</article>`;
+              <div class="graphique" data-graphique="${sport}"></div><p class="aide">En ${unite}. La ligne est la moyenne des 28 jours précédents.</p>` : `<p>Il faut ${vide}.</p>`}</article>`;
   }).join('')}</div>
           <p class="aide">Seules les sorties régulières d’au moins 30 minutes comptent\u00a0: fractionnés et trails sont écartés. La chaleur, le vent et le relief jouent aussi.</p>
         </section>`,
@@ -173,7 +175,7 @@ export function afficherAnalyse(racine) {
           valeurs: points.flatMap((p) => [p.valeur, p.tendance]),
           ecrire,
           lecture: (p) => `<span class="entier"><b>${ecrire(p.valeur)}</b>${dateLongue(p.jour)}, ${echapper(p.nom ?? titre)}</span><span>Moyenne sur 28 jours ${ecrire(p.tendance)}</span>`,
-          motif: (r) => ronds(points, (p) => p.valeur, 'seance')(r) + ligne(points, (p) => p.tendance)(r),
+          motif: (r) => ronds(points, (p) => p.valeur, 'seance')(r) + ligne(points, (p) => p.tendance, '', 28)(r),
           hauteurDe: (p) => p.valeur,
         });
       }),

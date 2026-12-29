@@ -39,6 +39,18 @@ test('une activité devient une ligne de la base', () => {
   assert.equal(differe(ligne, { ...ligne, supprime: true }), true);
 });
 
+test('à vélo, la durée est le temps roulé ; ailleurs, celle de la montre', () => {
+  const lire = (typeKey, plus) => {
+    const { duree, temps_total: total } = versLigne({ ...course, activityType: { typeKey }, duration: 4500, movingDuration: 1362, elapsedDuration: 4515, ...plus });
+    return [duree, total];
+  };
+  assert.deepEqual(lire('cycling'), [1362, 4515]);
+  assert.deepEqual(lire('cycling', { movingDuration: undefined }), [4500, 4515]);
+  assert.deepEqual(lire('cycling', { parentId: 200 }), [4500, 4515], 'en triathlon, le chrono compte');
+  assert.deepEqual(lire('indoor_cycling'), [4500, 4515]);
+  assert.deepEqual(lire('running'), [4500, 4515]);
+});
+
 test('une activité de nuit garde son jour local', () => {
   assert.equal(versLigne({ ...course, startTimeLocal: '2027-01-06 00:20:00', startTimeGMT: '2027-01-05 23:20:00' }).jour, '2027-01-06');
 });
@@ -56,7 +68,7 @@ test('les tours sortent du fichier de la montre', async () => {
   assert.deepEqual(tours[1], { debut: Date.UTC(2027, 0, 5, 17, 10) / 1000, duree: 180, distance: 720, fc: 172, fcMax: 178, puissance: 310, type: 'effort' });
   assert.deepEqual(tours.map((t) => t.type), ['echauffement', 'effort', 'repos']);
   assert.equal(tours[0].puissance, null);
-  const partie = { debut: '2027-01-05T17:10:00Z', duree: 270, parent: '200' };
+  const partie = { debut: '2027-01-05T17:10:00Z', temps_total: 270, parent: '200' };
   assert.deepEqual(toursDe(tours, partie).map((t) => t.duree), [180, 90]);
   assert.equal(toursDe(tours, { ...partie, parent: null }).length, 3);
   assert.equal(await sortirFit(new Uint8Array([1, 2, 3])), null);
@@ -82,6 +94,7 @@ function monde({ activites = [course], cle = 'cle-test' } = {}) {
         for (const id of searchParams.get('id').match(/\d+/g)) etat.lignes.set(id, { ...etat.lignes.get(id), ...JSON.parse(body) });
       }
       let lignes = [...etat.lignes.values()];
+      if (searchParams.get('temps_total')) lignes = lignes.filter((l) => l.temps_total === null && !l.supprime).sort((a, b) => a.jour.localeCompare(b.jour));
       if (searchParams.get('tours')) lignes = lignes.filter((l) => l.tours === null && !l.supprime).sort((a, b) => b.debut.localeCompare(a.debut));
       return method === 'GET' ? json(lignes.slice(0, Number(searchParams.get('limit') ?? 1000))) : new Response(null, { status: 204 });
     }
@@ -93,6 +106,7 @@ function monde({ activites = [course], cle = 'cle-test' } = {}) {
     assert.match(headers.Authorization, /^Bearer jeton-/);
     if (pathname.includes('/search/')) {
       const debut = Number(searchParams.get('start'));
+      etat.depuis = searchParams.get('startDate');
       return json(etat.activites.slice(debut, debut + Number(searchParams.get('limit'))));
     }
     if (pathname.startsWith('/download')) return new Response(archive);
@@ -122,6 +136,19 @@ test('import : un long historique se complète en plusieurs fois, sans rien perd
   assert.equal(etat.lignes.size, 205);
   assert.equal(premier.reste, 199);
   assert.equal((await appeler()).reste, 193);
+});
+
+test('import : les activités d’avant le temps total sont relues une fois, même anciennes', async () => {
+  const sortie = { ...course, activityId: 7, activityType: { typeKey: 'cycling' }, startTimeLocal: '2026-09-10 08:00:00', startTimeGMT: '2026-09-10 06:00:00', duration: 4500, movingDuration: 1362 };
+  const { etat, appeler } = monde({ activites: [sortie] });
+  await appeler();
+  etat.lignes.set('7', { ...etat.lignes.get('7'), duree: 4500, temps_total: null });
+  await appeler();
+  assert.equal(etat.depuis, '2026-09-10');
+  assert.equal(etat.lignes.get('7').duree, 1362);
+  assert.equal(etat.lignes.get('7').tours.length, 3, 'les tours restent');
+  await appeler();
+  assert.equal(etat.depuis, '2026-12-07', 'puis seulement les 30 derniers jours');
 });
 
 test('import : corrections et suppressions suivent, les tours restent', async () => {

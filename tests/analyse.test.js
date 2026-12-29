@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  chargesParJour, cssDepuis, efficacites, evolution, ftpDepuis, resultats, semaines, situation, suivreCharge, tempsParZone, volumes,
+  chargesParJour, cssDepuis, efficacites, enReprise, evolution, ftpDepuis, resultats, semaines, situation, suivreCharge, tempsParZone, volumes,
 } from '../src/modules/analyse/services/calculs.js';
 import { ajouterJours, joursDepuis } from '../src/socle/dates.js';
 import { graduer } from '../src/socle/graphique.js';
@@ -49,6 +49,13 @@ test('charge aiguë, chronique et ratio', () => {
   assert.equal(fin.chronique, (21 * 50 + 700) / 4);
   proche(fin.ratio, 1.6);
   assert.equal(suivreCharge(new Map(), debut, debut)[0].ratio, null);
+});
+
+test('reprise : une semaine sans charge dans les 28 derniers jours', () => {
+  const jours = new Map([...joursDepuis('2026-10-01', 60), ...joursDepuis('2026-12-08', 10)].map((j) => [j, 50])); // arrêt du 30 novembre au 7 décembre
+  assert.equal(enReprise(suivreCharge(jours, '2026-10-20', '2026-11-29')), false);
+  assert.equal(enReprise(suivreCharge(jours, '2026-10-20', '2026-12-17')), true);
+  assert.equal(enReprise(suivreCharge(jours, '2026-10-20', '2027-01-04')), true);
 });
 
 test('situation d’après le ratio', () => {

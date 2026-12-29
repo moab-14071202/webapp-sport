@@ -244,6 +244,8 @@ directement de la montre, sans intermédiaire.
   activité supprimée disparaît. Une réponse vide n'efface rien.
 - **Les tours viennent du fichier FIT**, que l'API fournit à part. `fit.js` ne lit que ce qu'il faut de ce format ; son
   résultat a été comparé à celui de l'outil officiel de Garmin.
+- **À vélo, la durée est le temps roulé**, comme dans Strava : une montre oubliée à l'arrêt ne gonfle plus le volume. Le temps
+  total est gardé à part. Les activités importées avant ce choix sont relues une fois chez Garmin.
 - **Un multisport** compte par ses parties (natation, vélo, course), pas une seconde fois par son total.
 - **En cas de panne**, l'accueil dit pourquoi (clé expirée, Garmin qui limite ou ne répond pas) et l'app garde ce qu'elle a.
 
@@ -290,7 +292,7 @@ activité corrigée chez Garmin corrige donc aussi l'analyse.
 
 | Partie | Calcul |
 | --- | --- |
-| Volume | Durées sans les pauses et distances, additionnées du lundi au dimanche. La semaine en cours n'entre pas dans la moyenne |
+| Volume | Durées et distances, additionnées du lundi au dimanche. La semaine en cours n'entre pas dans la moyenne |
 | Zones | Secondes passées dans chaque zone, additionnées. Les zones sont celles réglées dans Garmin Connect |
 | Charge | Somme des 7 derniers jours, comparée à une semaine moyenne des 28 derniers |
 | Efficacité, course | Mètres par minute ÷ fréquence cardiaque : mètres parcourus par battement |
@@ -312,6 +314,8 @@ flowchart LR
   réglée sur les séances qui ont à la fois une charge et un effort, dès qu'il y en a 5. L'écran dit combien de séances sont
   estimées.
 - **Pas de rapport avant 28 jours d'historique** : l'habitude serait sous-estimée, et la hausse exagérée.
+- **Reprise** : après une semaine entière sans charge dans les 28 derniers jours, l'habitude est trop basse pour parler de forte
+  hausse. L'écran parle alors de reprise.
 - **Le rapport est un repère**, pas une prévision de blessure ; l'écran le dit aussi.
 
 ### Comparer ce qui est comparable

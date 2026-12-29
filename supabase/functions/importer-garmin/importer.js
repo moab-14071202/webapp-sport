@@ -98,7 +98,9 @@ export function creerImport({ cle, base, garmin, demander = fetch, maintenant = 
     const resultat = { nouvelles: 0, reste: 0, arret: null };
     try {
       const premier = (await table('?select=id&limit=1')).length === 0;
-      const depuis = new Date(maintenant() - (premier ? HISTORIQUE : FENETRE) * JOUR).toISOString().slice(0, 10);
+      const [ancienne] = await table('?select=jour&source=eq.garmin&supprime=is.false&temps_total=is.null&order=jour&limit=1'); // importée avant cette colonne
+      const fenetre = new Date(maintenant() - (premier ? HISTORIQUE : FENETRE) * JOUR).toISOString().slice(0, 10);
+      const depuis = ancienne?.jour < fenetre ? ancienne.jour : fenetre;
       const connues = premier ? [] : await table(`?select=*&source=eq.garmin&jour=gte.${depuis}`);
       const parId = new Map(connues.map((l) => [l.id, l]));
       const lues = trierActivites(await lister(depuis)).map(versLigne);
@@ -115,7 +117,7 @@ export function creerImport({ cle, base, garmin, demander = fetch, maintenant = 
       }
       resultat.nouvelles = changees.length + disparues.length;
 
-      const aCompleter = await table('?select=id,debut,duree,parent&tours=is.null&supprime=is.false&order=debut.desc&limit=1000');
+      const aCompleter = await table('?select=id,debut,temps_total,parent&tours=is.null&supprime=is.false&order=debut.desc&limit=1000');
       resultat.reste = aCompleter.length;
       for (const ligne of aCompleter.slice(0, DETAILS)) {
         const details = await lireDetails(ligne);

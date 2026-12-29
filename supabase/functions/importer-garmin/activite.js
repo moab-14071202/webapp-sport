@@ -16,19 +16,30 @@ const zones = (a, prefixe, nombre) => {
   return temps.some(Boolean) ? temps : null;
 };
 
+/**
+ * Durée retenue. À vélo, le temps roulé, comme Strava : une montre oubliée à l'arrêt continue de compter.
+ * Exceptions : une partie de triathlon garde son chrono, et le vélo d'intérieur n'a pas de vitesse fiable.
+ */
+function dureeDe(a, sport, type) {
+  const roule = sport === 'velo' && !a.parentId && !/indoor|virtual/.test(type);
+  return (roule && arrondi(a.movingDuration)) || arrondi(a.duration) || 0;
+}
+
 /** Ligne de la table, sans l'effort ni les tours, lus à part. */
 export function versLigne(a) {
   const type = a.activityType?.typeKey ?? null;
+  const sport = sportDe(type ?? '');
   return {
     id: String(a.activityId),
     source: 'garmin',
     parent: a.parentId ? String(a.parentId) : null,
     jour: a.startTimeLocal.slice(0, 10),
     debut: new Date(`${a.startTimeGMT.replace(' ', 'T')}Z`).toISOString(),
-    sport: sportDe(type ?? ''),
+    sport,
     type,
     nom: a.activityName || null,
-    duree: arrondi(a.duration) ?? 0,
+    duree: dureeDe(a, sport, type),
+    temps_total: arrondi(a.elapsedDuration) ?? arrondi(a.duration) ?? 0,
     distance: arrondi(a.distance) || null,
     vitesse: Number.isFinite(a.averageSpeed) && a.averageSpeed > 0 ? Math.round(a.averageSpeed * 1000) / 1000 : null,
     denivele: arrondi(a.elevationGain),
@@ -58,8 +69,8 @@ export const differe = (ligne, connue) => !connue || connue.supprime || Object.e
 export const effortDe = (note) => (note > 0 ? Math.min(10, Math.max(1, Math.round(note / 10))) : null);
 
 /** Tours d'une activité. Le fichier d'un triathlon contient ceux de toutes ses parties : on garde les siens. */
-export function toursDe(tours, { debut, duree, parent }) {
+export function toursDe(tours, { debut, temps_total: total, parent }) {
   const depart = Date.parse(debut) / 1000;
-  const siens = parent ? tours.filter((t) => t.debut != null && t.debut >= depart - 2 && t.debut < depart + duree - 2) : tours;
+  const siens = parent ? tours.filter((t) => t.debut != null && t.debut >= depart - 2 && t.debut < depart + total - 2) : tours;
   return siens.filter((t) => t.duree > 0).map(({ debut: _, ...tour }) => tour);
 }

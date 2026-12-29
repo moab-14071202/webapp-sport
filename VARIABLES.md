@@ -176,7 +176,8 @@ articulation.
 ## 2. Base de données
 
 Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`,
-`…_planification.sql`, `…_realise.sql`, puis `…_tests.sql`.
+`…_planification.sql`, `…_realise.sql`, `…_tests.sql`, puis
+`…_temps_total.sql`.
 
 ```mermaid
 erDiagram
@@ -357,6 +358,7 @@ erDiagram
     text type
     text nom
     integer duree
+    integer temps_total
     integer distance
     numeric vitesse
     integer denivele
@@ -389,7 +391,8 @@ serveur, `suivis` par l'app.
 | `parent` | Triathlon ou enchaînement qui contient l'activité ; `null` sinon |
 | `jour`, `debut` | Jour à l'heure locale de la sortie ; instant exact |
 | `sport`, `type` | `natation`, `velo`, `course`, `muscu` ou `autre` ; type précis de Garmin : `trail_running` |
-| `duree`, `distance`, `denivele` | Secondes, pauses déduites ; mètres ; mètres montés |
+| `duree`, `distance`, `denivele` | Secondes, pauses déduites (à vélo, temps roulé) ; mètres ; mètres montés |
+| `temps_total` | Secondes entre le début et la fin, arrêts compris ; `null` : pas encore relu chez Garmin |
 | `vitesse` | Mètres par seconde ; l'allure affichée est calculée avec `distance` et `duree` |
 | `fc_moyenne`, `fc_max` | Battements par minute |
 | `puissance_moyenne`, `puissance_normalisee` | Watts |
@@ -580,7 +583,7 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `DUREE_MIN`, `PART_REGULIERE` | `modules/analyse/services/calculs.js` | 1800 s, 0,7 | Sorties retenues pour l'efficacité : durée, part du temps en zones 1 à 3 |
 | `PERIODES`, `FILTRES` | `modules/analyse/ecrans/analyse.js` | 12, 26, 52 semaines ; 4 choix | Périodes et sports proposés |
 | `ZONES_FC`, `ZONES_PUISSANCE` | `modules/analyse/ecrans/analyse.js` | 5 et 7 noms | Noms des zones |
-| `SITUATIONS`, `EFFICACITE` | `modules/analyse/ecrans/analyse.js` | 4 et 2 entrées | Textes de la charge ; titre et unité de l'efficacité |
+| `SITUATIONS`, `EFFICACITE` | `modules/analyse/ecrans/analyse.js` | 5 et 2 entrées | Textes de la charge ; titre et unité de l'efficacité |
 | `TYPES` | `modules/analyse/ecrans/tests.js` | 3 tests | Nom, sport et écriture de chaque test |
 | `HAUTEUR`, `MARGE`, `BARRE`, `ESPACE_MOIS` | `modules/analyse/ecrans/courbes.js` | 220 ; 10, 8, 26, 48 ; 24 ; 44 pixels | Taille des graphiques, barre la plus large, place d'un nom de mois |
 | `SEUIL`, `APPUI`, `BORD` | `modules/planification/services/glisser.js` | 6 pixels, 350 ms, 80 pixels | Début d'un glisser, durée de l'appui long, zone qui fait défiler |

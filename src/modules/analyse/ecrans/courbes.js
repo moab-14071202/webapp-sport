@@ -97,12 +97,13 @@ export const barres = (points, parts) => ({ x, y, bande }) => {
   }).join('');
 };
 
-/** Ligne qui s'interrompt là où la valeur manque. */
-export const ligne = (points, valeurDe, classe = '') => ({ x, y }) => {
+/** Ligne qui s'interrompt là où la valeur manque, et entre deux points séparés d'au moins `rupture` jours. */
+export const ligne = (points, valeurDe, classe = '', rupture = Infinity) => ({ x, y }) => {
   let trace = '';
   let leve = true;
-  for (const p of points) {
+  for (const [i, p] of points.entries()) {
     const v = valeurDe(p);
+    if (i && ecart(points[i - 1].jour, p.jour) >= rupture) leve = true;
     if (v === null) leve = true;
     else {
       trace += `${leve ? 'M' : 'L'}${x(p.jour).toFixed(1)} ${y(v).toFixed(1)}`;
