@@ -205,7 +205,8 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .reserve { margin-top: 1.5rem; color: var(--discret); font-size: 0.9375rem; }
 .compte { display: flex; flex-wrap: wrap; align-items: center; gap: 0 1.5rem; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--trait); color: var(--discret); font-size: 0.9375rem; }
 .compte p { flex: 1 1 16rem; overflow-wrap: anywhere; }
-.compte button { padding: 0; }
+.compte .secondaire { padding: 0; }
+.compte a { display: inline-flex; align-items: center; }
 .compte button:disabled { opacity: 0.5; cursor: default; }
 
 .vers-journal, .suivis a, .progression { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3rem; }
@@ -578,6 +579,15 @@ h2 { font-size: 1rem; font-weight: 700; margin-bottom: 0.25rem; }
 .avis button { min-height: 2.75rem; font-weight: 700; text-decoration: underline; text-underline-offset: 0.2em; }
 
 /* Connexion */
+.assistants ol, .assistants ul:not(.lignes), .accord ul { display: grid; gap: 0.4rem; padding-left: 1.25rem; list-style: revert; }
+.assistants .adresse { margin: 1rem 0; padding: 0.9rem 1rem; border-radius: 0.75rem; background: var(--creux); color: var(--encre); overflow-wrap: anywhere; }
+.assistants .principal { padding: 0 1.5rem; }
+.assistants .aide { margin-top: 1rem; }
+.assistants header + p { margin-top: 0.75rem; color: var(--discret); }
+.assistants .lignes li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 3.5rem; }
+.accord > .principal { margin-top: 0.5rem; }
+.accord h2 { font-size: 1.0625rem; margin-top: 0.75rem; }
+.accord > p b { color: var(--encre); overflow-wrap: anywhere; }
 .connexion { max-width: 26rem; display: grid; align-content: center; gap: 0.5rem; }
 .connexion > p { color: var(--discret); }
 .connexion form { display: grid; gap: 1rem; margin-top: 1rem; }

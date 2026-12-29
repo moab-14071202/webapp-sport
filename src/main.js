@@ -1,5 +1,6 @@
 import './socle/style.css';
 import { ouvrirApp } from './app.js';
+import { demandeEnAttente, demanderAccord } from './modules/assistants/ecrans/accord.js';
 import { baseConfiguree, sessionGardee, surSessionFermee } from './socle/connexion.js';
 import { COLLECTIONS } from './socle/donnees.js';
 import { afficherConnexion } from './socle/ecran-connexion.js';
@@ -43,6 +44,8 @@ async function demarrer() {
     await afficherConnexion(racine, { titre: TITRE, compte: lireReserve().compte });
     signalerAccueil(false);
   }
+  const demande = demandeEnAttente();
+  if (demande) await demanderAccord(racine, { titre: TITRE, demande });
   await premierChargement();
   attendre();
   const app = await ouvrirApp(racine, TITRE);

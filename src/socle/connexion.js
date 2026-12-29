@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 import { COLLECTIONS } from './donnees.js';
 import { ecrireReserve, lireReserve, viderReserve } from './reserve.js';
 
-const URL_BASE = import.meta.env.VITE_SUPABASE_URL;
+export const URL_BASE = import.meta.env.VITE_SUPABASE_URL;
 const CLE_PUBLIQUE = import.meta.env.VITE_SUPABASE_CLE_PUBLIQUE;
 const SESSION = 'webapp-sport.session';
 

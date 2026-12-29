@@ -14,6 +14,7 @@ export const panneauCompte = () => `
     <p><span class="synchro" role="status"></span><br>${echapper(lireReserve().compte?.email ?? '')}</p>
     <p><span class="garmin" role="status"></span></p>
     <button type="button" class="secondaire" data-compte="garmin">Importer de Garmin</button>
+    <a class="secondaire" href="#assistants">Mes assistants</a>
     <button type="button" class="secondaire" data-compte="exporter">Exporter mes données</button>
     <button type="button" class="secondaire" data-compte="quitter">Se déconnecter</button>
   </footer>`;

@@ -1,6 +1,10 @@
 # Lu par Supabase à chaque envoi sur main : fonctions à publier. Les migrations du dossier s'appliquent d'elles-mêmes.
 project_id = "ltqeykbgblsduhauoitr"
 
-# La fonction vérifie elle-même la session. Le contrôle de Supabase refuse parfois les sessions signées en ES256, celles de ce projet.
+# Les fonctions vérifient elles-mêmes la session. Le contrôle de Supabase refuse parfois les sessions signées en ES256, celles de ce projet.
 [functions.importer-garmin]
+verify_jwt = false
+
+# Sans session, elle doit pouvoir répondre où demander l'accord.
+[functions.assistant]
 verify_jwt = false

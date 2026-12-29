@@ -29,6 +29,7 @@ export default defineConfig(({ command, mode }) => {
           ],
         },
         workbox: {
+          navigateFallbackDenylist: [/\/oauth\//], // page d'accord des assistants : une adresse à part, à lire sur le réseau
           clientsClaim: true, // dès la première visite, les fichiers viennent de la réserve
           globPatterns: ['**/*.{html,js,css,json,glb,svg,png}'],
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024, // un personnage pèse environ 2 Mo

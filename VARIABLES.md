@@ -177,7 +177,7 @@ articulation.
 
 Tables créées par les fichiers de `supabase/migrations/` : `…_socle.sql`, `…_journal_muscu.sql`,
 `…_planification.sql`, `…_realise.sql`, `…_tests.sql`,
-`…_temps_total.sql`, `…_velo_electrique.sql`, `…_trajets.sql`, `…_sante.sql`, puis `…_nutrition.sql`.
+`…_temps_total.sql`, `…_velo_electrique.sql`, `…_trajets.sql`, `…_sante.sql`, `…_nutrition.sql`, puis `…_assistants.sql`.
 
 ```mermaid
 erDiagram
@@ -566,6 +566,7 @@ non mesurée `null`. Colonnes lues : énergie du règlement UE 1169/2011, glucid
 
 | Fonction | Rôle |
 | --- | --- |
+| `est_un_assistant()` | Vrai si la session vient d'un assistant autorisé : elle porte un `client_id` |
 | `installer_programmes(depart)` | Copie les programmes de départ si le compte n'en a aucun |
 | `garder_le_plus_recent()` | Ignore la mise à jour d'une ligne plus ancienne que celle en place |
 | `dater_reception()` | Remplit `recu_le` à chaque écriture |
@@ -579,6 +580,25 @@ L'app envoie `{ "jour": "AAAA-MM-JJ" }`, le jour de l'appareil ; la fonction l'a
 | `jours` | Jours de santé restant à reprendre |
 | `muettes` | Mesures que Garmin a refusées ou rendues illisibles : `sommeil`, `vfc`, `fc_repos`, `poids` |
 | `arret` | Raison d'un arrêt : `cle_absente`, `cle_refusee`, `limite`, `garmin_injoignable`, `session` ou `erreur` ; `null` si tout va bien |
+
+### Fonction `assistant`
+
+Adresse : `<projet>/functions/v1/assistant`. Protocole MCP, réponses en JSON. `…/oauth-protected-resource` dit où demander l'accord.
+
+| Outil | Reçoit | Renvoie |
+| --- | --- | --- |
+| `faire_le_point` | Rien | `aujourdhui`, `prochaines_courses`, `bloc_en_cours`, `recuperation`, `charge`, `volume_4_semaines`, `derniers_tests`, `journees` (7 jours avant, 14 après) |
+| `lire_seances` | `debut`, `fin` | `journees` : contraintes du jour, `seances` (statut, `fait`), `hors_plan` |
+| `lire_activite` | `id` | Mesures, minutes par zone, tours |
+| `lire_evolution` | `semaines` (12) | Volume et charge par semaine, tests, résultats, poids |
+| `lire_sante` | `debut`, `fin` | `mesures`, `ressentis` |
+| `lire_musculation` | `debut`, `fin` | `programmes`, `seances` avec leurs séries |
+| `lire_nutrition` | `debut`, `fin` | `repas`, `pendant_l_effort` |
+| `ajouter_seances` | `seances` : `jour`, `sport`, puis au choix `type`, `programme`, `duree`, `cible`, `contenu`, `lieu`, `note` | `ajoutees`, `deja_presentes` |
+| `modifier_seance` | `id`, puis les champs à changer ; `null` efface | `avant`, `apres` |
+| `supprimer_seances` | `ids` | `supprimees` |
+
+L'unité est dans le nom des champs : `duree_min`, `distance_m`, `glucides_g_par_h`. Un champ vide n'est pas envoyé.
 
 ### Configuration
 
@@ -667,6 +687,8 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#calendrier/mois/2027-01` | Mois |
 | `#analyse` | Charge, volume, zones, efficacité et tests |
 | `#sante` | Feu du jour, signaux, courbes et douleurs ; ouvert depuis l'accueil |
+| `#assistants` | Adresse à donner à une IA, accès en cours |
+| `?authorization_id=…` | Écran d'accord, ouvert par `oauth/consent.html` avant l'app |
 | `#nutrition` | Repas et glucides du jour ; ouvert depuis l'accueil |
 | `#nutrition/2027-01-04` | Même page, un autre jour |
 | `#objectifs` | Courses et blocs |
@@ -677,7 +699,7 @@ Les autres tables ont chacune une base IndexedDB dans le navigateur : `webapp-sp
 | `#journal` | Journal des séances |
 | `#journal/presse` | Progression d'un exercice |
 
-`calendrier`, `analyse`, `sante`, `nutrition`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
+`calendrier`, `analyse`, `sante`, `nutrition`, `assistants`, `objectifs`, `muscu` et `journal` sont donc réservés : un programme ne peut pas porter ces identifiants.
 
 ## 4. Constantes
 
@@ -707,6 +729,13 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `TRAJET` | `supabase/functions/importer-garmin/activite.js` | 10 000 m | Distance sous laquelle une sortie à vélo sans capteur est un trajet |
 | `PART_FAITE` | `modules/planification/services/rapprochement.js` | 0,8 | Part de la durée prévue à partir de laquelle une séance est faite |
 | `PROCHES` | `modules/planification/ecrans/realise.js` | 3 jours | Autour d'une activité, séances proposées pour la lier |
+| `PERIODE_MAX`, `AVANCE_MAX`, `LOT` | `supabase/functions/assistant/outils.js` | 100 et 500 jours, 40 séances | Période lue ; jour le plus lointain ; séances par demande |
+| `SUIVI`, `MARGE` | `supabase/functions/assistant/outils.js` | 56 et 7 jours | Santé lue pour le feu ; jours lus autour d'une période |
+| `LEGERES` | `supabase/functions/assistant/outils.js` | 17 colonnes | Colonnes d'une activité, sans les tours |
+| `PAGE`, `FUSEAU` | `supabase/functions/assistant/donnees.js` | 1 000 lignes, `Europe/Paris` | Lignes par demande ; fuseau qui donne le jour |
+| `ORDRES` | `supabase/functions/assistant/donnees.js` | 15 tables | Ordre de lecture de chaque table |
+| `CONSIGNES` | `supabase/functions/assistant/assistant.js` | 1 texte | Règles données à l'IA |
+| `CONNUES`, `ORDINATEUR` | `modules/assistants/services/adresses.js` | 4 et 3 adresses | Où l'accord peut être renvoyé |
 | `COLLECTIONS` | `socle/donnees.js` | 15 tables | Tables gardées sur l'appareil et synchronisées |
 | `ONGLETS` | `socle/navigation.js` | 5 écrans | Adresse, nom et icône des onglets |
 | `SPORTS` | `socle/sports.js` | 5 sports | Nom affiché et types de séance proposés |
@@ -803,7 +832,7 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Réserve | `compte`, `reglages`, `programmes` | `lireReserve` |
 | Navigation | `montrer(écran)`, `actualiser()` : redessine hors exercice et saisie, `auRepos(f)` : exécute `f` à l'accueil | `creerNavigation` |
 | Écran | `titre`, `adresse`, `onglet`, `afficher`, `attente`, `fixe` (jamais redessiné) | modules, pour `montrer` |
-| Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification`, `creerAnalyse`, `creerSante`, `creerNutrition` |
+| Module | `ouvrir(parties)` : ouvre l'adresse, ou `undefined` si elle n'est pas à lui | `creerMusculation`, `creerPlanification`, `creerAnalyse`, `creerSante`, `creerNutrition`, `creerAssistants` |
 | Collection | `lire`, `trouver`, `noter`, `supprimer` (les deux derniers renvoient de quoi annuler), `surModification`, et l'échange avec la base | `creerCollection` |
 | Résumé de programme | `id`, `nom`, `duree` (minutes) | `resumes` |
 | Rapprochement | `seances` (par `id` : `statut`, `activites`, `duree` en minutes), `horsPlan` (activités sans séance) | `rapprocher` |
@@ -820,6 +849,8 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Feu | `couleur`, `raison` (gris seulement : `douleur`, `nuit`, `mesures`), `signaux`, `douleur`, `jour` | `lireFeu` |
 | Point d'une courbe de santé | `jour`, `valeur`, `tendance` (moyenne de 7 jours), `mesure` | `lisser` |
 | Aliment | `aliment`, `nom`, `unite`, `kcal`, `glucides`, `proteines` ; une ligne ajoute `quantite` | `lireTable`, `mesProduits` |
+| Données d'un assistant | `jour`, `lire(table, filtres, colonnes)`, `noter(table, lignes)` | `ouvrirDonnees` |
+| Outil | `nom`, `titre`, `description`, `saisie`, `lecture`, `efface`, `executer` | `OUTILS` |
 | Objectif de glucides | `bas`, `haut` (g/h), `total` (g, les deux bornes), `long` ; `null` si rien n'est nécessaire | `objectifGlucides` |
 | Total | `glucides`, `proteines`, `kcal`, `inconnus` (nutriments incomplets) | `totaliser` |
 | Séance faite | `cle` (activité, ou `seance:<id>`), `jour`, `sport`, `nom`, `duree` (secondes ou `null`) | `decrireSeance`, `seancesFaites` |

@@ -1,5 +1,6 @@
 import { afficherAccueil } from './accueil.js';
 import { creerAnalyse } from './modules/analyse/index.js';
+import { creerAssistants } from './modules/assistants/index.js';
 import { creerMusculation } from './modules/musculation/index.js';
 import { creerNutrition } from './modules/nutrition/index.js';
 import { seancesFaites } from './modules/planification/ecrans/realise.js';
@@ -13,7 +14,7 @@ export async function ouvrirApp(racine, titre) {
     titre,
     ouvrir(parties) {
       musculation.relire();
-      return planification.ouvrir(parties) ?? analyse.ouvrir(parties) ?? sante.ouvrir(parties) ?? nutrition.ouvrir(parties) ?? musculation.ouvrir(parties) ?? montrer({
+      return planification.ouvrir(parties) ?? analyse.ouvrir(parties) ?? sante.ouvrir(parties) ?? nutrition.ouvrir(parties) ?? assistants.ouvrir(parties) ?? musculation.ouvrir(parties) ?? montrer({
         adresse: '', onglet: '', afficher: () => afficherAccueil(racine, { programmes: musculation.programmes(), resumes: musculation.resumes() }),
       });
     },
@@ -24,6 +25,7 @@ export async function ouvrirApp(racine, titre) {
   const analyse = creerAnalyse(racine, { montrer });
   const sante = creerSante(racine, { montrer });
   const nutrition = creerNutrition(racine, { montrer, seancesFaites });
+  const assistants = creerAssistants(racine, { montrer });
   await navigation.demarrer();
   return navigation;
 }

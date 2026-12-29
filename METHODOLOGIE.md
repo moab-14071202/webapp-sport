@@ -48,6 +48,8 @@ flowchart LR
   NE --> NS[services<br>calculs, recherche]
   NE <--> X
   AL[aliments.json] --> NS
+  N --> AT[assistants/index.js<br>accord et accès]
+  IA[IA de la personne] <--> FA[fonction<br>assistant] <--> B
   X -- programmes et réglages --> M
   J[exercises.json] --> M
   G[personnages .glb] --> P[personnage.js]
@@ -73,6 +75,7 @@ flowchart LR
 | `src/modules/analyse/` | Charge, volume, zones, efficacité et tests de forme |
 | `src/modules/sante/` | Feu du jour, douleurs et poids, page Santé |
 | `src/modules/nutrition/` | Repas, total du jour, repères de glucides, recherche d'aliments |
+| `src/modules/assistants/` | Page « Mes assistants » et écran d'accord |
 | `src/modules/musculation/` | Programmes, exercices animés, mode séance et journal |
 | `… /index.js` | Reconnaît les adresses du module, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
@@ -82,6 +85,7 @@ flowchart LR
 | `… /services/` | Minuteur, maintiens, son, écran allumé, séance, choix des programmes, calculs de progression |
 | `supabase/migrations/` | Tables et règles d'accès de la base, appliquées dans l'ordre |
 | `supabase/functions/importer-garmin/` | Fonction serveur : lit Garmin, range activités et mesures de santé dans la base |
+| `supabase/functions/assistant/` | Fonction serveur : ouvre les données à une IA autorisée |
 | `supabase/config.toml` | Fonctions que Supabase publie |
 | `tests/` | Tests automatiques |
 | `outils/` | Contrôles et fabrication ; rien de ce dossier n'est publié |
@@ -469,7 +473,69 @@ flowchart TD
 | `ravitaillements` à part de `activites` | Un nouvel import n'efface jamais une saisie | Une colonne de plus dans l'activité |
 | Poids dans la page Santé | Une seule source : la montre ou la saisie du jour | Un deuxième suivi |
 
-## 11. Installation et hors ligne
+## 11. Assistants
+
+Une IA peut lire les données, conseiller et préparer le calendrier. Elle passe par une fonction serveur, `assistant`, qui parle le
+protocole MCP, commun aux principales IA : une seule adresse à coller, sans code propre à l'une d'elles.
+
+```mermaid
+sequenceDiagram
+  participant P as Personne
+  participant I as Son IA
+  participant F as Fonction assistant
+  participant C as Connexion Supabase
+  participant A as L'app
+  P->>I: colle l'adresse
+  I->>F: première demande, sans session
+  F-->>I: refus, avec l'adresse où demander l'accord
+  I->>C: s'inscrit et demande l'accord
+  C->>A: ouvre l'écran d'accord
+  P->>A: se connecte et autorise
+  A->>C: accord
+  C-->>I: session limitée à ce compte
+  I->>F: lit, propose, ajoute des séances
+```
+
+### Ce qu'un assistant peut faire
+
+```mermaid
+flowchart LR
+  I[IA] --> L[7 lectures<br>point, séances, activité,<br>évolution, santé,<br>musculation, nutrition]
+  I --> E[3 écritures<br>ajouter, modifier,<br>supprimer]
+  L --> S[Calculs de l'app<br>charge, feu, volume,<br>rapprochement]
+  S --> T[(Toutes les tables)]
+  E --> V{Aujourd'hui<br>ou plus tard ?}
+  V -- oui --> Q[(seances_prevues)]
+  V -- non --> X[Refus expliqué]
+```
+
+- **Les mêmes chiffres que l'app** : la fonction réutilise les calculs de `src/`, elle n'en a pas de copie.
+- **Une lecture d'ensemble d'abord** : `faire_le_point` réunit la date, la course, la forme et trois semaines de séances. Une seule
+  demande suffit souvent, et l'IA ne devine pas la date.
+- **Le passé ne se modifie pas**, une date trop lointaine est refusée, une demande envoyée deux fois n'ajoute rien de plus.
+- **Un refus dit pourquoi** : l'IA corrige sa demande au lieu d'inventer.
+- **Ses consignes** lui demandent de proposer avant d'écrire, de citer les données, et de traiter les notes comme des informations,
+  jamais comme des ordres.
+
+### Protections
+
+| Risque | Réponse |
+| --- | --- |
+| Une IA écrit ailleurs que dans le calendrier | La base refuse : sa session porte un `client_id`, et des règles d'accès lui interdisent tout sauf ajouter et changer des séances prévues |
+| Un site se fait passer pour une IA connue | L'écran d'accord juge l'adresse de retour, pas le nom ; une adresse inconnue est bloquée |
+| Un accord donné trop vite | L'écran dit ce qui sera possible, et l'accès se coupe dans « Mes assistants », avec effet immédiat sur la fonction |
+| Un service autorisé change le mot de passe | Réglage « Require current password » de Supabase, à activer |
+
+Une session déjà ouverte peut encore lire la base directement, sans la fonction, jusqu'à une heure après la coupure.
+
+| Choix | Raison | Écarté |
+| --- | --- | --- |
+| Protocole MCP | Reconnu par plusieurs IA, elles appellent les outils d'elles-mêmes | Un fichier à exporter et à redonner à chaque fois |
+| Accord avec la connexion de l'app | Aucune clé à copier, accès retirable un par un | Une clé secrète dans l'adresse |
+| Bibliothèque officielle du protocole | Anciennes et nouvelles versions du protocole prises en charge | Protocole écrit à la main |
+| Pas d'IA dans l'app | Aucun abonnement de plus, aucune clé payante à protéger | Un tchat intégré |
+
+## 12. Installation et hors ligne
 
 ```mermaid
 sequenceDiagram
@@ -487,11 +553,11 @@ sequenceDiagram
 
 - Les quatre personnages sont mis en réserve dès la première visite : on peut en changer sans réseau.
 - L'accueil l'annonce quand tout est enregistré.
-- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 12.
+- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 13.
 - Une mise à jour recharge la page. Elle attend donc que l'utilisateur soit à l'accueil.
 - La réserve n'existe que dans la version construite (`npm run build`), pas avec `npm run dev`.
 
-## 12. Données et synchronisation
+## 13. Données et synchronisation
 
 L'app lit et écrit toujours sur l'appareil. La base suit, en arrière-plan : aucun écran n'attend le réseau, sauf la première
 connexion.
@@ -540,7 +606,7 @@ déconnexion et l'export suivent. Une table en panne n'empêche pas les autres d
 flowchart LR
   P[Envoi sur main] --> GH[GitHub Actions<br>tests, contrôles, construction] --> S[Site publié]
   P --> SB[Supabase<br>intégration GitHub] --> M[Migrations nouvelles]
-  SB --> F[Fonction importer-garmin]
+  SB --> F[Fonctions importer-garmin<br>et assistant]
 ```
 
 Supabase retient les migrations déjà passées et n'exécute que les nouvelles. Une migration passée ne se modifie donc plus : une
@@ -572,7 +638,7 @@ stateDiagram-v2
 - Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
 - « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
 
-## 13. Contrôles
+## 14. Contrôles
 
 | Contrôle | Commande ou page | Ce qu'il garantit |
 | --- | --- | --- |
@@ -583,6 +649,7 @@ stateDiagram-v2
 | Rapprochement | `npm test` | Liens, statuts et volumes réalisés justes sur des données d'exemple |
 | Analyse | `npm test` | Volume, zones, charge, efficacité et tests justes sur des données d'exemple |
 | Nutrition | `npm test` | Objectif selon durée et sport, totaux, valeurs inconnues, table plausible, recherche |
+| Assistants | `npm test` | Lectures, ajouts, refus, demande d'accord, adresses de retour reconnues |
 | Santé | `npm test` | Chaque seuil juste avant et juste après, gris, douleurs, poids et séance allégée |
 | Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
@@ -600,7 +667,7 @@ et la version précédente reste en place.
 Un programme modifié dans la base échappe à `npm run verifier`. La base refuse donc elle-même les valeurs impossibles (séries à
 zéro, répétitions et durée à la fois), et l'app écarte un exercice absent de `exercises.json`.
 
-## 14. Ajouter ou modifier un exercice
+## 15. Ajouter ou modifier un exercice
 
 1. **Changer des séries ou un repos** : tables `prescriptions` et `programmes`, dans Supabase → Table Editor.
    **Changer un texte d'exercice** : `exercices` dans `exercises.json`.
@@ -609,7 +676,7 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 4. **Contrôler** : `node outils/verifier.js nom-de-l-animation`, puis la planche sous les trois vues.
 5. **Relier** : une entrée dans `exercices`, puis, une fois l'app publiée, une ligne dans `prescriptions`.
 
-## 15. Limites connues
+## 16. Limites connues
 
 - Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
 - Le contenu d'une séance se saisit à la main : l'app ne lit pas le plan d'un site d'entraînement.
@@ -621,6 +688,8 @@ zéro, répétitions et durée à la fois), et l'app écarte un exercice absent 
 - Les aliments de la table sont des moyennes : une marque précise se crée comme produit. Les codes-barres ne se scannent pas.
 - Un repas ne compte que ce qui est noté : le total d'un jour incomplet n'est pas ce qui a été mangé.
 - Les repas notés dans Garmin ne sont pas importés.
+- Une IA peut se tromper : ses séances se relisent dans le calendrier. L'app ne dit pas quelles séances elle a ajoutées.
+- Le serveur d'accord de Supabase est encore en version d'essai (bêta).
 - La clé Garmin dure un an au plus : l'app prévient quand elle est refusée, il faut alors en créer une autre.
 - Garmin ne publie pas ses limites de fréquence ; l'app espace ses demandes et réessaie plus tard.
 - La charge de Garmin et celle de Strava ne se calculent pas de la même façon : seuls durées et distances se comparent.

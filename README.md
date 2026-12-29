@@ -6,7 +6,7 @@ personnages 3D : Nolan, Maya, Malo et Inés.
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm test           # synchronisation, configuration, dates, planification, import, rapprochement, progression, analyse, santé et nutrition
+npm test           # synchronisation, configuration, dates, planification, import, rapprochement, progression, analyse, santé, nutrition et assistants
 npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
@@ -79,6 +79,19 @@ version, et publier la fonction depuis l'ordinateur :
 La même clé donne les activités et les mesures de santé.
 
 Quand la clé expire, l'accueil de l'app le dit : en créer une autre et remplacer la valeur du secret.
+
+### Relier une IA
+
+À régler une fois dans Supabase :
+
+1. **Authentication → URL Configuration** : Site URL, l'adresse de l'app publiée, sans barre à la fin.
+2. **Authentication → OAuth Server** : activer le serveur et « Dynamic client registration », Authorization Path `/oauth/consent`.
+3. **Authentication → Sign In / Providers → Email** : activer la demande du mot de passe actuel pour en changer.
+
+Puis, dans l'app : accueil, « Mes assistants », copier l'adresse, et la coller dans l'IA comme connecteur personnalisé. Sans
+l'intégration GitHub, publier la fonction : `npx supabase functions deploy assistant --project-ref <référence du projet>`.
+
+Pour accepter une autre IA, ajouter l'adresse de son site dans `src/modules/assistants/services/adresses.js`.
 
 ### À savoir
 
