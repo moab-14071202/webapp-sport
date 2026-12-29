@@ -13,6 +13,7 @@ const FEUX = {
   rouge: ['Feu rouge', 'arret', 'Mieux vaut du repos, ou une séance très douce.'],
   gris: ['Pas encore de feu', 'inconnu', ''],
 };
+const VERT_PRUDENT = 'Tu peux t’entraîner, en gardant un œil sur ce point\u00a0:'; // un seul signal allumé
 const RAISONS = {
   douleur: 'Dis d’abord où en est ta douleur.',
   nuit: 'Garmin n’a pas encore donné les mesures de ta nuit.',
@@ -69,7 +70,7 @@ export function carteFeu({ jour, couleur, raison, signaux, douleur }, { lien = f
       <span class="voyant">${ICONES[icone]}</span>
       <div class="dire">
         <h2>${titre}</h2>
-        <p>${conseil || RAISONS[raison]}</p>
+        <p>${couleur === 'vert' && alertes.length ? VERT_PRUDENT : conseil || RAISONS[raison]}</p>
         ${alertes.length || genante ? `<ul>${genante ? `<li>${ecrireZone(note)} : douleur ${note.douleur} sur 10</li>` : ''}${alertes.map((a) => `<li>${a}</li>`).join('')}</ul>` : ''}
         ${couleur === 'rouge' && genante ? '<p class="conseil">Évite ce qui réveille cette douleur. Si elle est vive, si elle t’empêche de marcher ou ne passe pas, consulte un médecin.</p>'
       : douleur?.durable ? '<p class="conseil">Cette douleur dure depuis au moins une semaine : fais-la voir à un médecin ou à un kiné.</p>' : ''}

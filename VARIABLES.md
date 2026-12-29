@@ -651,7 +651,7 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `NUIT_COURTE`, `HAUSSE_FC`, `RATIO_HAUT` | `modules/sante/services/recuperation.js` | 360 min, 5 battements/min, 1,3 | Seuils des signaux ; celui de la VFC vient de Garmin |
 | `HABITUDE`, `ASSEZ` | `modules/sante/services/recuperation.js` | 28 et 7 jours | Référence, et mesures nécessaires pour la connaître |
 | `RAPPEL`, `DURABLE` | `modules/sante/services/recuperation.js` | 7 et 7 jours | Une douleur est redemandée ; elle mérite un avis |
-| `FEUX`, `RAISONS`, `SIGNAUX` | `modules/sante/ecrans/feu.js` | 4, 3 et 4 entrées | Textes et icônes |
+| `FEUX`, `RAISONS`, `SIGNAUX`, `VERT_PRUDENT` | `modules/sante/ecrans/feu.js` | 4, 3 et 4 entrées ; 1 phrase | Textes et icônes ; feu vert avec un signal allumé |
 | `ZONES`, `COTES` | `modules/sante/ecrans/ressenti.js` | 17 et 2 choix | Endroits d'une douleur |
 | `PERIODES`, `POINTS`, `RUPTURE`, `LISSAGE`, `DOULEURS` | `modules/sante/ecrans/sante.js` | 28, 91, 364 jours ; 62 points ; 10 et 7 jours ; 5 | Périodes ; au-delà, la ligne seule ; trou qui coupe la ligne ; moyenne ; douleurs montrées |
 | `PART_ALLEGEE`, `COURTE`, `RECHERCHE` | `modules/planification/services/planning.js` | 0,6 ; 15 min ; 6 jours | Séance allégée : durée gardée, durée la plus basse ; recherche d'un jour libre |
