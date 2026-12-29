@@ -30,7 +30,7 @@ function exporter() {
   const contenu = JSON.stringify({ exporteLe: new Date().toISOString(), compte: compte?.email, programmes, reglages: lireReglages(), journal, ...autres }, null, 2);
   const lien = document.createElement('a');
   lien.href = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }));
-  lien.download = `muscu-3d-${aujourdhui()}.json`;
+  lien.download = `horizon-${aujourdhui()}.json`;
   lien.click();
   setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
 }

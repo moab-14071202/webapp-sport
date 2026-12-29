@@ -13,9 +13,9 @@ export default defineConfig(({ command, mode }) => {
         injectRegister: false,
         manifest: {
           id: './',
-          name: 'Muscu 3D',
-          short_name: 'Muscu 3D',
-          description: 'Entraînement de triathlon et musculation animée en 3D.',
+          name: 'Horizon',
+          short_name: 'Horizon',
+          description: 'Entraînement de triathlon, musculation animée en 3D, santé et nutrition.',
           lang: 'fr',
           start_url: './',
           scope: './',
@@ -23,9 +23,9 @@ export default defineConfig(({ command, mode }) => {
           background_color: '#f8f7f3',
           theme_color: '#f8f7f3',
           icons: [
-            { src: 'icones/icone-192.png', sizes: '192x192', type: 'image/png' },
-            { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png' },
-            { src: 'icones/icone-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: 'icones/horizon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icones/horizon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icones/horizon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
         workbox: {

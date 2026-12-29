@@ -1,6 +1,6 @@
 # Variables et données
 
-Référence des données, réglages et constantes de Muscu 3D. La démarche est décrite dans [METHODOLOGIE.md](METHODOLOGIE.md).
+Référence des données, réglages et constantes de Horizon. La démarche est décrite dans [METHODOLOGIE.md](METHODOLOGIE.md).
 
 **Unités** : mètres, degrés et secondes, sauf mention contraire.
 **Repère** : x vers la gauche du personnage, y vers le haut, z devant lui. Un point s'écrit `[x, y, z]`.
@@ -690,7 +690,7 @@ flowchart LR
 
 ### Fichier exporté
 
-`muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules),
+`horizon-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules),
 `journal` (une entrée par série ; `seance` : début de la séance),
 `seances_prevues`, `jours`, `blocs`, `courses`, `modeles`, `activites`, `suivis`, `tests`, `mesures`, `ressentis`,
 `produits`, `repas`, `repas_habituels`, `ravitaillements`.

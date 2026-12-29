@@ -1,4 +1,4 @@
-# Muscu 3D
+# Horizon
 
 App d'entraînement personnelle : calendrier des séances, courses et blocs, activités et mesures de santé importées de Garmin, feu du jour, nutrition, analyse, journal de musculation, et exercices animés par quatre
 personnages 3D : Nolan, Maya, Malo et Inés.

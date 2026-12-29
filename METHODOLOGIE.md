@@ -1,6 +1,6 @@
 # Méthodologie
 
-Comment Muscu 3D est construite, et pourquoi. Le détail de chaque donnée et de chaque constante est dans
+Comment Horizon est construite, et pourquoi. Le détail de chaque donnée et de chaque constante est dans
 [VARIABLES.md](VARIABLES.md). L'interface est décrite dans la [partie 17](#17-interface).
 
 ## 1. But et contraintes
@@ -801,5 +801,7 @@ flowchart LR
 - Deux polices, servies par l'app : Archivo pour les titres et les chiffres, Figtree pour le texte.
 - Zones à toucher d'environ 44 pixels ; le bouton principal est en bas de l'écran, sous le pouce.
 - Un seul bouton principal par écran.
+- **Nom et icône** : Horizon, parce que l'app réunit le triathlon, la musculation, la santé et la nutrition autour d'un objectif.
+  L'icône montre un soleil dont le reflet fait trois couloirs, un par sport. `outils/icones.py` la dessine.
 - Les animations s'arrêtent si l'appareil demande moins de mouvement.
 

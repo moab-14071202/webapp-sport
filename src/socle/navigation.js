@@ -29,7 +29,7 @@ export function creerNavigation(racine, { titre: titreApp, ouvrir }) {
   onglets.hidden = true;
   onglets.setAttribute('aria-label', 'Écrans');
   const lienVers = (classe) => ([adresse, nom, dessin]) => `<a href="#${adresse}" data-onglet="${adresse}"${classe}>${icone(dessin)}<span>${nom}</span></a>`;
-  onglets.innerHTML = `<b class="marque"><i></i><i></i><i></i>${titreApp}</b>${ONGLETS.map(lienVers('')).join('')}${SUITE.map(lienVers(' class="suite"')).join('')}`;
+  onglets.innerHTML = `<b class="marque"><img src="${import.meta.env.BASE_URL}icones/horizon.svg" alt="" />${titreApp}</b>${ONGLETS.map(lienVers('')).join('')}${SUITE.map(lienVers(' class="suite"')).join('')}`;
   racine.before(onglets);
 
   const panne = (erreur) => {

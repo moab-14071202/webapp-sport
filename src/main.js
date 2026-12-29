@@ -14,7 +14,7 @@ import { preparerHorsLigne, signalerAccueil } from './socle/horsligne.js';
 import { lireReserve } from './socle/reserve.js';
 import { lancerSynchro, surSynchro, synchroniser } from './socle/synchro.js';
 
-const TITRE = 'Muscu 3D';
+const TITRE = 'Horizon';
 lancerApparence();
 const racine = document.querySelector('#app');
 
