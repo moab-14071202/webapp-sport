@@ -3,9 +3,9 @@
   color-scheme: light dark;
   --fond: light-dark(#f8f7f3, #0e1312); --carte: light-dark(#ffffff, #171e1c); --creux: light-dark(#eeede6, #1e2725);
   --encre: light-dark(#14201c, #eef2ef); --doux: light-dark(#59655f, #a0aea8); --trait: light-dark(#e2e1d9, #29332f);
-  --marque: light-dark(#0d4a3d, #113f35); --sur-marque: #f2faf6; --doux-marque: #a9cdc2; --lien: light-dark(#0b5f4d, #7fd3bd);
+  --marque: light-dark(#0d4a3d, #113f35); --sur-marque: #f2faf6; --voile: rgb(255 255 255 / 0.15); --doux-marque: #a9cdc2; --lien: light-dark(#0b5f4d, #7fd3bd);
   --bouton: light-dark(#0d4a3d, #8fdcc7); --sur-bouton: light-dark(#ffffff, #0a201a);
-  --present: #ff9467; --present-texte: light-dark(#b0451a, #ffab86);
+  --present: #ff9467; --sur-present: #2b1206; --present-texte: light-dark(#b0451a, #ffab86);
   --natation: light-dark(#1f7fd1, #3f8fe0); --velo: light-dark(#c98500, #c48c00); --course: light-dark(#d6407a, #d95585); --muscu: light-dark(#4b5a55, #8b9a95); --repos: light-dark(#9aa5a0, #5f6d68);
   --prudence: light-dark(#a85a00, #f0ab55); --arret: light-dark(#b92c2c, #f58d84);
   --scene-haut: light-dark(#e9ecea, #1d2624); --scene-bas: light-dark(#d3dad7, #2c3835);
@@ -13,6 +13,34 @@
 }
 :root[data-theme='light'] { color-scheme: light; }
 :root[data-theme='dark'] { color-scheme: dark; }
+/* Ambiances à comparer : seules les teintes changent */
+[data-ambiance='machine'] {
+  --fond: light-dark(#f8f7f3, #0e1312); --carte: light-dark(#ffffff, #171e1c); --creux: light-dark(#eeede6, #1e2725); --encre: light-dark(#14201c, #eef2ef); --doux: light-dark(#59655f, #a0aea8); --trait: light-dark(#e2e1d9, #29332f);
+  --marque: light-dark(#0d4a3d, #113f35); --sur-marque: #f2faf6; --doux-marque: #a9cdc2; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#0b5f4d, #7fd3bd); --bouton: light-dark(#0d4a3d, #8fdcc7); --sur-bouton: light-dark(#ffffff, #0a201a);
+  --present: #ff9467; --sur-present: #2b1206; --present-texte: light-dark(#b0451a, #ffab86);
+}
+[data-ambiance='encre'] {
+  --fond: light-dark(#f7f7f5, #0c0d0e); --carte: light-dark(#ffffff, #17191a); --creux: light-dark(#ebebe8, #222526); --encre: light-dark(#151617, #f2f2f0); --doux: light-dark(#5d6163, #a4a8aa); --trait: light-dark(#dfdfdc, #2c3031);
+  --marque: light-dark(#17191b, #1c1f21); --sur-marque: #ffffff; --doux-marque: #b6babc; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#151617, #f2f2f0); --bouton: light-dark(#17191b, #f2f2f0); --sur-bouton: light-dark(#ffffff, #121314);
+  --present: #ff6840; --sur-present: #260b03; --present-texte: light-dark(#b33a12, #ff9a7a);
+}
+[data-ambiance='nuit'] {
+  --fond: light-dark(#f6f8fb, #0a101d); --carte: light-dark(#ffffff, #141c2d); --creux: light-dark(#e8edf4, #1c263a); --encre: light-dark(#121a2b, #eaf0fa); --doux: light-dark(#556074, #9dabc2); --trait: light-dark(#dde3ec, #273349);
+  --marque: light-dark(#152c59, #162d59); --sur-marque: #f3f7ff; --doux-marque: #b1c6ea; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#1d4fa3, #9dc0ff); --bouton: light-dark(#152c59, #b5cfff); --sur-bouton: light-dark(#ffffff, #0d1c38);
+  --present: #6fdcb8; --sur-present: #06291d; --present-texte: light-dark(#0c7355, #7fe3c2);
+}
+[data-ambiance='prune'] {
+  --fond: light-dark(#fbf8f6, #130e13); --carte: light-dark(#ffffff, #1f1820); --creux: light-dark(#f2ebe9, #2a212b); --encre: light-dark(#231623, #f6eef2); --doux: light-dark(#6a5a66, #b5a4b0); --trait: light-dark(#e8dfdd, #382c38);
+  --marque: light-dark(#4b1f45, #45203f); --sur-marque: #fff6f8; --doux-marque: #dfbacd; --voile: rgb(255 255 255 / 0.15); --lien: light-dark(#7a2f6d, #e9abd3); --bouton: light-dark(#4b1f45, #f0c3dd); --sur-bouton: light-dark(#ffffff, #2e122a);
+  --present: #f7bf5e; --sur-present: #2c1b02; --present-texte: light-dark(#8a5407, #f9cb7c);
+}
+[data-ambiance='ciel'] {
+  --fond: light-dark(#fbfcfd, #0d1216); --carte: light-dark(#ffffff, #171e24); --creux: light-dark(#ecf1f5, #202a32); --encre: light-dark(#10202d, #ecf2f6); --doux: light-dark(#526371, #9db0be); --trait: light-dark(#dee6ec, #2a353e);
+  --marque: light-dark(#cde4f5, #1a3b54); --sur-marque: light-dark(#10283a, #eef6fc); --doux-marque: light-dark(#3a586d, #a9c8de); --voile: light-dark(rgb(16 50 80 / 0.12), rgb(255 255 255 / 0.15)); --lien: light-dark(#0b5fa5, #8cc6f2); --bouton: light-dark(#0b5a9c, #9fd2f7); --sur-bouton: light-dark(#ffffff, #0a2235);
+  --present: #ffcf4a; --sur-present: #2b2000; --present-texte: light-dark(#7d5800, #ffd76e);
+}
+[data-couleurs-sports='rose'] { --natation: light-dark(#1f7fd1, #3f8fe0); --velo: light-dark(#c98500, #c48c00); --course: light-dark(#d6407a, #d95585); }
+[data-couleurs-sports='vert'] { --natation: light-dark(#1f7fd1, #3f8fe0); --velo: light-dark(#d9661b, #d9702e); --course: light-dark(#0f8f72, #1f9c7f); }
 * { box-sizing: border-box; min-width: 0; margin: 0; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; }
@@ -68,6 +96,7 @@ h2 { font-size: 1.3125rem; line-height: 1.2; }
 .socle { border-top: 1.5px solid var(--trait); display: flex; justify-content: space-between; padding-top: 0.35rem; font-size: 0.8125rem; color: var(--doux); font-variant-numeric: tabular-nums; }
 
 /* Accueil */
+.forme[data-feu='orange'], .forme[data-feu='rouge'] { --sur-marque: #fff8f0; --voile: rgb(255 255 255 / 0.16); }
 .forme[data-feu='orange'] { --marque: #7d4306; --doux-marque: #f3cfa4; }
 .forme[data-feu='rouge'] { --marque: #872424; --doux-marque: #f5c3bf; }
 .forme { background: var(--marque); color: var(--sur-marque); }
@@ -79,12 +108,12 @@ h2 { font-size: 1.3125rem; line-height: 1.2; }
 .signaux span { display: block; }
 .signaux .nom { font-size: 0.8125rem; color: var(--doux-marque); white-space: nowrap; }
 .signaux .chiffre { font-size: 1.1875rem; margin: 0.05rem 0 0.5rem; }
-.reperes { position: relative; display: block; height: 4px; border-radius: 2px; background: rgb(255 255 255 / 0.16); }
+.reperes { position: relative; display: block; height: 4px; border-radius: 2px; background: var(--voile); }
 .reperes b { position: absolute; inset: 0 auto; border-radius: 2px; background: var(--doux-marque); opacity: 0.55; }
-.reperes i { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--marque); }
-.douleur { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1.3rem; padding-top: 0.6rem; border-top: 1px solid rgb(255 255 255 / 0.14); min-height: 3.4rem; }
+.reperes i { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px; border-radius: 50%; background: var(--sur-marque); box-shadow: 0 0 0 3px var(--marque); }
+.douleur { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 1.3rem; padding-top: 0.6rem; border-top: 1px solid var(--voile); min-height: 3.4rem; }
 .douleur div { display: flex; gap: 0.4rem; }
-.douleur button { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 0.8rem; font-weight: 650; background: rgb(255 255 255 / 0.13); white-space: nowrap; }
+.douleur button { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 0.8rem; font-weight: 650; background: var(--voile); white-space: nowrap; }
 .douleur .nu { background: none; padding: 0 0.3rem; color: var(--doux-marque); }
 .feuille { background: var(--fond); border-radius: 1.75rem 1.75rem 0 0; margin-top: -1.75rem; position: relative; }
 .feuille .cadre { padding-top: 0.25rem; }
@@ -132,7 +161,7 @@ h2 { font-size: 1.3125rem; line-height: 1.2; }
 .date { padding-top: 0.55rem; text-align: center; color: var(--doux); font-size: 0.8125rem; font-weight: 600; line-height: 1.15; }
 .date .chiffre { display: grid; place-items: center; font-size: 1.1875rem; color: var(--encre); width: 2.3rem; height: 2.3rem; margin: 0.1rem auto 0; border-radius: 50%; }
 .ici .date { color: var(--present-texte); }
-.ici .date .chiffre { background: var(--present); color: #2b1206; }
+.ici .date .chiffre { background: var(--present); color: var(--sur-present); }
 .seance-l { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.6rem; padding: 0.4rem 0; }
 .seance-l .dit { flex: 1; line-height: 1.3; }
 .seance-l b { font-weight: 650; }
@@ -145,7 +174,7 @@ h2 { font-size: 1.3125rem; line-height: 1.2; }
 .mois button { display: grid; grid-template-rows: auto 1fr; justify-items: center; gap: 0.25rem; min-height: 4.9rem; padding: 0.3rem 0.2rem 0.5rem; border-top: 1px solid var(--trait); font-weight: 600; font-variant-numeric: tabular-nums; }
 .mois button.hors { color: var(--doux); opacity: 0.55; }
 .mois .n { width: 1.9rem; height: 1.9rem; display: grid; place-items: center; border-radius: 50%; }
-.mois .ici .n { background: var(--present); color: #2b1206; }
+.mois .ici .n { background: var(--present); color: var(--sur-present); }
 .mois .traits { display: flex; align-items: flex-end; gap: 3px; height: 1.9rem; }
 .mois .traits i { width: 7px; border-radius: 2.5px; height: var(--t); background: color-mix(in oklab, var(--s) 34%, var(--carte)); }
 .mois .traits .fait { background: var(--s); }
@@ -264,15 +293,15 @@ th:first-child { text-align: left; } thead th { color: var(--doux); border: 0; }
 .panneau.pause { background: var(--marque); color: var(--sur-marque); }
 .pause .chiffre { font-size: 4.5rem; line-height: 1; }
 .pause p { color: var(--doux-marque); }
-.pause .rail { height: 6px; border-radius: 3px; background: rgb(255 255 255 / 0.16); margin: 1rem 0; overflow: hidden; }
+.pause .rail { height: 6px; border-radius: 3px; background: var(--voile); margin: 1rem 0; overflow: hidden; }
 .pause .rail i { display: block; height: 100%; background: var(--present); width: var(--l); transition: width 1s linear; }
 .ressenti { font-size: 0.9375rem; }
 .efforts { display: grid; grid-template-columns: repeat(6, 1fr); gap: 0.35rem; margin: 0.4rem 0 1rem; }
-.efforts button { min-height: 2.75rem; border-radius: 0.7rem; background: rgb(255 255 255 / 0.1); text-align: center; font-weight: 650; }
-.efforts [aria-pressed='true'] { background: var(--present); color: #2b1206; }
+.efforts button { min-height: 2.75rem; border-radius: 0.7rem; background: var(--voile); text-align: center; font-weight: 650; }
+.efforts [aria-pressed='true'] { background: var(--present); color: var(--sur-present); }
 .pause .deux { display: grid; grid-template-columns: 1fr 1.6fr; gap: 0.6rem; }
-.pause .deux button { min-height: 3.75rem; border-radius: 0.95rem; font-weight: 650; text-align: center; font-size: 1.0625rem; background: rgb(255 255 255 / 0.13); }
-.pause .deux button:last-child { background: #f2faf6; color: #0d3a30; }
+.pause .deux button { min-height: 3.75rem; border-radius: 0.95rem; font-weight: 650; text-align: center; font-size: 1.0625rem; background: var(--voile); }
+.pause .deux button:last-child { background: var(--sur-marque); color: var(--marque); }
 .consignes ul { list-style: disc; padding-left: 1.2rem; display: grid; gap: 0.5rem; margin-top: 0.4rem; }
 .consignes h2 { margin-top: 1.2rem; font-size: 1.125rem; }
 .cote-salle { display: none; }
@@ -303,6 +332,35 @@ dialog .entete { align-items: center; margin-bottom: 0.4rem; }
 .nuancier div { padding: 4rem 0.9rem 0.8rem; font-size: 0.875rem; font-weight: 600; }
 .lettre { font-size: 5rem; line-height: 1; }
 .icones { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.25rem 0.5rem; justify-items: center; }
+
+/* Essai des couleurs : outil du prototype, absent de la future app */
+#essai { position: fixed; z-index: 6; right: 1rem; bottom: calc(5.25rem + env(safe-area-inset-bottom)); }
+.plein #essai { display: none; }
+.essai-b { display: flex; align-items: center; gap: 0.55rem; min-height: 2.75rem; padding: 0 1rem 0 0.8rem; border-radius: 1.4rem; background: var(--encre); color: var(--fond); font-weight: 650; }
+.gouttes { display: flex; } .gouttes i { width: 1rem; height: 1rem; border-radius: 50%; background: var(--s); box-shadow: 0 0 0 2px var(--encre); margin-right: -0.25rem; } .gouttes .p { background: var(--present); } .gouttes i:last-child { margin: 0; }
+#essai.ouvert { inset: auto 0 0; padding: 0.5rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); background: var(--carte); border-top: 1px solid var(--trait); border-radius: 1.5rem 1.5rem 0 0; box-shadow: 0 -6px 24px rgb(0 0 0 / 0.12); }
+#essai .entete { align-items: center; } #essai .ligne { margin-top: 0.6rem; } #essai .ligne > span { color: var(--doux); }
+#essai .segments button { padding: 0 0.8rem; }
+.ambiances { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; margin: 0.15rem 0 0.9rem; }
+.ambiances button { display: grid; justify-items: center; align-content: start; gap: 0.35rem; font-size: 0.8125rem; line-height: 1.15; font-weight: 600; text-align: center; color: var(--doux); }
+.ambiances [aria-pressed='true'] { color: var(--encre); }
+.pastille { width: 3.1rem; height: 3.1rem; border-radius: 50%; background: var(--marque); display: grid; place-items: end; box-shadow: inset 0 0 0 1px rgb(127 127 127 / 0.25); }
+.pastille i { width: 1.15rem; height: 1.15rem; border-radius: 50%; background: var(--present); margin: 0 -0.1rem -0.1rem 0; }
+.ambiances [aria-pressed='true'] .pastille { outline: 2.5px solid var(--encre); outline-offset: 3px; }
+.ap-choix { display: block; width: 100%; max-width: 40rem; }
+.ap-coche { width: 2.25rem; height: 2.25rem; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1.5px var(--trait); color: transparent; flex: none; }
+[aria-pressed='true'] .ap-coche { background: var(--bouton); color: var(--sur-bouton); box-shadow: none; }
+.ap-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 1rem; }
+.apercu { display: block; border-radius: 1.25rem; overflow: hidden; background: var(--marque); color: var(--encre); box-shadow: 0 0 0 1px rgb(127 127 127 / 0.28); }
+.apercu > span { display: block; }
+.ap-haut { padding: 1rem 0.9rem 1.1rem; color: var(--sur-marque); } .ap-haut .chiffre { font-size: 1.125rem; }
+.ap-regles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.6rem; margin-top: 0.9rem; }
+.ap-bas { background: var(--fond); border-radius: 1rem 1rem 0 0; padding: 0.9rem; } .ap-bas > .chiffre { font-size: 1rem; }
+.apercu .profil { --h: 3.6rem; gap: 1px; }
+.ap-bouton { display: grid; place-items: center; min-height: 2.25rem; margin: 0.8rem 0; border-radius: 0.7rem; background: var(--bouton); color: var(--sur-bouton); font-weight: 650; font-size: 0.875rem; }
+.ap-semaine { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; } .ap-semaine > span { display: grid; grid-template-rows: 2.6rem 1.35rem; justify-items: center; gap: 0.25rem; }
+.ap-semaine i { align-self: end; width: 100%; height: var(--t); border-radius: 3px; background: color-mix(in oklab, var(--s) 34%, var(--carte)); } .ap-semaine .fait { background: var(--s); }
+.ap-semaine em { font: 600 0.75rem/1.35rem var(--texte); color: var(--doux); width: 1.35rem; margin: 0 -4px; text-align: center; } .ap-semaine .ici { background: var(--present); color: var(--sur-present); border-radius: 50%; }
 
 @media (min-width: 52rem) {
   body { padding-left: 15rem; }
@@ -348,6 +406,8 @@ dialog .entete { align-items: center; margin-bottom: 0.4rem; }
   .affiche { display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 1.75rem 2.5rem; } .affiche img { grid-row: 1 / 3; grid-column: 2; height: 18rem; } .affiche .principal { width: auto; justify-self: start; padding: 0 2.25rem; align-self: start; }
   .salle { grid-template: auto 1fr / 1fr 27rem; } .salle .haut { grid-column: 1; padding: 1rem 1.5rem 0.5rem 1rem; } .salle .panneau { grid-column: 2; grid-row: 1 / 3; border-radius: 0; padding: 2.25rem 2rem; overflow-y: auto; }
   .salle .outils { inset: auto 1.5rem 1.5rem; } .cote-salle { display: block; } .salle .aide-b { display: none; }
+  #essai { right: 1.5rem; bottom: 1.5rem; } #essai.ouvert { inset: auto 1.5rem 1.5rem auto; width: 25rem; border: 1px solid var(--trait); border-radius: 1.5rem; padding-bottom: 1.25rem; }
+  .ap-duo { max-width: 40rem; gap: 1.25rem; }
   dialog { margin: auto; border-radius: 1.5rem; } #avis { bottom: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

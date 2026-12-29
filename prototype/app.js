@@ -50,7 +50,7 @@ document.addEventListener('click', (ev) => {
   if (a('themeChoix')) {
     etat.theme = d.themeChoix; const r = document.documentElement;
     if (etat.theme === 'auto') { if (themeRecu) r.dataset.theme = themeRecu; else delete r.dataset.theme; } else r.dataset.theme = etat.theme;
-    for (const x of $$('[data-theme-choix]')) x.setAttribute('aria-pressed', x === b);
+    for (const x of $$('[data-theme-choix]')) x.setAttribute('aria-pressed', x.dataset.themeChoix === etat.theme);
   }
   if (a('vue')) { etat.vue = d.vue; afficher(true); }
   if (a('pas') && b.classList.contains('rondbt')) { etat[etat.vue === 'mois' ? 'mois' : 'decalage'] += Number(d.pas); afficher(true); }
@@ -87,7 +87,7 @@ let retour = 'calendrier';
 const choisirCote = () => { etat.cote = location.hash.startsWith('#seance-') && estFaite(location.hash.slice(8)) ? 'fait' : 'prevu'; };
 addEventListener('hashchange', ({ oldURL }) => {
   const avant = new URL(oldURL).hash.slice(1) || 'accueil';
-  if (['accueil', 'calendrier', 'muscu'].includes(avant)) retour = avant;
+  if (['accueil', 'calendrier', 'muscu', 'analyse'].includes(avant)) retour = avant;
   $('#avis').classList.remove('vu');
   choisirCote(); afficher(); });
 choisirCote();

@@ -58,6 +58,20 @@ Quatre onglets au lieu de cinq : Objectifs s'ouvre depuis la préparation, sur l
 - Le bandeau de l'accueil suit les seuils de douleur de l'app : vert, orange, rouge.
 - Archivo large pour les titres et les chiffres, Figtree pour les textes. Deux polices libres, à héberger dans l'app pour garder le hors ligne.
 
+### Ambiances à comparer
+
+La mise en page ne change pas : seules les teintes changent. Chaque ambiance existe en clair et en sombre.
+
+| Ambiance | Marque | Présent | Caractère |
+| --- | --- | --- | --- |
+| Vert machine | Vert profond | Orange | Proche des personnages 3D |
+| Encre | Noir | Vermillon | La plus sobre |
+| Bleu nuit | Bleu profond | Menthe | Calme, sportive |
+| Prune | Aubergine | Miel | La plus chaleureuse |
+| Ciel | Bleu clair | Jaune | La plus lumineuse |
+
+Deux jeux pour les sports : ocre et rose, ou orange et vert (proche de l'app actuelle). Textes, boutons et couleurs de sport ont été contrôlés en contraste dans les dix combinaisons.
+
 ## 6. À prévoir pour l'intégration
 
 - **Intensité d'une étape** : l'app ne l'enregistre pas. Elle peut se déduire du type de séance et du rang de l'étape, sans toucher aux données. Une consigne inhabituelle donnera une hauteur approximative.

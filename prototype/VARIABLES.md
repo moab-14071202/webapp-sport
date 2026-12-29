@@ -7,6 +7,7 @@ flowchart LR
   I[icones.js] --> O[outils.js]
   D[donnees.js] --> O --> E[ecrans.js] --> A[app.js]
   O --> M[muscu.js] --> A
+  E --> C[couleurs.js] --> A
   S[style.css] --> H[index.html]
   A --> H
 ```
@@ -18,6 +19,7 @@ flowchart LR
 | `outils.js` | Écriture des valeurs, silhouettes, courbes, fenêtres |
 | `ecrans.js` | Accueil, calendrier, séance, analyse, direction artistique |
 | `muscu.js` | Choix de la séance et exécution |
+| `couleurs.js` | Ambiances à comparer : `AMBIANCES`, `SPORTS_COULEURS`, `apercu(id, mode)`, `colorer()` |
 | `app.js` | Menu, adresses et gestes |
 | `images/` | Rendus 3D de l'app, photographiés sans changement |
 
@@ -34,6 +36,13 @@ flowchart LR
 | `--muscu`, `--repos` | `#4b5a55` / `#8b9a95`, `#9aa5a0` / `#5f6d68` | Neutres |
 | `--scene-haut`, `--scene-bas` | `#e9ecea` / `#1d2624`, `#d3dad7` / `#2c3835` | Fond derrière la 3D |
 | `--titre`, `--texte` | Archivo, Figtree | Polices |
+
+Ces valeurs sont celles de l'ambiance « Vert machine ». Les quatre autres redéfinissent les mêmes noms sous `[data-ambiance]`, et les sports sous `[data-couleurs-sports]`.
+
+| Variable | Rôle |
+| --- | --- |
+| `--sur-marque`, `--sur-bouton`, `--sur-present` | Texte posé sur le bandeau, un bouton, le présent |
+| `--voile` | Règles et boutons discrets dans le bandeau |
 
 Variables locales : `--s` sport, `--h` hauteur d'un dessin, `--m` durée, `--n` intensité, `--t` hauteur d'une barre, `--l` longueur, `--f` part faite, `--c` force d'une zone.
 
@@ -61,6 +70,7 @@ Variables locales : `--s` sport, `--h` hauteur d'un dessin, `--m` durée, `--n` 
 | `etat.decalage`, `etat.mois`, `etat.vue` | Semaine, mois et vue du calendrier |
 | `etat.sport`, `etat.mesure`, `etat.periode` | Choix de l'analyse |
 | `etat.cote`, `etat.effort`, `etat.theme` | Prévu ou réalisé, effort de la série, apparence |
+| `etat.ambiance`, `etat.sports`, `etat.essai` | Ambiance, couleurs des sports, panneau ouvert |
 | `DOULEUR_GENANTE`, `DOULEUR_FORTE` | Seuils du bandeau, repris de l'app |
 | `salle` | `exercice`, `serie`, `charges`, `reps`, `repos` (s), `minuteur`, `lecture` |
 
