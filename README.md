@@ -22,7 +22,8 @@ L'app demande une base Supabase : voir « Base de données ».
 | Séance liée à une activité, effort, note, statut | Dans l'app, en ouvrant l'activité ou la séance |
 | Tests de forme : FTP, CSS, 10 km | Dans l'app, onglet Analyse |
 | Douleur, poids | Dans l'app, à l'accueil |
-| Repas, produits, glucides pendant l'effort | Dans l'app, page Nutrition ouverte depuis l'accueil |
+| Repas, produits, repères de glucides | Dans l'app, page Nutrition ouverte depuis l'accueil |
+| Glucides d'une séance | Dans l'app, bouton de chaque séance faite |
 | Table des aliments | `python3 outils/aliments.py`, avec le fichier Excel de l'Anses |
 | Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 

@@ -1,4 +1,3 @@
-import { produits } from '../../../socle/donnees.js';
 import { preparer } from './recherche.js';
 
 let table = null; // lue une fois, à la première saisie
@@ -18,12 +17,3 @@ export function lireTable() {
   });
   return table;
 }
-
-const nombreOuRien = (valeur) => (valeur === null || valeur === undefined ? null : Number(valeur));
-
-/** Produit au format d'un aliment. */
-export const versAliment = (p) => ({
-  aliment: p.id, nom: p.nom, unite: p.unite, kcal: nombreOuRien(p.kcal), glucides: Number(p.glucides), proteines: nombreOuRien(p.proteines),
-});
-
-export const mesProduits = () => produits.lire().map(versAliment).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));

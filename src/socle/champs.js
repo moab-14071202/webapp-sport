@@ -7,3 +7,9 @@ export const champChrono = (nom, titre, secondes, unites = ['h', 'min', 's']) =>
     <label><input name="${nom}-${unite}" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" value="${valeurs[unite] ?? ''}" aria-label="${titre}, ${unite}"><span>${unite}</span></label>`).join('')}</fieldset>`;
 };
 export const lireChrono = (champs, nom) => Number(champs[`${nom}-h`] ?? 0) * 3600 + Number(champs[`${nom}-min`]) * 60 + Number(champs[`${nom}-s`]) || null;
+
+/** Nombre saisi à la française ; null si le champ est vide, NaN s'il est illisible. */
+export const lireNombre = (texte) => {
+  const propre = texte.trim().replace(',', '.');
+  return propre === '' ? null : Number(propre);
+};

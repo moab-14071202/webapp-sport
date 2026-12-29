@@ -44,7 +44,7 @@ flowchart LR
   SE --> SS[services<br>récupération]
   SE <--> X
   N --> NU[nutrition/index.js]
-  NU --> NE[écrans<br>nutrition, repas,<br>effort, produit]
+  NU --> NE[écrans<br>nutrition, repas,<br>saisie, repères]
   NE --> NS[services<br>calculs, recherche]
   NE <--> X
   AL[aliments.json] --> NS
@@ -68,11 +68,11 @@ flowchart LR
 | --- | --- |
 | `src/main.js` | Démarrage : connexion, premier chargement, ouverture de l'app |
 | `src/app.js`, `src/accueil.js` | Assemble les modules ; écran du jour |
-| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, calcul de la charge, objectif de glucides, courbes, hors ligne, style |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, tables de l'appareil, synchronisation, import Garmin, navigation, fenêtres et champs de saisie, sports et mesures, dates, calcul de la charge, glucides des séances, produits, courbes, hors ligne, style |
 | `src/modules/planification/` | Calendrier, séances prévues, modèles de semaine, blocs et courses, activités et suivi |
 | `src/modules/analyse/` | Charge, volume, zones, efficacité et tests de forme |
 | `src/modules/sante/` | Feu du jour, douleurs et poids, page Santé |
-| `src/modules/nutrition/` | Repas, glucides pendant l'effort, produits, recherche d'aliments |
+| `src/modules/nutrition/` | Repas, total du jour, repères de glucides, recherche d'aliments |
 | `src/modules/musculation/` | Programmes, exercices animés, mode séance et journal |
 | `… /index.js` | Reconnaît les adresses du module, ouvre le bon écran |
 | `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
@@ -88,7 +88,7 @@ flowchart LR
 
 Un module peut se servir du socle, jamais l'inverse. Deux modules ne se connaissent pas : `app.js` donne à la planification la
 liste des programmes de musculation, et `accueil.js` réunit le feu du module Santé, la nutrition et les séances de la
-planification. Ce qui sert à deux modules, comme le calcul de la charge ou l'objectif de glucides, est dans le socle.
+planification. Ce qui sert à deux modules, comme le calcul de la charge ou les glucides d'une séance, est dans le socle.
 
 ## 3. Choix techniques
 
@@ -444,9 +444,12 @@ flowchart TD
   2 h 30](https://pubmed.ncbi.nlm.nih.gov/21660838/), [selon la durée de l'effort](https://pubmed.ncbi.nlm.nih.gov/24791914/), et
   [un mélange de glucose et de fructose pour les apports élevés](https://pubmed.ncbi.nlm.nih.gov/23846824/). Ils se règlent dans l'app.
 - **Avant** : la carte et la fenêtre d'une séance prévue disent combien emporter.
-- **Après** : l'objectif est recalculé avec la durée réelle de l'activité, et la réaction du ventre se note à côté. C'est ce qui
-  permet de monter petit à petit avant la course.
-- **« Rien pris » est une réponse** : une saisie vide compte 0 g par heure, une séance sans saisie ne compte pas.
+- **Après** : toute séance faite a son bouton « Ajouter les glucides », quels que soient le sport et la durée, à l'accueil, dans le
+  calendrier et dans la page Nutrition. La même fenêtre s'ouvre partout, avec une seule question : combien de grammes ?
+- **Les produits sont des raccourcis** : une touche par gel ou barre pris, qui ajoute ses grammes. Taper un nombre remplace le détail.
+- **L'objectif** est recalculé avec la durée réelle. La réaction du ventre, facultative, aide à monter petit à petit avant la course.
+- **0 est une réponse** : il compte 0 g par heure, alors qu'une séance sans saisie ne compte pas.
+- **Une séance faite sans montre** se note aussi. Si son activité arrive plus tard de Garmin, la saisie la suit.
 
 ### Saisir un repas en moins d'une minute
 

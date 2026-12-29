@@ -1,14 +1,16 @@
+import { apport } from '../../../socle/apports.js';
+import { lireNombre } from '../../../socle/champs.js';
 import { ouvrirDialogue } from '../../../socle/dialogue.js';
 import { ICONES } from '../../../socle/icones.js';
+import { editerProduit, mesProduits } from '../../../socle/produit.js';
 import { echapper, nombre } from '../../../socle/texte.js';
-import { lireTable, mesProduits } from '../services/aliments.js';
-import { ajouter, apport, totaliser } from '../services/calculs.js';
+import { lireTable } from '../services/aliments.js';
+import { ajouter, totaliser } from '../services/calculs.js';
 import { chercher, preparer } from '../services/recherche.js';
-import { editerProduit, lireNombre } from './produit.js';
 
 const QUANTITE_MAX = 5000;
 const PAS = { g: 10, ml: 50, unite: 1 };
-export const DEPART = { g: 100, ml: 250, unite: 1 }; // quantité proposée la première fois
+const DEPART = { g: 100, ml: 250, unite: 1 }; // quantité proposée la première fois
 const PROPOSES = 8;
 const NOMS_UNITES = { g: 'g', ml: 'ml', unite: '×' };
 
@@ -16,7 +18,7 @@ const grammes = (g) => `${Math.round(g)}\u00a0g`;
 const base = (a) => (a.unite === 'unite' ? 'l’unité' : `100\u00a0${a.unite}`);
 
 /** « 85 g de glucides, 24 g de protéines, 520 kcal », et ce qui manque. */
-export function ecrireTotal(lignes) {
+function ecrireTotal(lignes) {
   const t = totaliser(lignes);
   const manque = t.inconnus.length ? ' Un aliment n’a pas toutes ses valeurs\u00a0: le total est un minimum.' : '';
   return `<b>${t.glucides}\u00a0g</b> de glucides, ${t.proteines}\u00a0g de protéines, ${t.kcal}\u00a0kcal.${manque}`;
@@ -26,9 +28,9 @@ export function ecrireTotal(lignes) {
  * Fenêtre où l'on compose une liste d'aliments : recherche, puis quantités. Renvoie `{ action, champs, lignes }`, ou null.
  * `lignes` : aliments déjà là ; `connus` : aliments déjà notés, avec leur dernière quantité ;
  * `raccourcis` : [{ valeur, nom, detail, lignes }], listes entières ajoutées et enregistrées d'une seule touche ;
- * `bas` : champs en plus ; `resumer(lignes)` : phrase de total ; `vide` : peut-on enregistrer sans aliment ?
+ * `bas` : champs en plus.
  */
-export async function composer({ titre, lignes: depart, connus, raccourcis = [], bas = '', pied, resumer = ecrireTotal, vide = false, brancher }) {
+export async function composer({ titre, lignes: depart, connus, raccourcis = [], bas = '', pied, brancher }) {
   let lignes = depart.map((l) => ({ ...l }));
   let table = null;
   const dernieres = new Map(connus.map((l) => [l.aliment, l]));
@@ -57,12 +59,12 @@ export async function composer({ titre, lignes: depart, connus, raccourcis = [],
 
       const totaux = () => {
         const valables = lignes.filter((l) => l.quantite > 0);
-        f.querySelector('.total').innerHTML = valables.length || vide ? resumer(valables) : '';
+        f.querySelector('.total').innerHTML = valables.length ? ecrireTotal(valables) : '';
         for (const [i, li] of [...liste.children].entries()) {
           const g = apport(lignes[i], 'glucides');
           li.querySelector('small').textContent = g === null ? 'glucides inconnus' : `${grammes(g || 0)} de glucides`;
         }
-        const manque = !valables.length && !vide;
+        const manque = !valables.length;
         for (const b of f.querySelectorAll('footer .principal')) b.disabled = manque;
       };
       const dessiner = () => {

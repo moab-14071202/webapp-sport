@@ -5,6 +5,7 @@ import { ecrireObjectif, objectifGlucides } from '../../../socle/glucides.js';
 import { ICONES } from '../../../socle/icones.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
 import { resumeActivite } from '../services/rapprochement.js';
+import { brancherGlucides, cleSeance, ligneGlucides } from '../../../socle/ravitaillement.js';
 import { ecrireDuree, SPORTS } from '../../../socle/sports.js';
 import { dureeContenu, ecrireEtape, lieuImpossible, rangSuivant } from '../services/planning.js';
 import { ligneStatut } from './realise.js';
@@ -88,11 +89,12 @@ const lireContenu = (formulaire) => [...formulaire.querySelectorAll('.etape')].m
 export async function editerSeance(seance, programmes, { lien, voir } = {}) {
   const nouvelle = !seance.id;
   const s = nouvelle ? { sport: 'course', contenu: [], ...seance } : seance;
+  const faite = lien && s.sport !== 'repos' && (lien.activites.length || ['faite', 'partielle'].includes(lien.statut));
   const lieuDuJour = jours.trouver({ jour: s.jour })?.lieu;
   const reponse = await ouvrirDialogue({
     titre: nouvelle ? 'Nouvelle séance' : 'Séance prévue',
     corps: `
-      ${lien?.activites.length ? `<div class="lies">${lien.activites.map((a) => `<button class="vers-activite" value="activite:${attribut(a.id)}" formnovalidate><span class="texte"><b>Réalisé</b><span>${resumeActivite(a)}</span></span>${ICONES.suivant}</button>`).join('')}</div>` : ''}
+      ${faite ? `<div class="lies">${lien.activites.map((a) => `<button class="vers-activite" value="activite:${attribut(a.id)}" formnovalidate><span class="texte"><b>Réalisé</b><span>${resumeActivite(a)}</span></span>${ICONES.suivant}</button>${ligneGlucides(a.id)}`).join('') || ligneGlucides(cleSeance(s.id))}</div>` : ''}
       <fieldset class="sports"><legend>Sport</legend>${Object.entries(SPORTS).map(([id, { nom }]) => `
         <label style="--sport: var(--${id})"><input type="radio" name="sport" value="${id}"${id === s.sport ? ' checked' : ''}><span>${nom}</span></label>`).join('')}
       </fieldset>
@@ -147,6 +149,7 @@ export async function editerSeance(seance, programmes, { lien, voir } = {}) {
         formulaire.querySelector('.pour-muscu').hidden = sport.value !== 'muscu';
         formulaire.querySelector('.hors-repos').hidden = sport.value === 'repos';
       };
+      brancherGlucides(formulaire);
       majSport();
       majAide();
       formulaire.addEventListener('change', ({ target }) => {

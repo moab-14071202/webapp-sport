@@ -1,15 +1,20 @@
-import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
-import { produits } from '../../../socle/donnees.js';
-import { echapper, nombre } from '../../../socle/texte.js';
-import { versAliment } from '../services/aliments.js';
+// Produits ajoutés à la main : gels, barres, boissons.
+import { lireNombre } from './champs.js';
+import { montrerAvis, ouvrirDialogue } from './dialogue.js';
+import { produits } from './donnees.js';
+import { echapper, nombre } from './texte.js';
 
 const UNITES = { unite: 'une unité (gel, barre, sachet, bidon)', g: '100 g', ml: '100 ml' };
 const VALEURS = [['glucides', 'Glucides (g)', 1000], ['proteines', 'Protéines (g)', 1000], ['kcal', 'Calories (kcal)', 5000]]; // le plus grand pour une unité
 
-export const lireNombre = (texte) => {
-  const propre = texte.trim().replace(',', '.');
-  return propre === '' ? null : Number(propre);
-};
+const nombreOuRien = (valeur) => (valeur === null || valeur === undefined ? null : Number(valeur));
+
+/** Produit au format d'un aliment. */
+const versAliment = (p) => ({
+  aliment: p.id, nom: p.nom, unite: p.unite, kcal: nombreOuRien(p.kcal), glucides: Number(p.glucides), proteines: nombreOuRien(p.proteines),
+});
+
+export const mesProduits = () => produits.lire().map(versAliment).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
 /** Fenêtre d'un produit, neuf ou existant, à recopier de son étiquette. Renvoie l'aliment enregistré, ou null. */
 export async function editerProduit(produit, nom = '') {

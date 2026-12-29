@@ -23,3 +23,9 @@ export function objectifGlucides({ sport, duree }, reperes = lireReperes()) {
 export const ecrireObjectif = ({ bas, haut, total: [mini, maxi] }) => (bas === haut
   ? `${bas}\u00a0g par heure, soit ${mini}\u00a0g`
   : `${bas} à ${haut}\u00a0g par heure, soit ${mini} à ${maxi}\u00a0g`);
+
+/** Place d'une valeur par rapport à l'objectif : 'sous', 'dans' ou 'dessus'. */
+export function situer(valeur, { bas, haut }) {
+  if (valeur < bas) return 'sous';
+  return valeur > haut ? 'dessus' : 'dans';
+}

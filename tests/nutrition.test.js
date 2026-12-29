@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ajouter, apport, dejaNotes, parHeure, situer, totaliser } from '../src/modules/nutrition/services/calculs.js';
+import { ajouter, dejaNotes, totaliser } from '../src/modules/nutrition/services/calculs.js';
 import { chercher, mots, preparer } from '../src/modules/nutrition/services/recherche.js';
-import { aRavitailler, ecrireObjectif, objectifGlucides, REPERES } from '../src/socle/glucides.js';
+import { apport, glucidesDe, parHeure } from '../src/socle/apports.js';
+import { aRavitailler, ecrireObjectif, objectifGlucides, REPERES, situer } from '../src/socle/glucides.js';
 
 const objectif = (sport, duree) => objectifGlucides({ sport, duree }, REPERES);
 const riz = { aliment: 'ciqual-9104', nom: 'Riz', unite: 'g', quantite: 200, kcal: 155, glucides: 33.2, proteines: 3.3 };
@@ -43,6 +44,8 @@ test('glucides par heure et place dans l’objectif', () => {
   assert.equal(parHeure([gel, gel], 7200), 50);
   assert.equal(parHeure([], 7200), 0, 'rien pris');
   assert.equal(parHeure([gel], 0), null);
+  assert.equal(parHeure([gel], null), null, 'durée inconnue');
+  assert.equal(glucidesDe([riz, gel]), 116.4);
   assert.deepEqual([29, 30, 60, 61].map((v) => situer(v, { bas: 30, haut: 60 })), ['sous', 'dans', 'dans', 'dessus']);
 });
 

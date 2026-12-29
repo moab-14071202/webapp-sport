@@ -548,7 +548,7 @@ erDiagram
 | `unite` | `g` ou `ml` : valeurs pour 100 ; `unite` : valeurs pour une unité, par exemple un gel |
 | `kcal`, `glucides`, `proteines` | Kilocalories, grammes, grammes ; `null` : inconnu, jamais compté comme zéro sans le dire |
 | `moment` | `petit-dejeuner`, `dejeuner`, `collation`, `diner` |
-| `activite` | Identifiant de l'activité, comme dans `suivis` |
+| `activite` | Identifiant de l'activité, comme dans `suivis` ; `seance:<id>` pour une séance prévue faite sans activité |
 | `ventre` | `bien`, `moyen`, `mal` ou `null` |
 | `lignes` | Liste d'aliments ; dans `ravitaillements`, une liste vide veut dire « rien pris » |
 
@@ -732,13 +732,17 @@ Chemins depuis `src/modules/musculation/`, depuis `src/` pour `socle/` et `modul
 | `DEBUT`, `LONG` | `socle/glucides.js` | 60 et 150 min | Durée à partir de laquelle on se ravitaille ; au-delà de laquelle il faut davantage |
 | `REPERES` | `socle/glucides.js` | 30 à 60, 60 à 90 g/h | Objectifs de départ, `moyen` et `long` |
 | `SPORTS_RAVITAILLES` | `socle/glucides.js` | `velo`, `course` | Sports où l'on peut manger |
+| `PREFIXE` | `socle/ravitaillement.js` | `seance:` | Début du repère d'une séance faite sans activité |
+| `VENTRES`, `PLACES` | `socle/ravitaillement.js` | 3 et 3 textes | Réactions du ventre ; place dans l'objectif |
+| `PAS`, `MAXIMUM`, `PORTION`, `PROPOSES` | `socle/ravitaillement.js` | 5 g ; 1 000 g ; 30 g, 500 ml, 1 ; 6 | Pas des boutons, garde-fou, première portion d'un produit, touches proposées |
+| `DIRECT` | `socle/ravitaillement.js` | 1 aliment | Grammes notés directement |
 | `NUTRIMENTS` | `modules/nutrition/services/calculs.js` | 3 noms | Valeurs suivies |
 | `MOYEN`, `VIDES`, `BRUTS` | `modules/nutrition/services/recherche.js` | Listes de mots | Moyenne de plusieurs variétés ; mots ignorés ; aliments proposés après les autres |
 | `MOMENTS` | `modules/nutrition/ecrans/repas.js` | 4 noms | Repas de la journée |
 | `QUANTITE_MAX`, `PAS`, `DEPART`, `PROPOSES` | `modules/nutrition/ecrans/saisie.js` | 5 000 ; 10 g, 50 ml, 1 ; 100 g, 250 ml, 1 ; 8 | Quantité la plus haute, pas des boutons, première quantité, aliments proposés |
-| `UNITES`, `VALEURS` | `modules/nutrition/ecrans/produit.js` | 3 et 3 entrées | Unités d'un produit ; champs et plus grande valeur |
-| `VENTRES`, `PLACES`, `MAXIMUM`, `DIRECT` | `modules/nutrition/ecrans/effort.js` | 3 et 3 textes ; 150 g/h ; 1 aliment | Réactions du ventre, place dans l'objectif, garde-fou de saisie, grammes notés directement |
-| `DERNIERES`, `LARGEUR` | `modules/nutrition/ecrans/nutrition.js` | 8 séances, 14 pixels | Séances longues listées, largeur d'un objectif sur le graphique |
+| `UNITES`, `VALEURS` | `socle/produit.js` | 3 et 3 entrées | Unités d'un produit ; champs et plus grande valeur |
+| `MAXIMUM` | `modules/nutrition/ecrans/reperes.js` | 150 g/h | Objectif le plus haut |
+| `DERNIERES`, `LARGEUR` | `modules/nutrition/ecrans/nutrition.js` | 8 séances, 14 pixels | Séances listées, largeur d'un objectif sur le graphique |
 | `SEUIL`, `APPUI`, `BORD` | `modules/planification/services/glisser.js` | 6 pixels, 350 ms, 80 pixels | Début d'un glisser, durée de l'appui long, zone qui fait défiler |
 | `VUES` | `scene/scene.js` | 0/14, 90/6, 48/22 | Azimut et élévation de face, de profil et de 3/4 |
 | `COTE` | `scene/vignettes.js` | 288 pixels | Taille des vignettes |
@@ -815,10 +819,11 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | Douleur en cours | `douleur`, `zone`, `cote`, `jour`, `aConfirmer`, `durable` | `lireDouleur` |
 | Feu | `couleur`, `raison` (gris seulement : `douleur`, `nuit`, `mesures`), `signaux`, `douleur`, `jour` | `lireFeu` |
 | Point d'une courbe de santé | `jour`, `valeur`, `tendance` (moyenne de 7 jours), `mesure` | `lisser` |
-| Aliment | `aliment`, `nom`, `unite`, `kcal`, `glucides`, `proteines` ; une ligne ajoute `quantite` | `lireTable`, `versAliment` |
+| Aliment | `aliment`, `nom`, `unite`, `kcal`, `glucides`, `proteines` ; une ligne ajoute `quantite` | `lireTable`, `mesProduits` |
 | Objectif de glucides | `bas`, `haut` (g/h), `total` (g, les deux bornes), `long` ; `null` si rien n'est nécessaire | `objectifGlucides` |
 | Total | `glucides`, `proteines`, `kcal`, `inconnus` (nutriments incomplets) | `totaliser` |
-| Effort | `note` (absente : pas encore notée), `objectif`, `parHeure`, `place` (`sous`, `dans`, `dessus`) | `lireEffort` |
+| Séance faite | `cle` (activité, ou `seance:<id>`), `jour`, `sport`, `nom`, `duree` (secondes ou `null`) | `decrireSeance`, `seancesFaites` |
+| Glucides d'une séance | `note` (absente : rien de noté), `total` (g), `parHeure`, `objectif`, `place` (`sous`, `dans`, `dessus`) | `lireGlucides` |
 | Choix de l'analyse | `semaines`, `sport`, `ouverts` (tableaux dépliés) ; oublié à la fermeture | `ecrans/analyse.js` |
 | Bloc en cours | `bloc`, `semaine`, `sur` | `blocDuJour` |
 | `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `derniere`, `relire`, `proposer`, `consigner`, `aller`, `avancer` | `index.js` |

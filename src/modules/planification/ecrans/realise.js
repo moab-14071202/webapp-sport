@@ -1,10 +1,10 @@
 import { ajouterJours, aujourdhui, jourCourt, jourLong, majuscule } from '../../../socle/dates.js';
 import { montrerAvis, ouvrirDialogue } from '../../../socle/dialogue.js';
-import { activites, journal, ravitaillements, seancesPrevues, suivis } from '../../../socle/donnees.js';
-import { aRavitailler } from '../../../socle/glucides.js';
+import { activites, journal, seancesPrevues, suivis } from '../../../socle/donnees.js';
 import { ICONES } from '../../../socle/icones.js';
 import { echapper } from '../../../socle/texte.js';
-import { ecrireAllure, ecrireDistance, ecrireTemps, nomSport, SPORTS } from '../../../socle/sports.js';
+import { brancherGlucides, cleSeance, decrireSeance, ligneGlucides } from '../../../socle/ravitaillement.js';
+import { ecrireAllure, ecrireDistance, ecrireTemps, ENTRAINEMENT, nomSport, SPORTS } from '../../../socle/sports.js';
 import { trier } from '../services/planning.js';
 import { rapprocher, resumeActivite } from '../services/rapprochement.js';
 
@@ -24,6 +24,15 @@ export function lireRealise() {
     muscuFaite: (jour, programme) => (programme ? seancesMuscu.has(`${jour}/${programme}`) : joursMuscu.has(jour)),
     aujourdhui: ce,
   });
+}
+
+/** Toutes les séances faites, de la plus récente à la plus ancienne : activités d'entraînement, et séances faites sans montre. */
+export function seancesFaites({ seances } = lireRealise()) {
+  const sansMontre = seancesPrevues.lire().filter((s) => s.sport !== 'repos' && ['faite', 'partielle'].includes(seances.get(s.id).statut) && !seances.get(s.id).activites.length);
+  return [
+    ...activites.lire().filter((a) => ENTRAINEMENT.includes(a.sport)).sort((a, b) => b.debut - a.debut).map((a) => a.id),
+    ...sansMontre.map((s) => cleSeance(s.id)),
+  ].map(decrireSeance).sort((a, b) => b.jour.localeCompare(a.jour));
 }
 
 /** « ✓ Faite · 52 min · 10,4 km », pour la carte d'une séance ; vide si elle reste à faire. */
@@ -89,20 +98,17 @@ export async function editerActivite(id, nommer) {
     corps: `
       <p class="quand">${nomSport(a.sport)}, ${jourLong(a.jour)} à ${new Date(a.debut).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</p>
       <dl class="mesures">${mesures(a).map(([nom, valeur]) => `<div><dt>${nom}</dt><dd>${valeur}</dd></div>`).join('')}</dl>
+      <div class="lies">${ligneGlucides(id)}</div>
       ${tableauTours(a)}
       <label>Séance prévue<select name="seance">${option('', automatique)}${option('aucune', 'Aucune : séance en plus')}${proches.map((s) => option(s.id, nomComplet(s))).join('')}</select></label>
       <label>Effort ressenti<select name="effort"><option value="">Non noté</option>${Array.from({ length: 10 }, (_, i) =>
         `<option value="${i + 1}"${effort === i + 1 ? ' selected' : ''}>${i + 1} sur 10</option>`).join('')}</select></label>
       <label>Note<textarea name="note" rows="2" placeholder="Sensations, météo, douleur…">${echapper(suivi.note ?? '')}</textarea></label>
-      ${aRavitailler({ sport: a.sport, duree: a.duree / 60 }) ? `<div class="lies"><button class="vers-activite" value="glucides" formnovalidate><span class="texte"><b>Glucides</b><span>${ravitaillements.trouver({ activite: id }) ? 'Revoir ce que tu as pris' : 'Noter ce que tu as pris'}</span></span>${ICONES.suivant}</button></div>` : ''}
       <p class="aide">Données ${a.source === 'garmin' ? 'Garmin' : 'saisies à la main'}</p>`,
     pied: '<button class="principal" value="enregistrer">Enregistrer</button>',
+    brancher: brancherGlucides,
   });
   if (!reponse) return;
-  if (reponse.action === 'glucides') {
-    location.hash = `nutrition/${a.jour}`;
-    return;
-  }
   const { seance, note } = reponse.champs;
   const suivant = {
     seance: seance && seance !== 'aucune' ? seance : null,

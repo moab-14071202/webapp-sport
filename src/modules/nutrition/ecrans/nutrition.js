@@ -3,57 +3,53 @@ import { ajouterJours, aujourdhui, dateLongue, ecart, jourLong, majuscule } from
 import { activites, produits, ravitaillements, repas, repasHabituels, seancesPrevues } from '../../../socle/donnees.js';
 import { ecrireObjectif, objectifGlucides } from '../../../socle/glucides.js';
 import { ICONES } from '../../../socle/icones.js';
+import { editerProduit, mesProduits } from '../../../socle/produit.js';
+import { ecrireGlucides, editerGlucides, lireGlucides } from '../../../socle/ravitaillement.js';
 import { ecrireDuree, nomSport } from '../../../socle/sports.js';
 import { quandModifie } from '../../../socle/suivi.js';
 import { echapper, nombre } from '../../../socle/texte.js';
-import { lireTable, mesProduits } from '../services/aliments.js';
+import { lireTable } from '../services/aliments.js';
 import { totaliser } from '../services/calculs.js';
-import { activiteLongue, ecrireEffort, ecrireVentre, editerEffort, editerReperes, lireEffort } from './effort.js';
-import { editerProduit } from './produit.js';
 import { editerHabituel, editerRepas, MOMENTS } from './repas.js';
+import { editerReperes } from './reperes.js';
 
-const DERNIERES = 8; // séances longues listées
+const DERNIERES = 8; // séances listées
 const LARGEUR = 14; // px, pavé d'un objectif
+const ouverts = new Set(); // listes dépliées, gardées quand la page se redessine
 
-/** Total d'un jour : repas, et ce qui est pris à l'effort ; `repas` : nombre de repas notés. */
-export function lireJour(jour) {
+/** Total d'un jour : repas, et ce qui est pris à l'effort. `faites` : séances faites ; `repas` : nombre de repas notés. */
+function lireJour(jour, faites) {
   const notes = repas.lire().filter((r) => r.jour === jour && r.lignes.length);
-  const efforts = activites.lire().filter((a) => a.jour === jour).map((a) => ravitaillements.trouver({ activite: a.id })).filter(Boolean);
+  const efforts = new Set(faites.filter((s) => s.jour === jour).map((s) => lireGlucides(s).note).filter(Boolean));
   const lignes = [...notes, ...efforts].flatMap((r) => r.lignes);
   return { ...totaliser(lignes), repas: notes.length, vide: !lignes.length };
 }
 
 /** Lien de l'accueil vers la page. */
-export function lienNutrition(jour) {
-  const j = lireJour(jour);
+export function lienNutrition(jour, faites) {
+  const j = lireJour(jour, faites);
   const detail = [j.repas && `${j.repas}\u00a0repas noté${j.repas > 1 ? 's' : ''}`, `${j.glucides}\u00a0g de glucides`].filter(Boolean).join(', ');
   return `<a class="vers-journal" href="#nutrition"><span class="texte"><b>Nutrition</b><span>${j.vide ? 'Noter un repas' : detail}</span></span>${ICONES.suivant}</a>`;
 }
 
-/** Bouton pour noter ou revoir les glucides d'une activité ; vide si elle est trop courte. */
-export function boutonEffort(a) {
-  if (!activiteLongue(a)) return '';
-  const effort = lireEffort(a);
-  return `<button type="button" class="ouvrir" data-effort="${echapper(a.id)}">${effort.note ? `${effort.parHeure}\u00a0g de glucides par heure` : 'Noter mes glucides'}${ICONES.suivant}</button>`;
-}
+const titreSeance = (s) => `${nomSport(s.sport)}${s.duree ? `, ${ecrireDuree(Math.round(s.duree / 60))}` : ''}`;
 
 const ligneBouton = (attributs, titre, detail, droite = '') => `
   <li><button type="button" ${attributs}><span class="texte"><b>${titre}</b>${detail ? `<span>${detail}</span>` : ''}</span>${droite}</button></li>`;
 
-/** Page Nutrition d'un jour : effort, repas, total, puis progression et listes personnelles. */
-export function afficherNutrition(racine, { jour }) {
+/** Page Nutrition d'un jour : séances, repas, total, puis progression et listes personnelles. `seancesFaites()` : de la plus récente à la plus ancienne. */
+export function afficherNutrition(racine, { jour, seancesFaites }) {
   let arrets = [];
-  const ouverts = new Set(); // listes dépliées, gardées quand la page se redessine
 
   function dessiner() {
     for (const arreter of arrets) arreter();
     const ce = aujourdhui();
-    const total = lireJour(jour);
-    const toutes = activites.lire().filter(activiteLongue).sort((a, b) => b.debut - a.debut);
+    const toutes = seancesFaites();
+    const total = lireJour(jour, toutes);
     const faites = toutes.filter((a) => a.jour === jour);
     const prevues = seancesPrevues.lire().filter((s) => s.jour === jour && !faites.some((a) => a.sport === s.sport))
       .map((s) => ({ s, objectif: objectifGlucides(s) })).filter(({ objectif }) => objectif);
-    const notees = toutes.filter((a) => ravitaillements.trouver({ activite: a.id })).reverse();
+    const notees = toutes.map((s) => ({ ...s, ...lireGlucides(s) })).filter((s) => s.note && s.objectif).reverse();
     const produitsConnus = mesProduits();
     const habituels = repasHabituels.lire().sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
     const adresse = (j) => (j === ce ? '#nutrition' : `#nutrition/${j}`);
@@ -69,12 +65,12 @@ export function afficherNutrition(racine, { jour }) {
             <a class="fleche" href="${adresse(ajouterJours(jour, 1))}" aria-label="Jour suivant">${ICONES.suivant}</a>
           </div>
         </header>
-        ${faites.length || prevues.length ? `<section><h2>Pendant l’effort</h2><ul class="lignes">
-          ${faites.map((a) => {
-            const effort = lireEffort(a);
-            return ligneBouton(`data-effort="${echapper(a.id)}"`, `${nomSport(a.sport)}, ${ecrireDuree(Math.round(a.duree / 60))}`,
-              effort.note ? [ecrireEffort(effort), ecrireVentre(effort.note.ventre)].filter(Boolean).join(', ') : `Objectif\u00a0: ${ecrireObjectif(effort.objectif)}`,
-              effort.note ? ICONES.suivant : '<strong>Noter</strong>');
+        ${faites.length || prevues.length ? `<section><h2>Pendant la séance</h2><ul class="lignes">
+          ${faites.map((s) => {
+            const g = lireGlucides(s);
+            return ligneBouton(`data-glucides="${echapper(s.cle)}"`, titreSeance(s),
+              g.note ? ecrireGlucides(g) : g.objectif ? `Objectif\u00a0: ${ecrireObjectif(g.objectif)}` : '',
+              g.note ? ICONES.suivant : '<strong>Ajouter</strong>');
           }).join('')}
           ${prevues.map(({ s, objectif }) => `<li><div class="texte"><b>${nomSport(s.sport)} prévu${s.sport === 'course' ? 'e' : ''}, ${ecrireDuree(s.duree)}</b><span>Emporte ${ecrireObjectif(objectif).replace(/^.*, soit /, '')} de glucides (${objectif.bas} à ${objectif.haut}\u00a0g par heure)</span></div></li>`).join('')}
         </ul></section>` : ''}
@@ -87,14 +83,12 @@ export function afficherNutrition(racine, { jour }) {
             <div><dt>Glucides</dt><dd>${total.glucides}\u00a0g</dd></div><div><dt>Protéines</dt><dd>${total.proteines}\u00a0g</dd></div><div><dt>Calories</dt><dd>${total.kcal}\u00a0kcal</dd></div></dl>
           <p class="aide">Total de ce qui est noté ce jour-là, effort compris.${total.inconnus.length ? ' Un aliment n’a pas toutes ses valeurs\u00a0: c’est un minimum.' : ''}</p>`}
         </section>
-        <section><h2>Séances longues</h2>
+        <section><h2>Glucides de mes séances</h2>
           ${notees.length > 1 ? '<div class="graphique" data-efforts></div><p class="aide">Glucides par heure de tes séances d’au moins 1\u00a0h à vélo ou en course. Pavé gris\u00a0: l’objectif de la séance.</p>' : ''}
-          ${toutes.length ? `<ul class="lignes">${toutes.slice(0, DERNIERES).map((a) => {
-            const effort = lireEffort(a);
-            return ligneBouton(`data-effort="${echapper(a.id)}"`, `${nomSport(a.sport)}, ${ecrireDuree(Math.round(a.duree / 60))}`,
-              [majuscule(jourLong(a.jour)), effort.note && ecrireVentre(effort.note.ventre)].filter(Boolean).join(', '),
-              `<strong>${effort.note ? `${effort.parHeure}\u00a0g/h` : 'Noter'}</strong>`);
-          }).join('')}</ul>` : '<p>Tes prochaines sorties d’au moins 1\u00a0h, à vélo ou en course, apparaîtront ici.</p>'}
+          ${toutes.length ? `<ul class="lignes">${toutes.slice(0, DERNIERES).map((s) => {
+            const g = lireGlucides(s);
+            return ligneBouton(`data-glucides="${echapper(s.cle)}"`, titreSeance(s), majuscule(jourLong(s.jour)), `<strong>${g.note ? `${g.total}\u00a0g` : 'Ajouter'}</strong>`);
+          }).join('')}</ul><p class="aide">Pour une séance plus ancienne, ouvre-la dans le calendrier.</p>` : '<p>Tes séances faites apparaîtront ici.</p>'}
           <button type="button" class="secondaire" data-reperes>Mes objectifs de glucides</button>
         </section>
         <section><h2>Mes listes</h2>
@@ -113,13 +107,13 @@ export function afficherNutrition(racine, { jour }) {
   }
 
   async function surClic({ target }) {
-    const { effort, moment, habituel, produit, reperes } = target.closest('button')?.dataset ?? {};
-    if (effort) await editerEffort(effort);
+    const { glucides, moment, habituel, produit, reperes } = target.closest('button')?.dataset ?? {};
+    if (glucides) await editerGlucides(glucides);
     if (moment) await editerRepas(jour, moment);
     if (habituel) await editerHabituel(habituel);
     if (produit !== undefined) await editerProduit(produit ? produits.trouver({ id: produit }) : null);
     if (reperes !== undefined && await editerReperes()) dessiner();
-    const viser = moment ? `[data-moment="${moment}"]` : effort ? `[data-effort="${CSS.escape(effort)}"]` : null;
+    const viser = moment ? `[data-moment="${moment}"]` : glucides ? `[data-glucides="${CSS.escape(glucides)}"]` : null;
     if (viser) setTimeout(() => { if (document.activeElement === document.body) racine.querySelector(viser)?.focus({ preventScroll: true }); });
   }
   const surBascule = ({ target }) => {
@@ -139,8 +133,7 @@ export function afficherNutrition(racine, { jour }) {
 }
 
 /** Glucides par heure de chaque séance longue notée ; un pavé montre l'objectif de chacune. */
-function tracerEfforts(boite, notees) {
-  const points = notees.map((a) => ({ jour: a.jour, sport: a.sport, duree: a.duree, ...lireEffort(a) }));
+function tracerEfforts(boite, points) {
   const valeurDe = (p) => p.parHeure;
   const objectifs = ({ x, y }) => points.map((p) => `<rect class="plage" x="${x(p.jour) - LARGEUR / 2}" y="${y(p.objectif.haut)}" width="${LARGEUR}" height="${y(p.objectif.bas) - y(p.objectif.haut) || 1}" rx="4"/>`).join('');
   const dessins = [objectifs, ronds(points, valeurDe)];

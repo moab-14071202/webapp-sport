@@ -1,14 +1,8 @@
 // Calculs de nutrition, sans écran ni stockage. Une ligne : { aliment, nom, unite, quantite, kcal, glucides, proteines },
 // ses valeurs étant pour 100 g, 100 ml ou une unité.
+import { apport } from '../../../socle/apports.js';
 
 export const NUTRIMENTS = ['glucides', 'proteines', 'kcal'];
-
-/** Quantité d'un nutriment dans une ligne ; null si l'aliment ne le dit pas. */
-export function apport(ligne, nutriment) {
-  const valeur = ligne[nutriment];
-  if (valeur === null || valeur === undefined) return null;
-  return Number(valeur) * ligne.quantite / (ligne.unite === 'unite' ? 1 : 100);
-}
 
 /** Totaux arrondis, et `inconnus` : nutriments pour lesquels une valeur manque. */
 export function totaliser(lignes) {
@@ -19,15 +13,6 @@ export function totaliser(lignes) {
     if (apports.includes(null)) total.inconnus.push(n);
   }
   return total;
-}
-
-/** Glucides par heure d'effort, arrondis. `duree` en secondes. */
-export const parHeure = (lignes, duree) => (duree > 0 ? Math.round(lignes.reduce((t, l) => t + (apport(l, 'glucides') ?? 0), 0) / duree * 3600) : null);
-
-/** Place d'une valeur par rapport à l'objectif : 'sous', 'dans' ou 'dessus'. */
-export function situer(valeur, { bas, haut }) {
-  if (valeur < bas) return 'sous';
-  return valeur > haut ? 'dessus' : 'dans';
 }
 
 /** Ajoute des lignes ; un aliment déjà présent voit sa quantité augmenter. */
