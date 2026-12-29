@@ -1,16 +1,17 @@
-// Contrôle de exercises.json et des postures : npm run verifier
+// Contrôle des programmes de départ, de exercises.json et des postures : npm run verifier
 import { readFileSync } from 'node:fs';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { monterPersonnage, PERSONNAGES } from '../src/mannequin/personnage.js';
-import { ajusterAccessoires, creerAccessoires } from '../src/accessoires/index.js';
-import { miroir } from '../src/mannequin/miroir.js';
-import { centrePrise, dessousPied, placerAppui } from '../src/mannequin/pose.js';
-import { Lecteur } from '../src/mannequin/lecteur.js';
+import { monterPersonnage, PERSONNAGES } from '../src/modules/musculation/mannequin/personnage.js';
+import { ajusterAccessoires, creerAccessoires } from '../src/modules/musculation/accessoires/index.js';
+import { miroir } from '../src/modules/musculation/mannequin/miroir.js';
+import { centrePrise, dessousPied, placerAppui } from '../src/modules/musculation/mannequin/pose.js';
+import { Lecteur } from '../src/modules/musculation/mannequin/lecteur.js';
 
 globalThis.ProgressEvent ??= class extends Event {}; // attendu par le chargeur, absent de Node
 
 const donnees = JSON.parse(readFileSync(new URL('../public/exercises.json', import.meta.url)));
+const depart = JSON.parse(readFileSync(new URL('../src/socle/programmes-depart.json', import.meta.url)));
 const DEG = 180 / Math.PI;
 const LIMITES = {
   dos: 10, // flexion, inclinaison ou rotation cumulée de la colonne
@@ -29,7 +30,7 @@ const filtre = process.argv.slice(2).find((a) => !a.startsWith('--')); // une se
 const erreurs = [];
 const refuser = (ou, message) => erreurs.push(`${ou} : ${message}`);
 
-for (const p of donnees.programmes) {
+for (const p of depart) {
   for (const e of p.exercices) {
     const ou = `${p.id} / ${e.exercice}`;
     if (!donnees.exercices[e.exercice]) refuser(ou, 'exercice inconnu');
@@ -44,7 +45,7 @@ for (const [id, e] of Object.entries(donnees.exercices)) {
 }
 
 // Animations montrées des deux côtés : le miroir est contrôlé aussi.
-const deuxCotes = new Set(donnees.programmes.flatMap((p) => p.exercices).filter((e) => e.parCote).map((e) => donnees.exercices[e.exercice]?.animation));
+const deuxCotes = new Set(depart.flatMap((p) => p.exercices).filter((e) => e.parCote).map((e) => donnees.exercices[e.exercice]?.animation));
 
 /** Lit un personnage sans ses textures, inutiles pour mesurer. */
 async function lirePersonnage(id) {

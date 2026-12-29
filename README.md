@@ -5,20 +5,47 @@ Exercices de musculation animés par quatre personnages 3D : Nolan, Maya, Malo e
 ```bash
 npm install
 npm run dev        # application locale : http://localhost:5173
-npm run verifier   # contrôle de exercises.json et des postures
+npm test           # règles de synchronisation et de configuration
+npm run verifier   # contrôle des programmes de départ, de exercises.json et des postures
 npm run build      # version à publier, dans dist/
 npm run preview    # essai de la version construite, avec le hors-ligne
 ```
 
-Les programmes, les textes et les animations se modifient dans `public/exercises.json`.
+L'app demande une base Supabase : voir « Base de données ».
+
+| Quoi modifier | Où |
+| --- | --- |
+| Textes et animations des exercices | `public/exercises.json` |
+| Tes programmes (séries, répétitions, repos) | Tables `programmes` et `prescriptions`, dans Supabase → Table Editor |
+| Programmes copiés dans une base vide | `src/socle/programmes-depart.json` |
 
 - [METHODOLOGIE.md](METHODOLOGIE.md) : démarche, architecture et choix techniques.
 - [VARIABLES.md](VARIABLES.md) : données, réglages et constantes.
 
+## Base de données
+
+À faire une fois, avant la première publication de cette version :
+
+1. Créer un projet sur [supabase.com](https://supabase.com), dans une région européenne.
+2. **SQL Editor** : coller et exécuter `supabase/migrations/20261229000000_socle.sql`.
+3. **Authentication → Sign In / Providers** : désactiver « Allow new users to sign up ».
+4. **Authentication → Users → Add user** : créer ton compte, adresse et mot de passe, en cochant « Auto Confirm User ».
+5. **Project Settings → API Keys** : copier l'adresse du projet et la clé **publishable** (`sb_publishable_…`).
+   La clé secrète (`sb_secret_…`) ne sert pas ici et ne doit être copiée nulle part.
+6. Sur l'ordinateur : copier `.env.example` en `.env.local` et y mettre ces deux valeurs.
+7. Sur GitHub : Settings → Secrets and variables → Actions → **Variables**, créer `VITE_SUPABASE_URL` et
+   `VITE_SUPABASE_CLE_PUBLIQUE`.
+
+À la première connexion, l'app copie les quatre programmes dans la base et y envoie les réglages déjà présents sur l'appareil.
+Mot de passe oublié : le changer dans Authentication → Users.
+
+Un projet gratuit laissé sans activité peut être mis en pause par Supabase ; il se relance depuis son tableau de bord. En
+attendant, l'app continue avec les données de l'appareil.
+
 ## Publication
 
-Chaque envoi sur `main` lance `.github/workflows/publier.yml` : contrôle, construction, puis mise en ligne sur
-GitHub Pages. Si le contrôle échoue, la version en ligne ne change pas. À régler une fois dans le dépôt :
+Chaque envoi sur `main` lance `.github/workflows/publier.yml` : tests, contrôle, construction, puis mise en
+ligne sur GitHub Pages. Si une étape échoue, ou si les deux variables de la base manquent, la version en ligne ne change pas. À régler une fois dans le dépôt :
 Settings → Pages → Source → GitHub Actions.
 
 ## Contrôle visuel

@@ -6,7 +6,9 @@ Référence des données, réglages et constantes de Muscu 3D. La démarche est 
 **Repère** : x vers la gauche du personnage, y vers le haut, z devant lui. Un point s'écrit `[x, y, z]`.
 **Côtés** : `G` et `D` désignent la gauche et la droite du personnage.
 
-## 1. `public/exercises.json`
+## 1. Programmes et exercices
+
+Les programmes viennent de la base (partie 2), les exercices et les animations de `public/exercises.json`.
 
 ```mermaid
 erDiagram
@@ -20,9 +22,10 @@ erDiagram
   ANIMATION ||--o{ ACCESSOIRE : "accessoires[]"
 ```
 
-Trois clés à la racine : `programmes` (liste), `exercices` et `animations` (objets rangés par identifiant).
+`exercises.json` a deux clés à la racine : `exercices` et `animations`, objets rangés par identifiant.
+`src/socle/programmes-depart.json` est la liste des programmes copiés dans une base vide ; ensuite, il ne sert plus.
 
-### Programme
+### Programme (dans l'app)
 
 | Champ | Type | Sens |
 | --- | --- | --- |
@@ -33,7 +36,7 @@ Trois clés à la racine : `programmes` (liste), `exercices` et `animations` (ob
 | `repos` | 60 ou 90 | Repos prévu |
 | `exercices` | liste | Prescriptions, dans l'ordre |
 
-### Prescription
+### Prescription (dans l'app)
 
 | Champ | Type | Sens |
 | --- | --- | --- |
@@ -170,44 +173,127 @@ articulation.
 
 `assise` est la hauteur du siège, `inclinaison` l'angle du dossier vers l'arrière.
 
-## 2. Données gardées sur l'appareil
+## 2. Base de données
 
-Rien n'est envoyé ailleurs. Tout est dans le stockage local du navigateur, sous la clé `webapp-sport.reglages` :
+Tables créées par `supabase/migrations/20261229000000_socle.sql`.
+
+```mermaid
+erDiagram
+  COMPTE ||--o{ programmes : "user_id"
+  COMPTE ||--o{ reglages : "user_id"
+  programmes ||--o{ prescriptions : "user_id, programme"
+  programmes {
+    uuid user_id PK
+    text id PK
+    smallint ordre
+    text nom
+    text effort
+    smallint repos
+    text vignette
+  }
+  prescriptions {
+    uuid user_id PK
+    text programme PK
+    smallint position PK
+    text exercice
+    smallint series
+    smallint repetitions
+    smallint duree
+    smallint distance
+    smallint relache
+    boolean par_cote
+    boolean alterne
+    text point_cle
+  }
+  reglages {
+    uuid user_id PK
+    text cle PK
+    jsonb valeur
+    timestamptz modifie_le
+  }
+```
+
+| Colonne | Sens, quand elle diffère de la partie 1 |
+| --- | --- |
+| `user_id` | Compte propriétaire, rempli par la base |
+| `ordre`, `position` | Rang à l'accueil, rang dans le programme, à partir de 1 |
+| `par_cote`, `point_cle` | `parCote`, `pointCle` dans l'app |
+| `valeur` | Valeur du réglage ; `null` : effacé |
+| `modifie_le` | Heure de la modification, donnée par l'appareil |
+
+| Fonction | Rôle |
+| --- | --- |
+| `installer_programmes(depart)` | Copie les programmes de départ si le compte n'en a aucun |
+| `garder_le_plus_recent()` | Ignore la mise à jour d'un réglage plus ancienne que celle en place |
+
+### Configuration
+
+| Variable d'environnement | Sens |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Adresse du projet Supabase |
+| `VITE_SUPABASE_CLE_PUBLIQUE` | Clé publishable ; jamais la clé secrète |
+
+Sur l'ordinateur, dans `.env.local`, ignoré par Git. Sur GitHub, dans les variables d'Actions.
+
+### Copie sur l'appareil
+
+Dans le stockage local du navigateur :
+
+| Clé du stockage | Contenu |
+| --- | --- |
+| `webapp-sport.donnees` | `compte`, `reglages`, `programmes` : la réserve |
+| `webapp-sport.session` | Session, gérée par la librairie Supabase |
+| `webapp-sport.reglages` | Ancien format, repris puis effacé |
 
 ```json
 {
-  "personnage": "maya",
-  "repos-seance-a": 90,
-  "seance-seance-a": {
-    "index": 2,
-    "faites": [3, 3, 1, 0, 0, 0, 0, 0, 0, 0],
-    "cotes": {},
-    "debut": 1767000000000,
-    "vue": 1767000900000
-  }
+  "compte": { "id": "3f0c…", "email": "…" },
+  "reglages": {
+    "personnage": { "valeur": "maya", "date": 1767000000000 },
+    "repos-seance-a": { "valeur": 90, "date": 1767000500000, "attente": true }
+  },
+  "programmes": []
 }
 ```
 
-| Clé | Sens |
+| Champ | Sens |
+| --- | --- |
+| `valeur` | Valeur du réglage ; `null` : effacé |
+| `date` | Dernière modification, en millisecondes ; 0 pour un réglage d'avant la base |
+| `attente` | `true` tant que la base ne l'a pas reçu |
+| `programmes` | Programmes au format de la partie 1 ; `null` avant le premier chargement |
+
+### Réglages
+
+| Clé | Valeur |
 | --- | --- |
 | `personnage` | Dernier personnage choisi : `nolan`, `maya`, `malo`, `ines` |
 | `repos-<programme>` | Repos choisi pour ce programme : 60 ou 90 |
-| `seance-<programme>` | Séance en cours ; effacée à la fin |
+| `seance-<programme>` | Séance en cours, effacée à la fin : `{ index, faites, cotes, debut, vue }` |
+
+| Champ de la séance | Sens |
+| --- | --- |
 | `index` | Exercice en cours, à partir de 0 ; égal au nombre d'exercices sur le bilan |
 | `faites` | Séries faites par exercice, ou maintiens en comptant chaque côté |
 | `cotes` | Premier côté choisi pour un exercice tenu |
 | `debut`, `vue` | Début et dernière activité, en millisecondes |
 
+### Fichier exporté
+
+`muscu-3d-AAAA-MM-JJ.json` : `exporteLe` (date), `compte` (adresse), `programmes`, `reglages` (valeurs seules).
+
 ## 3. Adresses
 
 | Adresse | Écran |
 | --- | --- |
-| `#` | Accueil |
+| `#` | Accueil ; la connexion s'affiche à toute adresse si aucune session n'est gardée |
 | `#seance-a` | Programme |
 | `#seance-a/3` | Troisième exercice |
 | `#seance-a/seance` | Mode séance ; renvoie au programme si aucune séance n'est en cours |
 
 ## 4. Constantes
+
+Chemins depuis `src/modules/musculation/`, ou depuis `src/` pour `socle/`.
 
 | Constante | Fichier | Valeur | Sens |
 | --- | --- | --- | --- |
@@ -216,7 +302,9 @@ Rien n'est envoyé ailleurs. Tout est dans le stockage local du navigateur, sous
 | `PREPARATION`, `RELACHE`, `CHANGEMENT` | `services/maintiens.js` | 5, 5, 10 | Avant le premier maintien, entre deux, pour changer de côté |
 | `PERIMEE` | `services/seance.js` | 24 h | Durée de vie d'une séance interrompue |
 | `SIGNAUX` | `services/bip.js` | `fin`, `debut` | Notes `[retard, hertz]` et vibrations en millisecondes |
-| `CLE` | `services/reglages.js` | `webapp-sport.reglages` | Clé du stockage |
+| `CLE`, `ANCIENNE` | `socle/reserve.js` | `webapp-sport.donnees`, `webapp-sport.reglages` | Clés du stockage |
+| `SESSION` | `socle/connexion.js` | `webapp-sport.session` | Clé de la session |
+| `DELAI` | `socle/synchro.js` | 1500 ms | Attente après une modification, avant l'envoi |
 | `VUES` | `scene/scene.js` | 0/14, 90/6, 48/22 | Azimut et élévation de face, de profil et de 3/4 |
 | `COTE` | `scene/vignettes.js` | 288 pixels | Taille des vignettes |
 | `PERSONNAGES` | `mannequin/personnage.js` | 4 noms | Identifiant du fichier et nom affiché |
@@ -236,7 +324,7 @@ Rien n'est envoyé ailleurs. Tout est dans le stockage local du navigateur, sous
 | `cheville` | −50 à 35° | `sol` | 4 mm sous le sol |
 | `hanche` | −20 à 125° | `mousse`, `dur` | Enfoncement de 35 mm, 12 mm |
 
-### Couleurs (`src/style.css`)
+### Couleurs (`src/socle/style.css`)
 
 Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l'appareil.
 
@@ -270,7 +358,9 @@ Chaque variable a une valeur claire et une valeur sombre, selon le réglage de l
 | `consigne` | `tenir`, `part` : le minuteur mène le mouvement ; sinon `null` | `ecrans/exercice.js` |
 | Vue | `lecteur`, `choisirVue`, `changerAnimation`, `changerPersonnage`, `detruire` | `monterVue` |
 | Maintien | `cote`, `numero`, `change`, `avant` | `planifier` |
-| `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `aller`, `avancer` | `main.js` |
+| Réserve | `compte`, `reglages`, `programmes` | `lireReserve` |
+| Module | `actualiser()` : redessine hors exercice ; `auRepos(f)` : exécute `f` à l'accueil | `ouvrirMusculation` |
+| `seance` | `repos`, `faites`, `cote`, `finis`, `apres`, `noter`, `aller`, `avancer` | `index.js` |
 
 ## 6. Personnages (`.glb`)
 

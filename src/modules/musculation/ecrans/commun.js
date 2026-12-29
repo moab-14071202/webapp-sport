@@ -1,5 +1,5 @@
 import { planifier } from '../services/maintiens.js';
-import { enregistrerReglage, lireReglages } from '../services/reglages.js';
+import { enregistrerReglage, lireReglages } from '../../../socle/reglages.js';
 
 export const REPOS = [60, 90];
 

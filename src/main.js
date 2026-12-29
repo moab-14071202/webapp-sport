@@ -1,121 +1,55 @@
-import './style.css';
-import { afficherAccueil } from './ecrans/accueil.js';
-import { afficherExercice } from './ecrans/exercice.js';
-import { afficherFin } from './ecrans/fin.js';
-import { afficherProgramme } from './ecrans/programme.js';
-import { chargerPersonnage, PERSONNAGES } from './mannequin/personnage.js';
-import { preparerHorsLigne, signalerAccueil } from './services/horsligne.js';
-import { lireReglages } from './services/reglages.js';
-import { enregistrerSeance, estFini, lireSeance } from './services/seance.js';
+import './socle/style.css';
+import { ouvrirMusculation } from './modules/musculation/index.js';
+import { baseConfiguree, sessionGardee, surSessionFermee } from './socle/connexion.js';
+import { afficherConnexion } from './socle/ecran-connexion.js';
+import { preparerHorsLigne, signalerAccueil } from './socle/horsligne.js';
+import { lireReserve } from './socle/reserve.js';
+import { lancerSynchro, surSynchro, synchroniser } from './socle/synchro.js';
 
+const TITRE = 'Muscu 3D';
 const racine = document.querySelector('#app');
 
-/** Personnage choisi lors de la dernière visite, Maya la première fois. */
-function personnageActuel() {
-  const { personnage } = lireReglages();
-  return chargerPersonnage(PERSONNAGES[personnage] ? personnage : 'maya');
-}
+const attendre = () => { racine.innerHTML = '<p class="attente" role="status">Chargement…</p>'; };
 
-const panne = (erreur) => {
-  console.error(erreur);
-  racine.innerHTML = '<p class="panne">Les exercices n’ont pas pu être chargés. Vérifie ta connexion, puis recharge la page.</p>';
-};
+/** Première ouverture sur cet appareil : l'app a besoin des données de la base. */
+async function premierChargement() {
+  while (!lireReserve().programmes) {
+    attendre();
+    try {
+      await synchroniser();
+    } catch (erreur) {
+      console.error(erreur);
+      racine.innerHTML = `
+        <div class="panne">
+          <p>Tes données n’ont pas pu être chargées. Vérifie ta connexion internet, puis réessaie.</p>
+          <button type="button" class="principal">Réessayer</button>
+        </div>`;
+      await new Promise((suite) => { racine.querySelector('button').addEventListener('click', suite, { once: true }); });
+    }
+  }
+}
 
 async function demarrer() {
-  racine.innerHTML = '<p class="attente" role="status">Chargement…</p>';
-  personnageActuel().catch(() => {}); // commence en même temps que les données
-  const reponse = await fetch(`${import.meta.env.BASE_URL}exercises.json`);
-  if (!reponse.ok) throw new Error(`exercises.json : ${reponse.status}`);
-  const donnees = await reponse.json();
-  let nettoyer = null;
-  let demande = 0;
-
-  /** Remplace l'écran. Un écran 3D attend le personnage ; si on est parti entre-temps, il ne s'ouvre pas. */
-  async function montrer(titre, adresse, afficher, attente) {
-    const numero = ++demande;
-    const premier = !nettoyer;
-    const personnage = await attente;
-    if (numero !== demande) return;
-    nettoyer?.();
-    document.title = titre ? `${titre} · Muscu 3D` : 'Muscu 3D';
-    if (location.hash.slice(1) !== adresse) history.replaceState(null, '', `#${adresse}`);
-    nettoyer = afficher(personnage);
-    signalerAccueil(!adresse);
-    scrollTo(0, 0);
-    if (!premier) racine.querySelector('h1')?.focus({ preventScroll: true }); // annonce le nouvel écran
+  if (!baseConfiguree) {
+    racine.innerHTML = '<p class="panne">La base de données n’est pas configurée. Voir la partie « Base de données » de README.md.</p>';
+    return;
   }
-
-  const accueil = () => montrer('', '', () => afficherAccueil(racine, { donnees, chargement: personnageActuel() }));
-
-  const ouvrirProgramme = (programme) => montrer(programme.nom, programme.id, () => afficherProgramme(racine, {
-    donnees,
-    programme,
-    chargement: personnageActuel(),
-    ouvrirSeance: () => { location.hash = `${programme.id}/seance`; },
-  }));
-
-  function ouvrirExercice(programme, index, seance) {
-    const prescription = programme.exercices[index];
-    if (!prescription) return;
-    const exercice = donnees.exercices[prescription.exercice];
-    return montrer(exercice.nom, `${programme.id}/${seance ? 'seance' : index + 1}`, (personnage) => afficherExercice(racine, {
-      programme,
-      prescription,
-      exercice,
-      animation: donnees.animations[exercice.animation],
-      personnage,
-      index,
-      seance,
-      voisin: seance ? (pas) => seance.aller(index + pas) : (pas) => ouvrirExercice(programme, index + pas),
-    }), personnageActuel());
+  if (!sessionGardee()) {
+    signalerAccueil(true); // une nouvelle version peut s'appliquer ici aussi
+    preparerHorsLigne();
+    await afficherConnexion(racine, { titre: TITRE, compte: lireReserve().compte });
+    signalerAccueil(false);
   }
-
-  /** Mode séance : l'état est enregistré à chaque pas, pour reprendre où on s'est arrêté. */
-  function ouvrirSeance(programme, repos = false) {
-    const etat = lireSeance(programme);
-    if (!etat) return ouvrirProgramme(programme);
-    const n = programme.exercices.length;
-    const aller = (index, avecRepos = false) => {
-      if (index < 0) return;
-      enregistrerSeance(programme, { ...lireSeance(programme) ?? etat, index: Math.min(index, n) });
-      ouvrirSeance(programme, avecRepos);
-    };
-    const { index } = etat;
-    if (index >= n) {
-      return montrer('Fin de séance', `${programme.id}/seance`, () => afficherFin(racine, { donnees, programme, etat, reprendre: aller }));
-    }
-    const suivant = () => {
-      const e = lireSeance(programme) ?? etat;
-      const i = programme.exercices.findIndex((_, k) => k > index && !estFini(e, programme, k));
-      return i < 0 ? n : i;
-    };
-    const apres = programme.exercices[suivant()];
-    return ouvrirExercice(programme, index, {
-      repos,
-      faites: etat.faites[index],
-      cote: etat.cotes[index],
-      finis: programme.exercices.map((_, k) => estFini(etat, programme, k)),
-      apres: apres && donnees.exercices[apres.exercice].nom,
-      noter(faites, cote) {
-        const e = lireSeance(programme) ?? etat;
-        enregistrerSeance(programme, { ...e, faites: e.faites.map((f, k) => (k === index ? faites : f)), cotes: { ...e.cotes, [index]: cote } });
-      },
-      aller,
-      /** Exercice suivant à faire, précédé d'un repos, ou bilan. */
-      avancer: () => aller(suivant(), true),
-    });
-  }
-
-  /** Adresses : # (accueil), #seance-a (programme), #seance-a/3 (exercice), #seance-a/seance (mode séance). */
-  function ouvrirAdresse() {
-    const [id, partie] = location.hash.slice(1).split('/');
-    const programme = donnees.programmes.find((p) => p.id === id);
-    if (!programme) return accueil();
-    if (partie === 'seance') return ouvrirSeance(programme);
-    return programme.exercices[partie - 1] ? ouvrirExercice(programme, partie - 1) : ouvrirProgramme(programme);
-  }
-  window.addEventListener('hashchange', () => { ouvrirAdresse().catch(panne); });
-  await ouvrirAdresse();
+  await premierChargement();
+  attendre();
+  const module = await ouvrirMusculation(racine);
+  surSynchro(({ change }) => { if (change) module.actualiser(); });
+  // Session fermée : on redemande la connexion, mais jamais en pleine séance.
+  surSessionFermee(() => module.auRepos(() => location.reload()));
+  lancerSynchro();
 }
 
-demarrer().catch(panne).then(preparerHorsLigne);
+demarrer().catch((erreur) => {
+  console.error(erreur);
+  racine.innerHTML = '<p class="panne">L’app n’a pas pu démarrer. Vérifie ta connexion internet, puis recharge la page.</p>';
+}).then(preparerHorsLigne);

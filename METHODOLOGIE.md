@@ -10,9 +10,11 @@ accompagner la séance : séries, maintiens, repos.
 
 | Contrainte | Réponse |
 | --- | --- |
-| Aucun serveur, hébergement sur GitHub Pages | Fichiers statiques, chemins relatifs |
-| Contenu modifiable à la main | Programmes, textes et animations dans un seul fichier, `public/exercises.json` |
-| Utilisable à la salle, réseau faible ou absent | Application installable, tous les fichiers en réserve sur l'appareil |
+| Aucun serveur à gérer, offres gratuites | Fichiers statiques sur GitHub Pages, base et connexion chez Supabase |
+| Données privées | Connexion obligatoire, accès contrôlé par la base ligne par ligne |
+| Mêmes données sur ordinateur et téléphone | Copie sur chaque appareil, synchronisée avec la base |
+| Utilisable à la salle, réseau faible ou absent | Application installable, fichiers et données en réserve sur l'appareil |
+| Exercices modifiables à la main | Textes et animations dans un seul fichier, `public/exercises.json` |
 | Ordinateur et téléphone | Souris, clavier et doigt ; quatre mises en page |
 | Postures crédibles | Squelette articulé, appuis tenus, contrôle automatique et contrôle visuel |
 
@@ -20,7 +22,11 @@ accompagner la séance : séries, maintiens, repos.
 
 ```mermaid
 flowchart LR
-  J[exercises.json] --> M[main.js<br>adresses et navigation]
+  D[main.js<br>démarrage] --> X[socle<br>connexion, réserve,<br>synchronisation]
+  X <--> B[(Supabase)]
+  D --> M[musculation/index.js<br>adresses et navigation]
+  X -- programmes et réglages --> M
+  J[exercises.json] --> M
   G[personnages .glb] --> P[personnage.js]
   M --> E[écrans<br>accueil, programme,<br>exercice, bilan]
   E --> S[scene.js<br>rendu et caméra]
@@ -31,18 +37,26 @@ flowchart LR
   P --> O
   S --> A[accessoires<br>machines, haltères]
   O -. position du corps .-> A
-  E --> R[services<br>minuteur, son, réglages,<br>séance, hors ligne]
+  E --> R[services<br>minuteur, maintiens,<br>son, séance]
+  R --> X
 ```
 
 | Dossier | Rôle |
 | --- | --- |
-| `src/main.js` | Charge les données, lit l'adresse, ouvre le bon écran |
-| `src/ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
-| `src/scene/` | Lumière, caméra, boucle de rendu, vignettes |
-| `src/mannequin/` | Personnage, poses, lecture des animations, miroir gauche/droite |
-| `src/accessoires/` | Machines et matériel, assemblés à partir de formes simples |
-| `src/services/` | Minuteur, maintiens, son, écran allumé, réglages, séance, hors ligne |
+| `src/main.js` | Démarrage : connexion, premier chargement, ouverture du module |
+| `src/socle/` | Commun à tous les modules : connexion, compte, réserve, synchronisation, réglages, hors ligne, style |
+| `src/modules/musculation/` | Le module de musculation ; les suivants auront chacun leur dossier |
+| `… /index.js` | Lit l'adresse, ouvre le bon écran |
+| `… /ecrans/` | Un fichier par écran ; `commun.js` pour ce qu'ils partagent |
+| `… /scene/` | Lumière, caméra, boucle de rendu, vignettes |
+| `… /mannequin/` | Personnage, poses, lecture des animations, miroir gauche/droite |
+| `… /accessoires/` | Machines et matériel, assemblés à partir de formes simples |
+| `… /services/` | Minuteur, maintiens, son, écran allumé, séance, choix des programmes |
+| `supabase/migrations/` | Tables et règles d'accès de la base, à exécuter dans l'ordre |
+| `tests/` | Tests automatiques |
 | `outils/` | Contrôles et fabrication ; rien de ce dossier n'est publié |
+
+Un module peut se servir du socle, jamais l'inverse.
 
 ## 3. Choix techniques
 
@@ -54,6 +68,9 @@ flowchart LR
 | Animations en angles, dans le JSON | Lisibles et modifiables sans logiciel 3D | Captures de mouvement : difficiles à corriger |
 | Machines en formes simples | Quelques lignes par machine, rien à télécharger | Modèles 3D tout faits |
 | Un seul moteur de rendu pour toute l'app | Textures préparées une fois ; les téléphones limitent le nombre de moteurs | Un moteur par écran |
+| Supabase | Base, connexion et règles d'accès dans une seule offre gratuite | Firebase : base sans tables reliées |
+| Compte créé à la main, avec mot de passe | Un seul utilisateur ; un lien reçu par e-mail s'ouvrirait dans Safari, pas dans l'app installée | Inscription, lien par e-mail |
+| Exercices et animations dans le dépôt, pas en base | Le contrôle des postures bloque une erreur avant la mise en ligne ; en base, elle passerait | Tout le contenu en base |
 | `vite-plugin-pwa` | Génère la liste des fichiers à garder et leur mise à jour | Service worker écrit à la main |
 
 ## 4. Du fichier de données au mouvement
@@ -114,7 +131,8 @@ stateDiagram-v2
 ```
 
 - La dernière série d'un exercice ouvre aussitôt le suivant : le mouvement est visible pendant le repos.
-- Chaque série validée est enregistrée. Une séance interrompue reprend au même endroit pendant 24 h.
+- Chaque série validée est enregistrée. Une séance interrompue reprend au même endroit pendant 24 h, sur cet appareil ou sur
+  un autre.
 - Le minuteur se fonde sur l'heure réelle, pas sur un décompte : il reste juste si l'onglet passe en arrière-plan.
 - La fin du repos est signalée par un son, un signal visuel et, sur Android, une vibration.
 - L'écran reste allumé pendant la séance, si le navigateur le permet.
@@ -138,13 +156,65 @@ sequenceDiagram
 
 - Les quatre personnages sont mis en réserve dès la première visite : on peut en changer sans réseau.
 - L'accueil l'annonce quand tout est enregistré.
+- La réserve de fichiers ne contient pas les données : celles-ci suivent le chemin de la partie 8.
 - Une mise à jour recharge la page. Elle attend donc que l'utilisateur soit à l'accueil.
 - La réserve n'existe que dans la version construite (`npm run build`), pas avec `npm run dev`.
 
-## 8. Contrôles
+## 8. Données et synchronisation
+
+L'app lit et écrit toujours sur l'appareil. La base suit, en arrière-plan : aucun écran n'attend le réseau, sauf la première
+connexion.
+
+```mermaid
+sequenceDiagram
+  participant E as Écrans
+  participant R as Réserve (appareil)
+  participant B as Base Supabase
+  E->>R: modification, datée et mise en attente
+  R-->>E: disponible aussitôt
+  Note over R,B: 1,5 s après la dernière modification,<br>au retour du réseau, à l'ouverture de l'app
+  R->>B: modifications en attente
+  B-->>B: refuse une date plus ancienne que la sienne
+  B->>R: programmes et réglages
+  R-->>E: écran redessiné si quelque chose a changé
+```
+
+- **Le plus récent l'emporte**, réglage par réglage. Un téléphone resté hors ligne n'écrase pas ce qui a été fait depuis sur
+  l'ordinateur. La règle est appliquée sur l'appareil (`fusion.js`) et dans la base (`garder_le_plus_recent`).
+- **Une modification sort de l'attente quand la base l'a reçue**, pas avant. Refaite pendant l'envoi, elle y reste.
+- **Aucun redessin pendant un exercice** : les nouveautés servent à l'écran suivant.
+- **Première connexion** : si la base est vide, les programmes de départ y sont copiés d'un seul bloc. Les réglages de l'app
+  d'avant la base sont repris, mais cèdent devant ceux que la base aurait déjà.
+
+### Connexion
+
+```mermaid
+stateDiagram-v2
+  [*] --> Connexion : aucune session sur l'appareil
+  [*] --> App : session gardée, même sans réseau
+  Connexion --> App : adresse et mot de passe
+  App --> Connexion : session fermée par la base, au passage à l'accueil
+  App --> Connexion : se déconnecter, l'appareil est vidé
+```
+
+- Une session fermée par la base ne coupe jamais une séance : la connexion est redemandée à l'accueil, sans perte.
+- Se déconnecter envoie ce qui attend, puis efface l'appareil. S'il reste des modifications, l'app demande confirmation.
+- Se connecter avec un autre compte efface d'abord les données du précédent.
+
+### Protection
+
+- Chaque table a une règle d'accès : un compte ne voit et ne modifie que ses lignes. Sans connexion, tout est refusé.
+- La clé publique est visible dans l'app publiée, c'est son rôle : elle ne donne aucun droit sans connexion. La construction
+  s'arrête si on lui donne une clé secrète à la place (`outils/configuration.js`).
+- Les textes venus de la base sont affichés tels quels, jamais interprétés comme du code (`echapper`).
+- « Exporter mes données », à l'accueil, télécharge tout dans un fichier JSON.
+
+## 9. Contrôles
 
 | Contrôle | Commande ou page | Ce qu'il garantit |
 | --- | --- | --- |
+| Synchronisation | `npm test` | Le plus récent l'emporte, rien ne sort de l'attente trop tôt |
+| Configuration | `npm test`, `npm run build` | Adresse et clé présentes, clé secrète refusée |
 | Données | `npm run verifier` | Références valides, séries et répétitions présentes, deux erreurs par exercice |
 | Postures | `npm run verifier` | Dos neutre, angles possibles, genoux dans l'axe des pieds, appuis immobiles |
 | Contacts | `npm run verifier` | Le corps ne traverse ni le sol ni les machines |
@@ -154,19 +224,26 @@ Le contrôle des postures place chaque animation à 80 instants, sur les quatre 
 se fait par côté. Il ne remplace pas l'œil : chaque animation a aussi été relue sur des planches d'images.
 Pour aller plus vite, on peut n'en contrôler qu'une : `node outils/verifier.js presse`.
 
-Ce contrôle tourne aussi à chaque publication (`.github/workflows/publier.yml`) : une erreur dans `exercises.json` bloque la
-mise en ligne, et la version précédente reste en place.
+Tests et contrôles tournent aussi à chaque publication (`.github/workflows/publier.yml`) : une erreur bloque la mise en ligne,
+et la version précédente reste en place.
 
-## 9. Ajouter ou modifier un exercice
+Un programme modifié dans la base échappe à `npm run verifier`. La base refuse donc elle-même les valeurs impossibles (séries à
+zéro, répétitions et durée à la fois), et l'app écarte un exercice absent de `exercises.json`.
 
-1. **Changer un texte, des séries ou un repos** : modifier `programmes` ou `exercices` dans `exercises.json`.
+## 10. Ajouter ou modifier un exercice
+
+1. **Changer des séries ou un repos** : tables `prescriptions` et `programmes`, dans Supabase → Table Editor.
+   **Changer un texte d'exercice** : `exercices` dans `exercises.json`.
 2. **Ajouter un mouvement** : partir de l'animation la plus proche dans `animations`, changer les poses et les phases.
 3. **Ajouter une machine** : une fonction dans `src/accessoires/machines.js`, appelée par son nom dans `accessoires`.
 4. **Contrôler** : `node outils/verifier.js nom-de-l-animation`, puis la planche sous les trois vues.
-5. **Relier** : une entrée dans `exercices`, puis une prescription dans un programme.
+5. **Relier** : une entrée dans `exercices`, puis, une fois l'app publiée, une ligne dans `prescriptions`.
 
-## 10. Limites connues
+## 11. Limites connues
 
+- Les programmes se modifient dans le tableau de bord de Supabase : l'app n'a pas encore d'écran pour cela.
+- Pour départager deux modifications, l'app se fie à l'horloge des appareils.
+- Une séance menée en même temps sur deux appareils garde l'avancée du dernier qui a validé une série.
 - Les conseils sont généraux et ne remplacent pas un avis médical ou l'œil d'un coach.
 - Les machines sont des silhouettes : réglages et encombrement varient d'une salle à l'autre.
 - Sur iPhone, un site ne peut pas faire vibrer l'appareil, et le son peut être coupé par le mode silencieux.

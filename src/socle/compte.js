@@ -1,0 +1,51 @@
+import { deconnecter } from './connexion.js';
+import { lireReglages } from './reglages.js';
+import { lireReserve } from './reserve.js';
+import { resteAEnvoyer, surSynchro, synchroniser } from './synchro.js';
+import { echapper } from './texte.js';
+
+/** Bas de l'accueil : état de la synchronisation, export et déconnexion. */
+export const panneauCompte = () => `
+  <footer class="compte">
+    <p><span class="synchro" role="status"></span><br>${echapper(lireReserve().compte?.email ?? '')}</p>
+    <button type="button" class="secondaire" data-compte="exporter">Exporter mes données</button>
+    <button type="button" class="secondaire" data-compte="quitter">Se déconnecter</button>
+  </footer>`;
+
+/** Télécharge toutes les données du compte dans un fichier JSON. */
+function exporter() {
+  const { compte, programmes } = lireReserve();
+  const contenu = JSON.stringify({ exporteLe: new Date().toISOString(), compte: compte?.email, programmes, reglages: lireReglages() }, null, 2);
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(new Blob([contenu], { type: 'application/json' }));
+  lien.download = `muscu-3d-${new Date().toLocaleDateString('sv')}.json`; // le suédois écrit AAAA-MM-JJ
+  lien.click();
+  setTimeout(() => URL.revokeObjectURL(lien.href), 60000);
+}
+
+async function quitter(bouton) {
+  bouton.disabled = true;
+  await synchroniser().catch(() => {});
+  if (resteAEnvoyer() && !confirm('Des modifications n’ont pas encore été envoyées. Elles seront perdues si tu te déconnectes maintenant. Continuer ?')) {
+    bouton.disabled = false;
+    return;
+  }
+  await deconnecter();
+  location.hash = '';
+  location.reload();
+}
+
+/** Active le panneau. Renvoie une fonction d'arrêt. */
+export function brancherCompte(racine) {
+  const panneau = racine.querySelector('.compte');
+  const ecrireEtat = () => {
+    panneau.querySelector('.synchro').textContent = resteAEnvoyer() ? 'Modifications à envoyer dès que possible' : 'Données synchronisées';
+  };
+  panneau.addEventListener('click', ({ target }) => {
+    const bouton = target.closest('button');
+    if (bouton?.dataset.compte === 'exporter') exporter();
+    if (bouton?.dataset.compte === 'quitter') quitter(bouton);
+  });
+  ecrireEtat();
+  return surSynchro(ecrireEtat);
+}

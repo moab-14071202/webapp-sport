@@ -5,7 +5,8 @@ import { biper, preparerSon } from '../services/bip.js';
 import { garderAllume } from '../services/ecran.js';
 import { dureeRelache, planifier } from '../services/maintiens.js';
 import { lancerMinuteur } from '../services/minuteur.js';
-import { enregistrerReglage } from '../services/reglages.js';
+import { enregistrerReglage } from '../../../socle/reglages.js';
+import { echapper } from '../../../socle/texte.js';
 import { choix, choixRepos, dose, enregistrerRepos, ICONES, lireRepos, marquer, nombre, typo } from './commun.js';
 
 const VITESSES = [0.5, 1, 1.5];
@@ -57,7 +58,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
       <section class="fiche">
         <header>
           <div class="fil">
-            <a class="retour" href="#${programme.id}">${ICONES.precedent}${seance ? 'Quitter' : programme.nom}</a>
+            <a class="retour" href="#${programme.id}">${ICONES.precedent}${seance ? 'Quitter' : echapper(programme.nom)}</a>
             <nav aria-label="Exercices du programme">
               <button type="button" data-pas="-1" aria-label="Exercice précédent"${index === 0 ? ' disabled' : ''}>${ICONES.precedent}</button>
               <span>${index + 1} sur ${programme.exercices.length}</span>
@@ -67,7 +68,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
           ${seance ? `<div class="avancee" aria-hidden="true">${seance.finis.map((fini, i) => `<i class="${i === index ? 'ici' : fini ? 'faite' : ''}"></i>`).join('')}</div>` : ''}
           <h1 tabindex="-1">${exercice.nom}</h1>
           <p class="dose">${dose(prescription)}</p>
-          ${programme.effort ? `<p class="effort">${typo(`Effort ${programme.effort}`)}</p>` : ''}
+          ${programme.effort ? `<p class="effort">${typo(echapper(`Effort ${programme.effort}`))}</p>` : ''}
         </header>
         <div class="series${tenu ? ' tenu' : ''}">
           <div class="pastilles" role="img"></div>
@@ -80,7 +81,7 @@ export function afficherExercice(racine, { programme, prescription, exercice, an
         </div>
         <div class="conseil">
           <h2>Point clé</h2>
-          <p>${typo(prescription.pointCle)}</p>
+          <p>${typo(echapper(prescription.pointCle))}</p>
         </div>
         <div class="erreurs">
           <h2>Erreurs fréquentes</h2>

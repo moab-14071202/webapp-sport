@@ -1,5 +1,7 @@
 import { remplirVignettes } from '../scene/vignettes.js';
-import { reserveComplete } from '../services/horsligne.js';
+import { brancherCompte, panneauCompte } from '../../../socle/compte.js';
+import { reserveComplete } from '../../../socle/horsligne.js';
+import { echapper } from '../../../socle/texte.js';
 import { lireSeance } from '../services/seance.js';
 import { dureeEstimee, typo } from './commun.js';
 
@@ -18,17 +20,23 @@ export function afficherAccueil(racine, { donnees, chargement }) {
         return `
         <li><a href="#${p.id}">
           <span class="texte">
-            <b>${p.nom}</b>
+            <b>${echapper(p.nom)}</b>
             <span>${n} exercices, <span class="bloc">environ ${dureeEstimee(p, donnees)}\u00a0min</span></span>
-            ${p.effort ? `<span>${typo(`Effort ${p.effort}`)}</span>` : ''}
+            ${p.effort ? `<span>${typo(echapper(`Effort ${p.effort}`))}</span>` : ''}
             ${enCours ? `<strong>En cours, ${Math.min(enCours.index + 1, n)} sur ${n}</strong>` : ''}
           </span>
           <canvas data-animation="${exercices[p.vignette ?? p.exercices[0].exercice].animation}" aria-hidden="true"></canvas>
         </a></li>`;
       }).join('')}
       </ul>
-      <p class="reserve" hidden>Tout est enregistré sur cet appareil\u00a0: l’app marche sans connexion.</p>
+      <p class="reserve" hidden>Tout est enregistré sur cet appareil\u00a0: l’app marche sans réseau.</p>
+      ${panneauCompte()}
     </main>`;
   reserveComplete().then(() => { racine.querySelector('.reserve')?.removeAttribute('hidden'); });
-  return remplirVignettes(racine, animations, chargement, 1.12);
+  const arreterCompte = brancherCompte(racine);
+  const arreterVignettes = remplirVignettes(racine, animations, chargement, 1.12);
+  return () => {
+    arreterCompte();
+    arreterVignettes();
+  };
 }

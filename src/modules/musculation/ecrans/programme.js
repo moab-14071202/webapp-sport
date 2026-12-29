@@ -1,3 +1,4 @@
+import { echapper } from '../../../socle/texte.js';
 import { remplirVignettes } from '../scene/vignettes.js';
 import { preparerSon } from '../services/bip.js';
 import { commencerSeance, estFini, lireSeance } from '../services/seance.js';
@@ -13,9 +14,9 @@ export function afficherProgramme(racine, { donnees, programme, chargement, ouvr
     <main class="page programme">
       <header>
         <a class="retour" href="#">${ICONES.precedent}Programmes</a>
-        <h1 tabindex="-1">${programme.nom}</h1>
+        <h1 tabindex="-1">${echapper(programme.nom)}</h1>
         <p class="resume">${resume()}</p>
-        ${programme.effort ? `<p>${typo(`Effort ${programme.effort}`)}</p>` : ''}
+        ${programme.effort ? `<p>${typo(echapper(`Effort ${programme.effort}`))}</p>` : ''}
         ${choixRepos(lireRepos(programme))}
         <div class="depart">
           ${enCours ? `

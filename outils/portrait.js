@@ -1,7 +1,7 @@
 // Contrôle des personnages debout, en développement seulement : /outils/portrait.html
 import { PerspectiveCamera, Vector3 } from 'three';
-import { chargerPersonnage, PERSONNAGES } from '../src/mannequin/personnage.js';
-import { composerScene, creerRendu } from '../src/scene/scene.js';
+import { chargerPersonnage, PERSONNAGES } from '../src/modules/musculation/mannequin/personnage.js';
+import { composerScene, creerRendu } from '../src/modules/musculation/scene/scene.js';
 
 const animation = {
   cadrage: { cible: [0, 0.9, 0] },

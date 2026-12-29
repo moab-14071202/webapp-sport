@@ -1,9 +1,9 @@
 // Planche de contrôle, en développement seulement :
 // /outils/planche.html?animation=pont-fessier&temps=0,0.5,1.5,4.5&vues=face,profil,trois-quarts&personnage=maya
 import { PerspectiveCamera, Vector3 } from 'three';
-import { chargerPersonnage } from '../src/mannequin/personnage.js';
-import { miroir } from '../src/mannequin/miroir.js';
-import { composerScene, creerRendu, positionVue, VUES, vuesDe } from '../src/scene/scene.js';
+import { chargerPersonnage } from '../src/modules/musculation/mannequin/personnage.js';
+import { miroir } from '../src/modules/musculation/mannequin/miroir.js';
+import { composerScene, creerRendu, positionVue, VUES, vuesDe } from '../src/modules/musculation/scene/scene.js';
 
 const parametres = new URLSearchParams(location.search);
 const { animations } = await (await fetch('/exercises.json')).json();

@@ -1,3 +1,4 @@
+import { echapper } from '../../../socle/texte.js';
 import { aFaire, effacerSeance, estFini } from '../services/seance.js';
 import { doseCourte } from './commun.js';
 
@@ -12,7 +13,7 @@ export function afficherFin(racine, { donnees, programme, etat, reprendre }) {
     <main class="page programme fin">
       <header>
         <h1 tabindex="-1">${restants.length ? 'Il te reste des séries' : 'Séance terminée'}</h1>
-        <p>${programme.nom}, ${faits} exercice${faits > 1 ? 's' : ''} sur ${n}${minutes < 240 ? `, ${minutes}\u00a0min` : ''}</p>
+        <p>${echapper(programme.nom)}, ${faits} exercice${faits > 1 ? 's' : ''} sur ${n}${minutes < 240 ? `, ${minutes}\u00a0min` : ''}</p>
         <div class="depart">${restants.length ? `
           <button type="button" class="principal" data-fin="reprendre">Finir ce qui reste</button>
           <button type="button" class="secondaire" data-fin="quitter">Terminer la séance</button>` : `

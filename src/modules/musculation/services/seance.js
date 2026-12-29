@@ -1,5 +1,5 @@
 import { planifier } from './maintiens.js';
-import { enregistrerReglage, lireReglages } from './reglages.js';
+import { enregistrerReglage, lireReglages } from '../../../socle/reglages.js';
 
 const PERIMEE = 24 * 3600 * 1000; // ms : au-delà, une séance interrompue repart du début
 const cle = (programme) => `seance-${programme.id}`;

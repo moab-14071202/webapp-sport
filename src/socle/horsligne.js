@@ -2,9 +2,12 @@ import { registerSW } from 'virtual:pwa-register';
 
 let appliquer = null; // présent quand une nouvelle version est prête
 let surAccueil = false;
+let prepare = false;
 
 /** Met l'app en réserve sur l'appareil, puis surveille les nouvelles versions. */
 export function preparerHorsLigne() {
+  if (prepare) return;
+  prepare = true;
   const installer = registerSW({
     onNeedRefresh() {
       appliquer = () => installer(true); // active la nouvelle version et recharge la page
